@@ -1,4 +1,3 @@
-import React from "react";
 import appIcon from "../../../src-tauri/icons/icon.png";
 
 /** The shared VistoGallery app mark used in the top bar and empty states. */

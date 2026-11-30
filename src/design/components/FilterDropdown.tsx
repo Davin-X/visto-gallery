@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FilterIcon } from "./icons";
 import { endOfLocalDay, startOfLocalDay, toDateInputValue } from "../../engine/utils/dateRange";

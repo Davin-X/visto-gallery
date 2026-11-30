@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import { CachedThumbnail, type CachedThumbnailSize } from "./CachedThumbnail";
 function VideoThumb({ src, name, className }: { src: string; name?: string; className?: string }) {
   const ref = useRef<HTMLVideoElement | null>(null);
