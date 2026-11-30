@@ -10,7 +10,7 @@ VistoGallery should be usable by people who browse photos without a mouse, use a
 
 ## Supported environments
 
-- **macOS 13 or newer**, on Apple Silicon and Intel.
+- **macOS 13 or newer**, on Apple Silicon.
 - **The system web view** (WebKit) that ships with macOS. The app is a Tauri build, so there is no separate browser matrix.
 - **Light, dark and system themes**, plus the accent colours in Settings.
 - **Reduced motion.** `prefers-reduced-motion` is honoured across the library, viewer, dialogs and shared components.
