@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to publish, e.g. v0.5.0
+        description: Existing tag to publish, e.g. v0.7.0
         required: true
 
 permissions:
@@ -72,6 +72,8 @@ jobs:
       # Tauri signs and notarizes natively when these are present, but an empty
       # APPLE_SIGNING_IDENTITY still turns signing on and then fails with
       # `no identity found`. Only export the variables when a certificate exists.
+      # shortcut: hardenedRuntime is off in tauri.conf.json because Move to Trash sends Apple Events,
+      # turn it on with the com.apple.security.automation.apple-events entitlement before notarizing.
       - name: Configure Apple signing
         env:
           IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
@@ -180,7 +182,7 @@ jobs:
           # Describe what this build actually ships: an ad-hoc signed app needs
           # the Gatekeeper workaround, and the GPG step is skipped without a key.
           if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
-            open_tip=" Not notarized yet: the first time, right-click the app and choose **Open** ([help](https://github.com/Davin-X/visto-gallery#macos-gatekeeper-unsigned-build))."
+            open_tip=" Not notarized yet: after the first launch is blocked, choose **Open Anyway** in System Settings → Privacy & Security ([help](https://github.com/Davin-X/visto-gallery#macos-gatekeeper-unsigned-build))."
           else
             open_tip=""
           fi

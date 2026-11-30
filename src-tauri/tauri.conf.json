@@ -1,6 +1,6 @@
 {
   "productName": "VistoGallery",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "identifier": "com.vistogallery.desktop",
   "build": {
     "beforeDevCommand": "echo 'Vite dev server already running'",
@@ -45,6 +45,7 @@
     "active": true,
     "targets": ["dmg"],
     "externalBin": ["binaries/ffmpeg", "binaries/ffprobe"],
+    "macOS": { "signingIdentity": "-", "hardenedRuntime": false },
     "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
     "fileAssociations": [
       {

@@ -4,16 +4,11 @@ All notable changes to VistoGallery are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-- Show the playing video's thumbnail in macOS Now Playing.
-- Allow seeking through the progress bar in macOS Now Playing.
-- Fix camera-card imports to require a destination choice, work on exFAT cards, preserve colliding files, report unreadable directories, and index copied photos before completion; save ratings, favorites, and color labels for timeline items.
-- Keep burst scan results and the Bursts tab selected when returning from an opened photo.
-- Keep Any file type folder controls and scan actions aligned in the Clean up header.
-- Sort Sources by name, item count, or size, and clarify path actions.
+## [0.7.0] - 2026-11-30
 
 ### Added
+- Show the playing video's thumbnail in macOS Now Playing.
+- Allow seeking through the progress bar in macOS Now Playing.
 - Timeline now lets you jump directly to any catalog month, with a pinned year bar, a compact year-and-month picker, cover previews for every month by default and photos loaded as you browse.
 - **Fast RAW embedded previews**: grid thumbnails and screen-size viewer previews extract embedded JPEGs from DNG, CR2, CR3, NEF, ARW, ORF, PEF, RW2, SRW, and RAF files before falling back to macOS ImageIO.
 - **Batch metadata editing**: edit capture date, title, keywords, and GPS location across selected items in **Batch → Edit metadata**, written to `.xmp` sidecar files so originals are never modified.
@@ -26,6 +21,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **GitHub Pages landing page**: interactive product showcase in `docs/` with dark/light screenshot switching, feature tour, sitemap, and responsive navigation.
 
 ### Fixed
+- Fix camera-card imports to require a destination choice, work on exFAT cards, preserve colliding files, report unreadable directories, and index copied photos before completion; save ratings, favorites, and color labels for timeline items.
+- Keep burst scan results and the Bursts tab selected when returning from an opened photo.
+- Keep Any file type folder controls and scan actions aligned in the Clean up header.
 - Viewer now clearly indicates whether a RAW (or fallback) photo is showing a screen-size `RAW preview`, `Rendering full RAW…`, or `Full render`, and the bottom filmstrip can be collapsed/expanded via the toolbar button or `B`.
 - Viewer now supports side-by-side (`C`) and A/B flip (`\`) shot comparison with synchronized zoom and pan, and returning to the Library scrolls the last-viewed item into view if it was navigated off-screen.
 - Viewer now supports Retina-aware `1:1` physical pixel zoom (`1` key or `1:1` button, `0` resets to Fit), shows the cached preview immediately while full-resolution photos load, and prefetches adjacent items with cancellation during rapid navigation.
@@ -53,8 +51,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Finder open focus**: opening files from Finder when VistoGallery is already running now brings the main window forward and unminimizes it.
 - **Library stats robustness**: sidebar counters safely tolerate partial or loading stats without crashing.
 - **Gallery tile double-click**: double-clicking a thumbnail opens the viewer reliably even when nested tile elements establish their own stacking contexts.
+- **App signature is valid**: the app bundle is now sealed with an ad-hoc signature, so macOS no longer finds an invalid signature. It is still not notarized, so macOS still blocks the first launch until you allow it.
 
 ### Changed
+- Sort Sources by name, item count, or size, and clarify path actions.
 - Updated the embedded webview to Wry 0.57.4 and kept the macOS 27 workaround for loading app assets and previews.
 
 ## [0.6.0] - 2026-11-21
