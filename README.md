@@ -129,7 +129,7 @@ Press <kbd>C</kbd> to pin a reference photo and compare it with another shot. Ch
   </tr>
 </table>
 
-Use **Map** to find photos by location. Use **Batch → Export copies** to rename, resize, or convert a selection, or **Edit metadata** to write dates, text, keywords, or GPS coordinates to XMP sidecars.
+Use **Map** to find photos by location. Use **Batch → Export copies** to rename, resize, or convert a selection, or **Edit metadata** to write dates, text, keywords, or GPS coordinates to XMP sidecars. Photos that already have an `.xmp` from another app, such as Lightroom, are skipped and reported as failed.
 
 ### Video player
 
