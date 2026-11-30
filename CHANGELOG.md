@@ -51,6 +51,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Finder open focus**: opening files from Finder when VistoGallery is already running now brings the main window forward and unminimizes it.
 - **Library stats robustness**: sidebar counters safely tolerate partial or loading stats without crashing.
 - **Gallery tile double-click**: double-clicking a thumbnail opens the viewer reliably even when nested tile elements establish their own stacking contexts.
+- **App signature is valid**: the app bundle is now sealed with an ad-hoc signature, so macOS no longer finds an invalid signature. It is still not notarized, so macOS still blocks the first launch until you allow it.
 
 ### Changed
 - Sort Sources by name, item count, or size, and clarify path actions.

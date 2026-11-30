@@ -72,6 +72,8 @@ jobs:
       # Tauri signs and notarizes natively when these are present, but an empty
       # APPLE_SIGNING_IDENTITY still turns signing on and then fails with
       # `no identity found`. Only export the variables when a certificate exists.
+      # shortcut: hardenedRuntime is off in tauri.conf.json because Move to Trash sends Apple Events,
+      # turn it on with the com.apple.security.automation.apple-events entitlement before notarizing.
       - name: Configure Apple signing
         env:
           IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
