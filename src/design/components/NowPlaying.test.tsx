@@ -1,5 +1,4 @@
 /// <reference types="vitest/globals" />
-import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { NowPlaying } from "./NowPlaying";
 
