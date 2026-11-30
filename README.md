@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Davin-X/visto-gallery/releases"><img alt="Download" src="https://img.shields.io/badge/Download-.dmg-blue?style=flat-square"></a>
+  <a href="https://github.com/Davin-X/visto-gallery/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-.dmg-blue?style=flat-square"></a>
+  <a href="https://davin-x.github.io/visto-gallery/"><img alt="Website" src="https://img.shields.io/badge/Website-VistoGallery-orange?style=flat-square"></a>
   <a href="https://github.com/Davin-X/visto-gallery/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Davin-X/visto-gallery/ci.yml?branch=main&style=flat-square&label=CI"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-MIT-green?style=flat-square"></a>
   <img alt="Platform" src="https://img.shields.io/badge/macOS-13%2B-lightgrey?style=flat-square">
@@ -43,10 +44,12 @@ VistoGallery points at the folders you already have. Browsing leaves your files 
 
 - **Private by default.** No account, no cloud, no telemetry. Update checks are off unless you turn them on.
 - **Your folders, in place.** Add folders as sources; files are read where they are. Adding a folder automatically registers its immediate subfolders as independent removable sources. Moved or renamed files keep their favorites, tags and albums.
-- **Browse your way.** Grid, Details, Timeline, Filmstrip and Overview layouts, sorted by capture date, name, size or type.
+- **Browse your way.** Grid, Details, Timeline, Filmstrip and Overview layouts, sorted by capture date, name, size or type. Timeline jumps straight to any month.
 - **Find anything.** Search names, tags, camera and lens. Filter by capture date, rating, color label, camera, lens, source and type (photos, videos, RAW, animations).
-- **Inspect and compare.** Open photos with a cached preview, zoom to Retina-aware 1:1 pixels, and pin a reference shot for split or A/B flip comparison.
+- **Inspect and compare.** Open photos with a cached preview, zoom to Retina-aware 1:1 pixels, and pin a reference shot for split or A/B flip comparison. RAW files open from their embedded previews when they have one.
 - **Explore on a map.** Browse geotagged photos and RAW files on an offline map with clustered thumbnail markers.
+- **Import from a camera card.** Copy media into date-based folders and skip duplicates.
+- **Play Live Photos and videos.** Hover a Live Photo in the grid to play its motion, and control videos from macOS Now Playing.
 - **Organize.** Albums, Smart Albums that update themselves, tags, favorites, ratings, color labels and hidden items.
 - **Edit without fear.** Exposure, contrast, highlights, shadows, warmth, saturation, crop, rotate and flip. Edits are drafts until you save, and the original is kept so you can restore it.
 - **Clean up duplicates and bursts.** Find exact copies with SHA-256 matching, detect rapid camera bursts and visually similar photos with 2D difference hashing and color profiles, or scan any folder on your Mac for duplicate files. A side-by-side compare shows what differs with smart keeper recommendations before anything moves to the Trash.
@@ -222,7 +225,7 @@ Add, rescan or remove folders. Removing a source only removes it from the catalo
 
 ## Install
 
-1. Download the latest `.dmg` from [GitHub Releases](https://github.com/Davin-X/visto-gallery/releases). It runs on Apple Silicon Macs (M1 or later).
+1. Download the latest `.dmg` from [GitHub Releases](https://github.com/Davin-X/visto-gallery/releases/latest). It runs on Apple Silicon Macs (M1 or later).
 2. Open it and drag **VistoGallery.app** into **Applications**.
 3. Eject the disk image and open the app.
 
@@ -230,7 +233,7 @@ For updates, use **Help → Check for Updates**. When a newer release is availab
 
 ### macOS Gatekeeper (unsigned build)
 
-VistoGallery is not notarized yet, so macOS may say the app is "damaged" or from an unidentified developer. Either right-click the app, choose **Open**, then **Open** again, or run:
+VistoGallery is not notarized yet, so macOS blocks the first launch. Open the app once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. Or run:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/VistoGallery.app

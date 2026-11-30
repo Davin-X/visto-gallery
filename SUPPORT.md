@@ -14,7 +14,7 @@ VistoGallery is a small, local-first macOS app maintained in the open. There is 
 
 ## Before you ask
 
-1. Check you are on the [latest release](https://github.com/Davin-X/visto-gallery/releases). Old builds are not supported.
+1. Check you are on the [latest release](https://github.com/Davin-X/visto-gallery/releases/latest). Old builds are not supported.
 2. Read the [Troubleshooting](./README.md#troubleshooting) section of the README. The blank-window and Gatekeeper answers cover most first runs.
 3. Search [open and closed issues](https://github.com/Davin-X/visto-gallery/issues?q=is%3Aissue). Someone may have hit it already.
 

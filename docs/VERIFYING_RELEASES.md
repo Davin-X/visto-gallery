@@ -59,7 +59,7 @@ This checks the attestation the release workflow produced: the artifact came fro
 spctl -a -vvv -t install /Applications/VistoGallery.app
 ```
 
-VistoGallery ships without an Apple Developer ID certificate, so Gatekeeper refuses it on first launch and the app must be opened with **right-click → Open** (or `xattr -dr com.apple.quarantine`, see the README). That is the macOS trust chain, and checksums, GPG signatures and attestations do not substitute for it: they prove *what* you downloaded, not that Apple has reviewed it. Once a Developer ID certificate is enrolled, the DMG is signed and notarized in the same workflow and this section will say *accepted, source=Notarized Developer ID*.
+VistoGallery ships without an Apple Developer ID certificate, so Gatekeeper refuses it on first launch and the app must be allowed in **System Settings → Privacy & Security → Open Anyway** (or `xattr -dr com.apple.quarantine`, see the README). That is the macOS trust chain, and checksums, GPG signatures and attestations do not substitute for it: they prove *what* you downloaded, not that Apple has reviewed it. Once a Developer ID certificate is enrolled, the DMG is signed and notarized in the same workflow and this section will say *accepted, source=Notarized Developer ID*.
 
 ## What each layer does not cover
 
