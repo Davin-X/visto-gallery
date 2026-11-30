@@ -4,7 +4,7 @@ All notable changes to VistoGallery are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.1] - 2026-11-30
 
 ### Fixed
 - **Batch metadata no longer replaces other apps' XMP sidecars**: editing metadata used to overwrite an existing `.xmp` file and drop Lightroom, Camera Raw and other data. Those sidecars are now left untouched and the item is reported as failed.
