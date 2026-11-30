@@ -284,6 +284,20 @@ export function BatchMetadataPanel({
                   {result.failed.length} failed: {result.failed[0].error}
                 </p>
               )}
+              {result.failed.length > 1 && (
+                <details className="batch-all-files">
+                  <summary>View all {result.failed.length} failures</summary>
+                  <ul>
+                    {result.failed.map((failure, index) => (
+                      <li key={`${failure.itemId}-${index}`}>
+                        <span>
+                          <b>{failure.path.split("/").pop() || failure.itemId}</b>: {failure.error}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           )}
         </section>

@@ -84,6 +84,10 @@ fn xml_unescape(input: &str) -> String {
 
 /// Format epoch ms (wall-clock UTC, matching `parse_exif_datetime`) as ISO 8601.
 fn format_xmp_datetime(ms: i64) -> Option<String> {
+    // `parse_xmp_datetime` reads the epoch as "no date".
+    if ms.div_euclid(1000) == 0 {
+        return None;
+    }
     let dt = time::OffsetDateTime::from_unix_timestamp(ms.div_euclid(1000)).ok()?;
     let fmt = time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]");
     dt.format(&fmt).ok()
@@ -92,8 +96,7 @@ fn format_xmp_datetime(ms: i64) -> Option<String> {
 /// Parse ISO 8601 date/time from XMP into wall-clock UTC epoch ms.
 fn parse_xmp_datetime(text: &str) -> Option<i64> {
     let trimmed = text.trim();
-    if trimmed.len() >= 19 {
-        let head = &trimmed[..19];
+    if let Some(head) = trimmed.get(..19) {
         let iso =
             time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]");
         let space =
@@ -122,14 +125,15 @@ fn parse_xmp_datetime(text: &str) -> Option<i64> {
 
 /// Format decimal degrees as XMP GPSCoordinate: `DD,MM.MMMMMM{N|S|E|W}`.
 fn format_xmp_gps(value: f64, pos_hemisphere: char, neg_hemisphere: char) -> String {
-    let hemi = if value >= 0.0 {
+    // Round before splitting, so 59.9999999 minutes carries into the degrees.
+    let micro_minutes = (value.abs() * 60e6).round() as u64;
+    let hemi = if value >= 0.0 || micro_minutes == 0 {
         pos_hemisphere
     } else {
         neg_hemisphere
     };
-    let abs = value.abs();
-    let deg = abs.floor() as u32;
-    let mins = (abs - deg as f64) * 60.0;
+    let deg = micro_minutes / 60_000_000;
+    let mins = (micro_minutes % 60_000_000) as f64 / 1e6;
     format!("{deg},{mins:.6}{hemi}")
 }
 
@@ -292,9 +296,12 @@ pub fn render_xmp(meta: &XmpMetadata) -> String {
     if let (Some(lat), Some(lon)) = (meta.latitude, meta.longitude) {
         let lat_s = format_xmp_gps(lat, 'N', 'S');
         let lon_s = format_xmp_gps(lon, 'E', 'W');
-        attrs.push_str(&format!(
-            "\n      exif:GPSLatitude=\"{lat_s}\"\n      exif:GPSLongitude=\"{lon_s}\""
-        ));
+        // `parse_xmp` reads (0, 0) as "no location".
+        if (lat_s.as_str(), lon_s.as_str()) != ("0,0.000000N", "0,0.000000E") {
+            attrs.push_str(&format!(
+                "\n      exif:GPSLatitude=\"{lat_s}\"\n      exif:GPSLongitude=\"{lon_s}\""
+            ));
+        }
     }
 
     let mut children = String::new();
@@ -531,46 +538,41 @@ pub async fn run_batch_edit_metadata(
             }
         };
 
-        // Fields this edit leaves alone keep the sidecar's value, as on import: a RAW and its JPEG
-        // share one sidecar.
-        let next_captured_at = req.captured_at.or(sidecar.captured_at).or(cur_captured_at);
-        let next_title = match &req.title {
-            Some(t) => {
-                let trimmed = t.trim();
-                if trimmed.is_empty() {
-                    None
-                } else {
-                    Some(trimmed.to_string())
-                }
-            }
-            None => sidecar.title.or(cur_title),
-        };
+        let next_captured_at = req.captured_at.or(cur_captured_at);
+        let new_title = req
+            .title
+            .as_deref()
+            .map(|t| Some(t.trim().to_string()).filter(|t| !t.is_empty()));
+        let next_title = new_title.clone().unwrap_or_else(|| cur_title.clone());
         let next_keywords = if !req.keywords.is_empty() || mode == "replace" {
             merge_keywords(&existing_tags, &req.keywords, mode)
         } else {
             existing_tags.clone()
         };
+        let (next_lat, next_lon) = match new_coords {
+            Some(coords) => coords.unzip(),
+            None => (cur_lat, cur_lon),
+        };
+
+        // Files with the same stem share one sidecar, so fields this edit leaves alone keep the
+        // sidecar's value there without changing this item's catalog row.
         let sidecar_keywords = merge_keywords(&sidecar.keywords, &existing_tags, "add");
         let sidecar_keywords = if !req.keywords.is_empty() || mode == "replace" {
             merge_keywords(&sidecar_keywords, &req.keywords, mode)
         } else {
             sidecar_keywords
         };
-        let (next_lat, next_lon) = match new_coords {
-            Some(Some((lat, lon))) => (Some(lat), Some(lon)),
-            Some(None) => (None, None),
-            None => match (sidecar.latitude, sidecar.longitude) {
-                (Some(lat), Some(lon)) => (Some(lat), Some(lon)),
-                _ => (cur_lat, cur_lon),
-            },
+        let (sidecar_lat, sidecar_lon) = match (new_coords, sidecar.latitude.zip(sidecar.longitude))
+        {
+            (None, Some((lat, lon))) => (Some(lat), Some(lon)),
+            _ => (next_lat, next_lon),
         };
-
         let xmp_meta = XmpMetadata {
-            captured_at: next_captured_at,
-            title: next_title.clone(),
+            captured_at: req.captured_at.or(sidecar.captured_at).or(cur_captured_at),
+            title: new_title.unwrap_or_else(|| sidecar.title.or(cur_title)),
             keywords: sidecar_keywords,
-            latitude: next_lat,
-            longitude: next_lon,
+            latitude: sidecar_lat,
+            longitude: sidecar_lon,
         };
 
         let write_res =
@@ -843,5 +845,69 @@ mod tests {
         assert_eq!(meta.captured_at, Some(-300_000_000_000));
         assert_eq!(meta.keywords, vec!["a&b", "it's"]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn shared_sidecar_does_not_change_the_other_files_catalog_row() {
+        let dir = std::env::temp_dir().join(format!("visto-xmp-test-{}", uuid::Uuid::new_v4()));
+        let db = catalog_with(&dir, &["a.JPG", "a.MP4"]).await;
+        sqlx::query("UPDATE media_items SET captured_at = 1600000000000, title = 'Wedding', latitude = 10.0, longitude = 20.0 WHERE id = 'a.JPG'")
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query(
+            "UPDATE media_items SET captured_at = 1700000000000, title = 'Dog' WHERE id = 'a.MP4'",
+        )
+        .execute(&db)
+        .await
+        .unwrap();
+        let req = BatchMetadataRequest {
+            item_ids: vec!["a.JPG".to_string(), "a.MP4".to_string()],
+            keywords: vec!["k".to_string()],
+            ..edit("")
+        };
+        let res = run_batch_edit_metadata(&db, &req).await.unwrap();
+        assert_eq!(res.updated, 2);
+
+        let row: (Option<i64>, Option<String>, Option<f64>) = sqlx::query_as(
+            "SELECT captured_at, title, latitude FROM media_items WHERE id = 'a.MP4'",
+        )
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        assert_eq!(
+            row,
+            (Some(1_700_000_000_000), Some("Dog".to_string()), None)
+        );
+        let meta = read_xmp_sidecar(&dir.join("a.JPG")).unwrap();
+        assert_eq!(meta.title.as_deref(), Some("Wedding"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn non_ascii_date_is_ignored_not_a_crash() {
+        let xml = "<x xmp:CreateDate=\"2024-11-25T13:08:5年年\"/>";
+        assert_eq!(parse_xmp(xml).captured_at, None);
+    }
+
+    #[test]
+    fn rendered_sidecars_read_back_to_the_same_text() {
+        let meta = |captured_at, coords: Option<(f64, f64)>| XmpMetadata {
+            captured_at,
+            latitude: coords.map(|c| c.0),
+            longitude: coords.map(|c| c.1),
+            ..Default::default()
+        };
+        for case in [
+            meta(Some(0), None),
+            meta(Some(500), None),
+            meta(None, Some((35.999999999, 139.999999999))),
+            meta(None, Some((-0.000000001, 10.0))),
+            meta(None, Some((0.000000001, -0.000000001))),
+            meta(None, Some((90.0, -180.0))),
+        ] {
+            let xml = render_xmp(&case);
+            assert_eq!(render_xmp(&parse_xmp(&xml)), xml, "{case:?}");
+        }
     }
 }

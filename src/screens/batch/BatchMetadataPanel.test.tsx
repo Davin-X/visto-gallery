@@ -139,4 +139,26 @@ describe("BatchMetadataPanel", () => {
     expect(await screen.findByText(/Latitude must be between -90 and 90/)).toBeTruthy();
     expect(mockEditMetadata).not.toHaveBeenCalled();
   });
+
+  it("names every file that was skipped", async () => {
+    mockEditMetadata.mockResolvedValue({
+      updated: 0,
+      sidecarsWritten: 0,
+      failed: [
+        { itemId: "item-1", path: "/photos/IMG_0001.CR2", error: "IMG_0001.xmp was not changed" },
+        { itemId: "item-2", path: "/photos/IMG_0002.CR2", error: "IMG_0002.xmp was not changed" },
+        { itemId: "item-3", path: "", error: "Item not found in catalog" },
+      ],
+    });
+    render(
+      <BatchMetadataPanel items={[sampleItem]} onReloadLibrary={vi.fn()} onOpenLibrary={vi.fn()} />,
+    );
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Dunes" } });
+    fireEvent.click(screen.getByRole("button", { name: /Apply to 1 file/i }));
+
+    expect(await screen.findByText("View all 3 failures")).toBeTruthy();
+    expect(screen.getByText("IMG_0002.CR2")).toBeTruthy();
+    expect(screen.getByText("item-3")).toBeTruthy();
+    expect(screen.getByText(/IMG_0002.xmp was not changed/)).toBeTruthy();
+  });
 });
