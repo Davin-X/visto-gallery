@@ -141,7 +141,7 @@ export function BatchMetadataPanel({
               <h2>Edit metadata</h2>
               <p>
                 Written to <code>.xmp</code> sidecar files next to each file. Originals are never
-                modified.
+                modified, and sidecars from other apps are skipped.
               </p>
             </div>
             <span className="batch-count-pill">{items.length.toLocaleString()} selected</span>

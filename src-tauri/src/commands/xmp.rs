@@ -102,7 +102,7 @@ fn parse_xmp_datetime(text: &str) -> Option<i64> {
             .or_else(|_| time::PrimitiveDateTime::parse(head, space))
         {
             let ts = dt.assume_utc().unix_timestamp();
-            if ts > 0 {
+            if ts != 0 {
                 return Some(ts * 1000);
             }
         }
@@ -112,7 +112,7 @@ fn parse_xmp_datetime(text: &str) -> Option<i64> {
         let date_fmt = time::macros::format_description!("[year]-[month]-[day]");
         if let Ok(d) = time::Date::parse(trimmed, date_fmt) {
             let dt = d.midnight().assume_utc();
-            if dt.unix_timestamp() > 0 {
+            if dt.unix_timestamp() != 0 {
                 return Some(dt.unix_timestamp() * 1000);
             }
         }
@@ -338,8 +338,35 @@ pub fn read_xmp_sidecar(media_path: &Path) -> Option<XmpMetadata> {
     Some(parse_xmp(&content))
 }
 
+/// The sidecar's metadata if VistoGallery wrote the file, `None` if there is no sidecar, and an
+/// error if replacing it would drop data written by another app.
+fn read_own_sidecar(media_path: &Path) -> Result<Option<XmpMetadata>, CommandError> {
+    let xmp_path = sidecar_path(media_path);
+    let size = match std::fs::symlink_metadata(&xmp_path) {
+        Ok(meta) => meta.len(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(CommandError::io(format!("Failed to read XMP sidecar: {e}"))),
+    };
+    if size <= MAX_XMP_BYTES {
+        if let Ok(content) = std::fs::read_to_string(&xmp_path) {
+            let meta = parse_xmp(&content);
+            if render_xmp(&meta) == content {
+                return Ok(Some(meta));
+            }
+        }
+    }
+    Err(CommandError::invalid(format!(
+        "{} may hold data from another app, so it was not changed",
+        xmp_path
+            .file_name()
+            .unwrap_or(xmp_path.as_os_str())
+            .to_string_lossy()
+    )))
+}
+
 pub fn write_xmp_sidecar(media_path: &Path, meta: &XmpMetadata) -> Result<PathBuf, CommandError> {
-    // shortcut: rewrites the sidecar with VistoGallery's 4 fields instead of merging unknown third-party XMP namespaces; upgrade to an XML DOM/stream patcher if Lightroom crs:* preservation is needed.
+    // shortcut: refuses sidecars other apps wrote, use an XML patcher when users need to edit those in place.
+    read_own_sidecar(media_path)?;
     let xmp_path = sidecar_path(media_path);
     let parent = xmp_path
         .parent()
@@ -487,7 +514,26 @@ pub async fn run_batch_edit_metadata(
         .fetch_all(db)
         .await?;
 
-        let next_captured_at = req.captured_at.or(cur_captured_at);
+        let path_buf = PathBuf::from(&path);
+        let read_path = path_buf.clone();
+        let sidecar = match tokio::task::spawn_blocking(move || read_own_sidecar(&read_path))
+            .await
+            .map_err(|e| CommandError::internal(format!("XMP read task failed: {e}")))?
+        {
+            Ok(meta) => meta.unwrap_or_default(),
+            Err(err) => {
+                failed.push(BatchMetadataFailure {
+                    item_id: item_id.clone(),
+                    path,
+                    error: err.message,
+                });
+                continue;
+            }
+        };
+
+        // Fields this edit leaves alone keep the sidecar's value, as on import: a RAW and its JPEG
+        // share one sidecar.
+        let next_captured_at = req.captured_at.or(sidecar.captured_at).or(cur_captured_at);
         let next_title = match &req.title {
             Some(t) => {
                 let trimmed = t.trim();
@@ -497,28 +543,36 @@ pub async fn run_batch_edit_metadata(
                     Some(trimmed.to_string())
                 }
             }
-            None => cur_title,
+            None => sidecar.title.or(cur_title),
         };
         let next_keywords = if !req.keywords.is_empty() || mode == "replace" {
             merge_keywords(&existing_tags, &req.keywords, mode)
         } else {
             existing_tags.clone()
         };
+        let sidecar_keywords = merge_keywords(&sidecar.keywords, &existing_tags, "add");
+        let sidecar_keywords = if !req.keywords.is_empty() || mode == "replace" {
+            merge_keywords(&sidecar_keywords, &req.keywords, mode)
+        } else {
+            sidecar_keywords
+        };
         let (next_lat, next_lon) = match new_coords {
             Some(Some((lat, lon))) => (Some(lat), Some(lon)),
             Some(None) => (None, None),
-            None => (cur_lat, cur_lon),
+            None => match (sidecar.latitude, sidecar.longitude) {
+                (Some(lat), Some(lon)) => (Some(lat), Some(lon)),
+                _ => (cur_lat, cur_lon),
+            },
         };
 
         let xmp_meta = XmpMetadata {
             captured_at: next_captured_at,
             title: next_title.clone(),
-            keywords: next_keywords.clone(),
+            keywords: sidecar_keywords,
             latitude: next_lat,
             longitude: next_lon,
         };
 
-        let path_buf = PathBuf::from(&path);
         let write_res =
             tokio::task::spawn_blocking(move || write_xmp_sidecar(&path_buf, &xmp_meta))
                 .await
@@ -642,6 +696,152 @@ mod tests {
         assert_eq!(title.as_deref(), Some("Golden Hour"));
         assert_eq!(lat, Some(35.6762));
 
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    async fn catalog_with(dir: &Path, names: &[&str]) -> SqlitePool {
+        std::fs::create_dir_all(dir).unwrap();
+        let db = SqlitePool::connect("sqlite::memory:").await.unwrap();
+        sqlx::migrate!("./migrations").run(&db).await.unwrap();
+        for name in names {
+            sqlx::query(
+                "INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES (?, ?, ?, 'x', 'photo', 1, 100, 100, 100)",
+            )
+            .bind(name)
+            .bind(dir.join(name).to_string_lossy().to_string())
+            .bind(name)
+            .execute(&db)
+            .await
+            .unwrap();
+        }
+        db
+    }
+
+    fn edit(id: &str) -> BatchMetadataRequest {
+        BatchMetadataRequest {
+            item_ids: vec![id.to_string()],
+            captured_at: None,
+            title: None,
+            keywords: vec![],
+            keywords_mode: None,
+            latitude: None,
+            longitude: None,
+            clear_location: false,
+        }
+    }
+
+    #[tokio::test]
+    async fn batch_edit_leaves_other_apps_sidecars_untouched() {
+        let dir = std::env::temp_dir().join(format!("visto-xmp-test-{}", uuid::Uuid::new_v4()));
+        let db = catalog_with(&dir, &["a.NEF", "b.NEF"]).await;
+        let ours = render_xmp(&XmpMetadata {
+            title: Some("Old".to_string()),
+            ..Default::default()
+        });
+        let foreign: [Vec<u8>; 4] = [
+            ours.replace(
+                "rdf:about=\"\"",
+                "rdf:about=\"\" crs:Exposure2012=\"+0.50\"",
+            )
+            .into_bytes(),
+            ours.replace(
+                "</rdf:Description>",
+                "<dc:rights>Me</dc:rights></rdf:Description>",
+            )
+            .into_bytes(),
+            vec![0xff, 0xfe, 0x00],
+            vec![b' '; MAX_XMP_BYTES as usize + 1],
+        ];
+        for original in foreign {
+            std::fs::write(dir.join("a.xmp"), &original).unwrap();
+            let req = BatchMetadataRequest {
+                item_ids: vec!["a.NEF".to_string(), "b.NEF".to_string()],
+                title: Some("New".to_string()),
+                ..edit("")
+            };
+            let res = run_batch_edit_metadata(&db, &req).await.unwrap();
+
+            assert_eq!(std::fs::read(dir.join("a.xmp")).unwrap(), original);
+            assert_eq!(res.failed.len(), 1);
+            assert_eq!(res.failed[0].item_id, "a.NEF");
+            assert_eq!(res.updated, 1, "other items in the batch still update");
+            let title: Option<String> =
+                sqlx::query_scalar("SELECT title FROM media_items WHERE id = 'a.NEF'")
+                    .fetch_one(&db)
+                    .await
+                    .unwrap();
+            assert_eq!(title, None, "a refused item keeps its catalog values");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn raw_and_jpeg_sharing_a_sidecar_keep_each_others_fields() {
+        let dir = std::env::temp_dir().join(format!("visto-xmp-test-{}", uuid::Uuid::new_v4()));
+        let db = catalog_with(&dir, &["a.NEF", "a.JPG"]).await;
+        let raw = BatchMetadataRequest {
+            title: Some("Dunes".to_string()),
+            keywords: vec!["desert".to_string()],
+            latitude: Some(35.5),
+            longitude: Some(139.5),
+            ..edit("a.NEF")
+        };
+        run_batch_edit_metadata(&db, &raw).await.unwrap();
+        let jpeg = BatchMetadataRequest {
+            keywords: vec!["print".to_string()],
+            ..edit("a.JPG")
+        };
+        let res = run_batch_edit_metadata(&db, &jpeg).await.unwrap();
+
+        assert!(res.failed.is_empty());
+        let meta = read_xmp_sidecar(&dir.join("a.NEF")).unwrap();
+        assert_eq!(meta.title.as_deref(), Some("Dunes"));
+        assert_eq!(meta.keywords, vec!["desert", "print"]);
+        assert_eq!(meta.latitude, Some(35.5));
+        let tags: Vec<String> = sqlx::query_scalar(
+            "SELECT t.name FROM tags t JOIN media_tags mt ON mt.tag_id = t.id WHERE mt.media_id = 'a.JPG'",
+        )
+        .fetch_all(&db)
+        .await
+        .unwrap();
+        assert_eq!(
+            tags,
+            vec!["print"],
+            "the RAW's keywords do not become JPEG tags"
+        );
+
+        // Explicit clears still win over what the sidecar holds.
+        let clear = BatchMetadataRequest {
+            title: Some(String::new()),
+            keywords_mode: Some("replace".to_string()),
+            clear_location: true,
+            ..edit("a.JPG")
+        };
+        run_batch_edit_metadata(&db, &clear).await.unwrap();
+        let meta = read_xmp_sidecar(&dir.join("a.NEF")).unwrap();
+        assert_eq!(meta, XmpMetadata::default());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn batch_edit_can_re_edit_its_own_sidecars() {
+        let dir = std::env::temp_dir().join(format!("visto-xmp-test-{}", uuid::Uuid::new_v4()));
+        let db = catalog_with(&dir, &["a.JPG"]).await;
+        let full = BatchMetadataRequest {
+            captured_at: Some(-300_000_000_000), // a scanned print from 1960
+            title: Some("Tom & \"Jo\" <3".to_string()),
+            keywords: vec!["a&b".to_string(), "it's".to_string()],
+            latitude: Some(-33.856_784),
+            longitude: Some(151.215_297),
+            ..edit("a.JPG")
+        };
+        for req in [full, edit("a.JPG"), edit("a.JPG")] {
+            let res = run_batch_edit_metadata(&db, &req).await.unwrap();
+            assert!(res.failed.is_empty(), "{:?}", res.failed);
+        }
+        let meta = read_xmp_sidecar(&dir.join("a.JPG")).unwrap();
+        assert_eq!(meta.captured_at, Some(-300_000_000_000));
+        assert_eq!(meta.keywords, vec!["a&b", "it's"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
