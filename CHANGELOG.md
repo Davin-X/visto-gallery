@@ -4,6 +4,12 @@ All notable changes to VistoGallery are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- The keyboard shortcut list now shows what `0` (Fit) and `1` (1:1 pixels) do in the viewer, and includes `C`, `\` and `B`.
+- The release verification guide no longer says every release has a GPG signature.
+
 ## [0.7.1] - 2026-11-30
 
 ### Fixed

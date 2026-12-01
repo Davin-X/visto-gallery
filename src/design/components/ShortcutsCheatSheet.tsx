@@ -25,8 +25,11 @@ export function ShortcutsCheatSheet({ open, onClose }: { open: boolean; onClose:
       group: "Viewer",
       items: [
         { key: "↑ / ↓", label: "Zoom in / out" },
-        { key: "0", label: "Zoom to 100%" },
-        { key: "1", label: "Zoom to 200%" },
+        { key: "0", label: "Reset zoom to Fit" },
+        { key: "1", label: "1:1 pixels" },
+        { key: "C", label: "Pin or exit comparison" },
+        { key: "\\", label: "Flip between A and B" },
+        { key: "B", label: "Show / hide filmstrip" },
         { key: "R", label: "Rotate 90°" },
         { key: "X", label: "Flip horizontally" },
         { key: "L", label: "Favorite the current item" },

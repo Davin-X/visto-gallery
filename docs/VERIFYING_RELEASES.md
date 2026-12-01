@@ -1,6 +1,6 @@
 # Verifying a release
 
-Every release attaches three things next to the `.dmg`:
+Releases from 0.4.0 on publish these. The `.asc` file is attached only when the release key is configured, and no release so far has one:
 
 | File | What it proves |
 |---|---|
@@ -20,6 +20,8 @@ shasum -a 256 -c SHA256SUMS.txt
 `VistoGallery_0.7.1_aarch64.dmg: OK` means the file matches what was published.
 
 ## 2. GPG signature
+
+Skip this step if the release has no `.asc` file. No release so far has one; use the checksum and build provenance instead.
 
 Import the release key once:
 
