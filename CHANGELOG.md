@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-02
+
 ### Changed
 - Opening a photo or video from Finder that is not in one of your sources now just plays it, like Preview, without adding it to the library. Favorites, edits, hiding and the context menu are hidden for these files; use **Add folder** to bring the folder in. Files already in a source open as before.
 
