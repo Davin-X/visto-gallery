@@ -467,6 +467,11 @@ mod scan_chunk_tests {
         fs::write(root.join("._a.jpg"), b"appledouble").unwrap();
         fs::create_dir_all(root.join(".Spotlight-V100")).unwrap();
         fs::write(root.join(".Spotlight-V100/c.jpg"), b"hidden").unwrap();
+        // Packages and NAS/Windows system folders are skipped; a "Library" outside ~ is not.
+        for dir in ["Pics.photoslibrary", "@eaDir", "$RECYCLE.BIN", "Library"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+            fs::write(root.join(dir).join("d.jpg"), b"x").unwrap();
+        }
         root
     }
 
@@ -483,7 +488,14 @@ mod scan_chunk_tests {
         let (mut paths, error) = collect_media_paths(&root, &AtomicBool::new(false), None);
         paths.sort();
         assert!(error.is_none());
-        assert_eq!(paths, vec![root.join("a.jpg"), root.join("nested/b.PNG")]);
+        assert_eq!(
+            paths,
+            vec![
+                root.join("Library/d.jpg"),
+                root.join("a.jpg"),
+                root.join("nested/b.PNG")
+            ]
+        );
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -511,7 +523,14 @@ mod scan_chunk_tests {
         paths.sort();
         assert!(!stale.exists());
         assert!(fresh.exists());
-        assert_eq!(paths, vec![root.join("a.jpg"), root.join("nested/b.PNG")]);
+        assert_eq!(
+            paths,
+            vec![
+                root.join("Library/d.jpg"),
+                root.join("a.jpg"),
+                root.join("nested/b.PNG")
+            ]
+        );
         let _ = fs::remove_dir_all(&root);
     }
 

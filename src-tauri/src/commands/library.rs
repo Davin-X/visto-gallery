@@ -283,11 +283,11 @@ pub(crate) fn collect_media_paths(
     let mut media_paths = Vec::new();
     let mut walk_error: Option<String> = None;
     let temp_cutoff = sweep_temps_older_than.and_then(super::stale_temp_cutoff);
-    // Hidden entries (AppleDouble `._*`, `.Trashes`, `.Spotlight-V100`) are
-    // never library media; the root is kept even if the user picked a hidden one.
+    // Skips hidden entries (AppleDouble `._*`, `.Trashes`), packages such as
+    // `.photoslibrary`, ~/Library and system folders; the picked root is always walked.
     let walker = WalkDir::new(root)
         .into_iter()
-        .filter_entry(|e| e.depth() == 0 || !e.file_name().to_string_lossy().starts_with('.'));
+        .filter_entry(super::file_duplicates::is_walkable);
     for entry in walker {
         if cancel.load(Ordering::SeqCst) {
             break;

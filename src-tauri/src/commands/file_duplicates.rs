@@ -47,9 +47,14 @@ const FINGERPRINT_BATCH: usize = 64;
 /// Paths per Finder Trash call.
 const TRASH_BATCH: usize = 200;
 
-/// Folders whose contents are never worth comparing, even inside a folder the
-/// user picked: they hold caches and installs, not their own files.
-const SKIP_DIR_NAMES: &[&str] = &["node_modules", "Library"];
+/// Folders that never hold the user's own media, even inside a folder the
+/// user picked: installs, Windows recycle bin and system data, Synology thumbnails.
+const SKIP_DIR_NAMES: &[&str] = &[
+    "node_modules",
+    "$RECYCLE.BIN",
+    "System Volume Information",
+    "@eaDir",
+];
 /// Directory extensions macOS treats as a single package.
 const PACKAGE_EXTENSIONS: &[&str] = &[
     "app",
@@ -707,7 +712,7 @@ fn walk_scope(root: &Path, cancel: &AtomicBool) -> (Vec<(String, u64)>, Option<S
 
 /// Whether the walk may enter this entry. The root itself is always allowed,
 /// even when it is a hidden folder the user deliberately picked.
-fn is_walkable(entry: &walkdir::DirEntry) -> bool {
+pub(crate) fn is_walkable(entry: &walkdir::DirEntry) -> bool {
     if entry.depth() == 0 {
         return true;
     }
@@ -719,6 +724,12 @@ fn is_walkable(entry: &walkdir::DirEntry) -> bool {
         if SKIP_DIR_NAMES
             .iter()
             .any(|skip| name.eq_ignore_ascii_case(skip))
+        {
+            return false;
+        }
+        // ~/Library holds app caches and installs; a "Library" folder elsewhere may be the user's.
+        if name.eq_ignore_ascii_case("Library")
+            && entry.path().parent() == dirs::home_dir().as_deref()
         {
             return false;
         }
