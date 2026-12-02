@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - The keyboard shortcut list now shows what `0` (Fit) and `1` (1:1 pixels) do in the viewer, and includes `C`, `\` and `B`.
 - The release verification guide no longer says every release has a GPG signature.
+- The update dialog shows only what's new in the release, not the download and verification instructions with raw HTML tags.
 
 ## [0.7.1] - 2026-11-30
 

@@ -113,12 +113,28 @@ fn build_result(release: GithubRelease, current: &str, now: i64) -> UpdateCheck 
         available,
         current_version: current.to_string(),
         latest_version: latest,
-        notes: release.body,
+        notes: whats_new(&release.body),
         release_url: release.html_url,
         download_url: pick_download(&release.assets),
         published_at: release.published_at,
         checked_at: now,
     }
+}
+
+/// The release body also holds download and verify instructions in HTML
+/// `<details>` blocks; the update dialog shows plain text, so keep only the
+/// "What's new" section. Bodies without it are shown as they are.
+fn whats_new(body: &str) -> String {
+    let section = body
+        .find("What's new")
+        .and_then(|start| {
+            let rest = &body[start..];
+            let open = rest.find("</summary>")? + "</summary>".len();
+            let close = rest[open..].find("</details>")?;
+            Some(&rest[open..open + close])
+        })
+        .unwrap_or(body);
+    section.replace("**", "").trim().to_string()
 }
 
 fn normalize_version(tag: &str) -> String {
@@ -287,6 +303,13 @@ mod tests {
             Some("https://example.com/app.dmg")
         );
         assert_eq!(result.notes, "Release notes");
+    }
+
+    #[test]
+    fn keeps_only_whats_new_from_release_body() {
+        let body = "**Download `a.dmg`** (Apple Silicon).\n\n<details>\n<summary><b>What's new in 0.7.1</b></summary>\n\n\n### Fixed\n- **Bold** fix.\n\n\n</details>\n\n<details>\n<summary><b>Verify the download</b></summary>\n\nCheck it.\n\n</details>";
+        assert_eq!(whats_new(body), "### Fixed\n- Bold fix.");
+        assert_eq!(whats_new("Plain notes"), "Plain notes");
     }
 
     #[test]
