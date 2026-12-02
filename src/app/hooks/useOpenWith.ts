@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { events, tauri } from "../../engine/commands/tauri";
 import { useLibraryStore } from "../../engine/stores";
-import type { OpenPath, ScanResult } from "../../engine/types/commands";
+import type { MediaItem, OpenPath, ScanResult } from "../../engine/types/commands";
 import type { ShowErrorNotice, ShowNotice } from "../types";
 import { setScreen } from "../useNavigationStore";
 import { isFolderInLibrary, parentFolder } from "../openWith";
@@ -9,6 +9,8 @@ import { isFolderInLibrary, parentFolder } from "../openWith";
 interface UseOpenWithOptions {
   /** Play a library item: photos open in the viewer, videos in the player. */
   openViewer: (id: string) => void;
+  /** Show files that are not in the library straight from disk, uncataloged. */
+  openLoose: (items: MediaItem[]) => void;
   /** Import files, or index a folder wholesale. */
   importPaths: (paths: string[]) => Promise<ScanResult | null>;
   showNotice: ShowNotice;
@@ -24,8 +26,10 @@ interface UseOpenWithOptions {
  * on every wake-up. Draining empties the queue, so the two routes cannot both
  * deliver the same open.
  *
- * A file is imported on its own — never expanded to its folder — and played.
- * The folder is only offered as an "Add folder" action, because double-clicking
+ * A file inside a library source is imported (a refresh of its row) and played
+ * as a library item. Any other file plays like Preview: shown from its path and
+ * never cataloged, so it cannot leave an inferred folder group in the sidebar.
+ * Its folder is only offered as an "Add folder" action, because double-clicking
  * one photo must not sweep in every neighbour on disk.
  */
 export function useOpenWith(options: UseOpenWithOptions) {
@@ -39,21 +43,31 @@ export function useOpenWith(options: UseOpenWithOptions) {
     let chain: Promise<void> = Promise.resolve();
 
     const play = async (paths: string[]) => {
-      const { importPaths, openViewer, showNotice } = optionsRef.current;
-      const result = await importPaths(paths);
-      if (cancelled || !result?.items.length) return;
+      const { importPaths, openViewer, openLoose, showNotice } = optionsRef.current;
+      const libraryFolders = useLibraryStore.getState().folders.map((root) => root.path);
+      const inLibrary = (path: string) => isFolderInLibrary(parentFolder(path), libraryFolders);
 
-      // `import_files` orders by modification time, so the newest of a
-      // multi-file open is the one that lands on screen.
-      const item = result.items[0];
-      // The imported file may sort outside the loaded page; the viewer needs
-      // it in `items` to resolve the selection.
-      useLibraryStore.getState().includeItem(item);
-      openViewer(item.id);
+      if (paths.every(inLibrary)) {
+        const result = await importPaths(paths);
+        if (cancelled || !result?.items.length) return;
+        // `import_files` orders by modification time, so the newest of a
+        // multi-file open is the one that lands on screen.
+        const item = result.items[0];
+        // The imported file may sort outside the loaded page; the viewer needs
+        // it in `items` to resolve the selection.
+        useLibraryStore.getState().includeItem(item);
+        openViewer(item.id);
+        return;
+      }
+
+      // Newest first, like `import_files`.
+      const items = await tauri.library.inspectOpenFiles(paths);
+      if (cancelled || !items.length) return;
+      const item = items[0];
+      openLoose(items);
 
       const folder = parentFolder(item.path);
-      const libraryFolders = useLibraryStore.getState().folders.map((root) => root.path);
-      if (folder !== "/" && !isFolderInLibrary(folder, libraryFolders)) {
+      if (folder !== "/" && !inLibrary(item.path)) {
         showNotice(`Opened “${item.name}”.`, undefined, {
           label: "Add folder",
           run: () => {

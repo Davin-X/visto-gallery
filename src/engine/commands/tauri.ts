@@ -80,6 +80,10 @@ export const tauri = {
 
     importFiles: (paths: string[]): Promise<ScanResult> => invoke("import_files", { paths }),
 
+    /** Read Finder-opened files without adding them to the catalog. */
+    inspectOpenFiles: (paths: string[]): Promise<MediaItem[]> =>
+      invoke("inspect_open_files", { paths }),
+
     /** Drain the paths Finder handed to the app. Taking them empties the queue. */
     takePendingOpenPaths: (): Promise<OpenPath[]> => invoke("take_pending_open_paths"),
 
