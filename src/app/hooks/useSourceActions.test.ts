@@ -15,12 +15,15 @@ const mocks = vi.hoisted(() => {
   return {
     library,
     scan: vi.fn(async () => ({ discoveredCount: 2, cancelled: false })),
+    getRoots: vi.fn(async () => ["/a", "/b"]),
     cancelScan: vi.fn(async () => {}),
   };
 });
 
 vi.mock("../../engine/commands/tauri", () => ({
-  tauri: { library: { scan: mocks.scan, cancelScan: mocks.cancelScan } },
+  tauri: {
+    library: { scan: mocks.scan, cancelScan: mocks.cancelScan, getRoots: mocks.getRoots },
+  },
 }));
 
 vi.mock("../../engine/stores", () => {
@@ -65,6 +68,15 @@ describe("useSourceActions rescans", () => {
 
     expect(mocks.scan).toHaveBeenCalledTimes(2);
     expect(mocks.cancelScan).not.toHaveBeenCalled();
+  });
+
+  it("rescanning every source skips folders that only group loose files", async () => {
+    // One opened WhatsApp photo lists ~/Library; rescanning it would walk and register it.
+    mocks.library.folders.push(makeLibraryFolder({ path: "/Users/me/Library", name: "Library" }));
+    const { result } = renderSourceActions();
+    await act(() => result.current.rescanSources());
+
+    expect(mocks.scan.mock.calls).toEqual([["/a", true], ["/b", true]]);
   });
 });
 

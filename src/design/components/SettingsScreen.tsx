@@ -144,16 +144,17 @@ export function SettingsScreen(props: {
   const handleRebuildLibrary = useCallback(async () => {
     setRebuilding(true);
     try {
-      const folders = await tauri.library.getFolders();
-      if (!folders.length) {
+      // Registered sources only: listed folders include groups of loose files.
+      const roots = await tauri.library.getRoots();
+      if (!roots.length) {
         showNotice("No library folders to rebuild.");
         return;
       }
-      for (const folder of folders) {
-        await tauri.library.scan(folder.path, true);
+      for (const root of roots) {
+        await tauri.library.scan(root, true);
       }
       await loadLibrary();
-      showNotice(`Rebuilt ${folders.length} folder${folders.length === 1 ? "" : "s"}.`);
+      showNotice(`Rebuilt ${roots.length} folder${roots.length === 1 ? "" : "s"}.`);
     } catch (e) {
       showErrorNotice(e, "Rebuild failed");
     } finally {

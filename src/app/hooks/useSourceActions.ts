@@ -277,21 +277,23 @@ export function useSourceActions({
     const library = useLibraryStore.getState();
     try {
       library.setBusy(true);
-      await library.loadFolders();
-      const folders = useLibraryStore.getState().folders;
+      // Registered sources only. The folder list also groups loose opened files
+      // (one WhatsApp photo shows as ~/Library); scanning that would walk the
+      // whole folder and register it as a source.
+      const roots = await tauri.library.getRoots();
       let cancelled = false;
       let totalDiscovered = 0;
 
-      for (let i = 0; i < folders.length; i++) {
-        const folder = folders[i];
+      for (let i = 0; i < roots.length; i++) {
+        const root = roots[i];
         // Show which source is being scanned
         library.setProgress({
           phase: "scanning",
           processed: i,
-          total: folders.length,
-          currentFile: folder.path,
+          total: roots.length,
+          currentFile: root,
         });
-        const result = await tauri.library.scan(folder.path, true);
+        const result = await tauri.library.scan(root, true);
         totalDiscovered += result.discoveredCount || 0;
         if (result.cancelled) {
           cancelled = true;
