@@ -66,7 +66,11 @@ fn import_blocking(
     let mut skipped = 0usize;
     let mut failed = 0usize;
 
-    for entry in WalkDir::new(src) {
+    // Same walk rules as library scans: no `.Trashes`, `._*` or system folders.
+    for entry in WalkDir::new(src)
+        .into_iter()
+        .filter_entry(super::file_duplicates::is_walkable)
+    {
         let entry = match entry {
             Ok(entry) => entry,
             Err(_) => {
@@ -83,7 +87,7 @@ fn import_blocking(
             .and_then(|e| e.to_str())
             .unwrap_or("")
             .to_lowercase();
-        if !is_media_file(&ext) || super::is_apple_double(path) {
+        if !is_media_file(&ext) {
             continue;
         }
 
