@@ -7,6 +7,9 @@ import { useOpenWith } from "./useOpenWith";
 
 const mocks = vi.hoisted(() => ({
   takePendingOpenPaths: vi.fn<() => Promise<OpenPath[]>>(),
+  inspectOpenFiles: vi.fn(async (paths: string[]) =>
+    paths.map((path, index) => makeMediaItem({ id: `loose-${index}`, path, name: "a.jpg" })),
+  ),
   onOpenPathsPending: vi.fn(async (_callback: () => void) => () => {}),
   includeItem: vi.fn(),
   setScreen: vi.fn(),
@@ -15,7 +18,12 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../engine/commands/tauri", () => ({
-  tauri: { library: { takePendingOpenPaths: mocks.takePendingOpenPaths } },
+  tauri: {
+    library: {
+      takePendingOpenPaths: mocks.takePendingOpenPaths,
+      inspectOpenFiles: mocks.inspectOpenFiles,
+    },
+  },
   events: {
     onOpenPathsPending: async (callback: () => void) => {
       mocks.wake = callback;
@@ -51,12 +59,13 @@ function renderOpenWith(overrides: { folders?: string[] } = {}) {
   mocks.library.folders = (overrides.folders ?? []).map((path) => makeLibraryFolder({ path }));
   const importPaths = vi.fn(async (paths: string[]) => scanResult(paths));
   const openViewer = vi.fn();
+  const openLoose = vi.fn();
   const showNotice = vi.fn();
   const showErrorNotice = vi.fn();
   const rendered = renderHook(() =>
-    useOpenWith({ openViewer, importPaths, showNotice, showErrorNotice }),
+    useOpenWith({ openViewer, openLoose, importPaths, showNotice, showErrorNotice }),
   );
-  return { ...rendered, importPaths, openViewer, showNotice, showErrorNotice };
+  return { ...rendered, importPaths, openViewer, openLoose, showNotice, showErrorNotice };
 }
 
 function noticeAction(showNotice: ReturnType<typeof vi.fn>): NoticeAction | undefined {
@@ -70,17 +79,21 @@ describe("useOpenWith", () => {
     mocks.takePendingOpenPaths.mockResolvedValue([]);
   });
 
-  it("plays a drained file and offers to add its folder", async () => {
+  it("plays a file outside the library without cataloging it", async () => {
     mocks.takePendingOpenPaths.mockResolvedValue([
       { path: "/Users/me/Pictures/a.jpg", isDir: false },
     ]);
-    const { importPaths, openViewer, showNotice } = renderOpenWith();
+    const { importPaths, openViewer, openLoose, showNotice } = renderOpenWith();
 
-    await waitFor(() => expect(importPaths).toHaveBeenCalledWith(["/Users/me/Pictures/a.jpg"]));
-    expect(openViewer).toHaveBeenCalledWith("item-0");
-    expect(mocks.includeItem).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "item-0", path: "/Users/me/Pictures/a.jpg" }),
+    await waitFor(() =>
+      expect(openLoose).toHaveBeenCalledWith([
+        expect.objectContaining({ path: "/Users/me/Pictures/a.jpg" }),
+      ]),
     );
+    expect(mocks.inspectOpenFiles).toHaveBeenCalledWith(["/Users/me/Pictures/a.jpg"]);
+    expect(importPaths).not.toHaveBeenCalled();
+    expect(mocks.includeItem).not.toHaveBeenCalled();
+    expect(openViewer).not.toHaveBeenCalled();
 
     const action = noticeAction(showNotice);
     expect(action?.label).toBe("Add folder");
@@ -88,26 +101,33 @@ describe("useOpenWith", () => {
     expect(importPaths).toHaveBeenLastCalledWith(["/Users/me/Pictures"]);
   });
 
-  it("does not offer a folder that is already a source", async () => {
+  it("plays a file inside a source as a library item", async () => {
     mocks.takePendingOpenPaths.mockResolvedValue([
       { path: "/Users/me/Pictures/a.jpg", isDir: false },
     ]);
-    const { importPaths, openViewer, showNotice } = renderOpenWith({
+    const { importPaths, openViewer, openLoose, showNotice } = renderOpenWith({
       folders: ["/Users/me/Pictures"],
     });
 
-    await waitFor(() => expect(openViewer).toHaveBeenCalled());
-    expect(importPaths).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(openViewer).toHaveBeenCalledWith("item-0"));
+    expect(importPaths).toHaveBeenCalledWith(["/Users/me/Pictures/a.jpg"]);
+    expect(mocks.includeItem).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "item-0", path: "/Users/me/Pictures/a.jpg" }),
+    );
+    expect(mocks.inspectOpenFiles).not.toHaveBeenCalled();
+    expect(openLoose).not.toHaveBeenCalled();
     expect(noticeAction(showNotice)).toBeUndefined();
   });
 
   it("indexes a drained folder and lands on the library", async () => {
     mocks.takePendingOpenPaths.mockResolvedValue([{ path: "/Users/me/Pictures", isDir: true }]);
-    const { importPaths, openViewer } = renderOpenWith();
+    const { importPaths, openViewer, openLoose } = renderOpenWith();
 
     await waitFor(() => expect(importPaths).toHaveBeenCalledWith(["/Users/me/Pictures"]));
     expect(mocks.setScreen).toHaveBeenCalledWith("Library");
     expect(openViewer).not.toHaveBeenCalled();
+    expect(openLoose).not.toHaveBeenCalled();
+    expect(mocks.inspectOpenFiles).not.toHaveBeenCalled();
   });
 
   it("ignores an empty queue", async () => {
@@ -119,7 +139,7 @@ describe("useOpenWith", () => {
   });
 
   it("drains again when Rust says a path arrived", async () => {
-    const { importPaths, openViewer } = renderOpenWith();
+    const { openLoose } = renderOpenWith();
     await waitFor(() => expect(mocks.wake).not.toBeNull());
 
     mocks.takePendingOpenPaths.mockResolvedValue([
@@ -127,8 +147,8 @@ describe("useOpenWith", () => {
     ]);
     mocks.wake?.();
 
-    await waitFor(() => expect(openViewer).toHaveBeenCalledWith("item-0"));
-    expect(importPaths).toHaveBeenCalledWith(["/Users/me/Pictures/b.jpg"]);
+    await waitFor(() => expect(openLoose).toHaveBeenCalled());
+    expect(mocks.inspectOpenFiles).toHaveBeenCalledWith(["/Users/me/Pictures/b.jpg"]);
   });
 
   it("does not lose a path arriving as the listener is attached", async () => {
@@ -140,11 +160,11 @@ describe("useOpenWith", () => {
       return () => {};
     });
 
-    const { importPaths, openViewer } = renderOpenWith();
+    const { openLoose } = renderOpenWith();
 
-    await waitFor(() => expect(openViewer).toHaveBeenCalledWith("item-0"));
+    await waitFor(() => expect(openLoose).toHaveBeenCalled());
     expect(mocks.takePendingOpenPaths).toHaveBeenCalledTimes(2);
-    expect(importPaths).toHaveBeenCalledTimes(1);
-    expect(importPaths).toHaveBeenCalledWith(["/Users/me/Pictures/c.jpg"]);
+    expect(mocks.inspectOpenFiles).toHaveBeenCalledTimes(1);
+    expect(mocks.inspectOpenFiles).toHaveBeenCalledWith(["/Users/me/Pictures/c.jpg"]);
   });
 });

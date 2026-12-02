@@ -650,3 +650,31 @@ async fn real_library_scan_benchmark() {
     );
     db.close().await;
 }
+
+mod inspect_open_files_tests {
+    use super::super::{inspect_granted_files, GrantedPaths};
+    use std::fs;
+
+    #[tokio::test]
+    async fn returns_a_granted_file_without_touching_the_catalog() {
+        let root = std::env::temp_dir().join(format!("visto-open-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let photo = root.join("IMG-20240101-WA0001.jpg");
+        fs::write(&photo, b"x").unwrap();
+        let path = photo.to_string_lossy().to_string();
+
+        let grants = GrantedPaths::default();
+        assert!(inspect_granted_files(vec![path.clone()], &grants)
+            .await
+            .is_err());
+
+        grants.grant([&photo]);
+        let items = inspect_granted_files(vec![path.clone()], &grants)
+            .await
+            .unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].path, path);
+        assert_eq!(items[0].name, "IMG-20240101-WA0001.jpg");
+        let _ = fs::remove_dir_all(&root);
+    }
+}

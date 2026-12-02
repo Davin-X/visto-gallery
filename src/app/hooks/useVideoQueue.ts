@@ -42,6 +42,8 @@ export function useVideoQueue() {
   const [backgroundVideo, setBackgroundVideo] = useState<MediaItem | null>(null);
   const [videoQueue, setVideoQueue] = useState<MediaItem[]>([]);
   const [queueAutoPlayId, setQueueAutoPlayId] = useState<string | null>(null);
+  // True while the session plays Finder-opened files that are not cataloged.
+  const [looseSession, setLooseSession] = useState(false);
   const pagingRef = useRef<QueuePaging | null>(null);
 
   const playbackItemId = usePlaybackStore((s) => s.itemId);
@@ -199,38 +201,45 @@ export function useVideoQueue() {
   // Shared setup for a video playback session: scope the queue to the
   // session's collection and lock it, so later filter changes never rewrite
   // what plays next.
-  const beginVideoSession = useCallback((item: MediaItem, scope: ViewerScope = "library") => {
-    useLibraryStore.getState().setViewerScope(scope);
-    const playback = usePlaybackStore.getState();
-    const sameSessionVideo = playback.itemId === item.id ? playback.element : null;
-    // Silence every other <video> surface (slideshow, compare, inspector)
-    // before this session starts, so the same file can't sound from two
-    // players at once. Keep the active element if re-opening the same video.
-    document.querySelectorAll("video").forEach((video) => {
-      if (video === sameSessionVideo) return;
-      try {
-        video.pause();
-      } catch {}
-    });
-    const libraryState = useLibraryStore.getState();
-    const scopedVideos = libraryState.viewerItems.filter((candidate) => candidate.kind === "video");
-    if (!scopedVideos.some((candidate) => candidate.id === item.id)) scopedVideos.unshift(item);
-    setVideoQueue(scopedVideos);
-    pagingRef.current = scope === "library" ? libraryPaging() : null;
-    setBackgroundVideo(item);
-    if (sameSessionVideo) {
-      if (sameSessionVideo.ended) sameSessionVideo.currentTime = 0;
-      if (sameSessionVideo.paused) requestVideoPlay(sameSessionVideo);
-    } else if (playback.itemId === item.id) {
-      playback.sync({ playing: true });
-    }
-  }, []);
+  // `looseQueue` plays uncataloged files on their own, never the library's.
+  const beginVideoSession = useCallback(
+    (item: MediaItem, scope: ViewerScope = "library", looseQueue?: MediaItem[]) => {
+      useLibraryStore.getState().setViewerScope(scope);
+      const playback = usePlaybackStore.getState();
+      const sameSessionVideo = playback.itemId === item.id ? playback.element : null;
+      // Silence every other <video> surface (slideshow, compare, inspector)
+      // before this session starts, so the same file can't sound from two
+      // players at once. Keep the active element if re-opening the same video.
+      document.querySelectorAll("video").forEach((video) => {
+        if (video === sameSessionVideo) return;
+        try {
+          video.pause();
+        } catch {}
+      });
+      const libraryState = useLibraryStore.getState();
+      const scopedVideos =
+        looseQueue ?? libraryState.viewerItems.filter((candidate) => candidate.kind === "video");
+      if (!scopedVideos.some((candidate) => candidate.id === item.id)) scopedVideos.unshift(item);
+      setVideoQueue(scopedVideos);
+      setLooseSession(Boolean(looseQueue));
+      pagingRef.current = scope === "library" && !looseQueue ? libraryPaging() : null;
+      setBackgroundVideo(item);
+      if (sameSessionVideo) {
+        if (sameSessionVideo.ended) sameSessionVideo.currentTime = 0;
+        if (sameSessionVideo.paused) requestVideoPlay(sameSessionVideo);
+      } else if (playback.itemId === item.id) {
+        playback.sync({ playing: true });
+      }
+    },
+    [],
+  );
 
   /** End the session entirely: stop playback and drop the queue. */
   const stopVideoSession = useCallback(() => {
     usePlaybackStore.getState().stop();
     setBackgroundVideo(null);
     setVideoQueue([]);
+    setLooseSession(false);
     pagingRef.current = null;
     setQueueAutoPlayId(null);
   }, []);
@@ -278,6 +287,7 @@ export function useVideoQueue() {
   return {
     playbackItem,
     playbackItemId,
+    looseSession,
     playbackName,
     playing,
     videoQueue,
