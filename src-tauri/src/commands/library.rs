@@ -38,6 +38,7 @@ pub(crate) fn split_source_folder(root: &Path) -> std::io::Result<SourceSplit> {
         if kind.is_dir() && !entry.file_name().to_string_lossy().starts_with('.') {
             subfolders.push(path.to_string_lossy().into_owned());
         } else if kind.is_file()
+            && !super::is_apple_double(&path)
             && path
                 .extension()
                 .and_then(|ext| ext.to_str())
@@ -282,7 +283,12 @@ pub(crate) fn collect_media_paths(
     let mut media_paths = Vec::new();
     let mut walk_error: Option<String> = None;
     let temp_cutoff = sweep_temps_older_than.and_then(super::stale_temp_cutoff);
-    for entry in WalkDir::new(root) {
+    // Hidden entries (AppleDouble `._*`, `.Trashes`, `.Spotlight-V100`) are
+    // never library media; the root is kept even if the user picked a hidden one.
+    let walker = WalkDir::new(root)
+        .into_iter()
+        .filter_entry(|e| e.depth() == 0 || !e.file_name().to_string_lossy().starts_with('.'));
+    for entry in walker {
         if cancel.load(Ordering::SeqCst) {
             break;
         }
@@ -423,7 +429,7 @@ pub async fn import_files(
                 tmp.extend(collect_media_paths(&path, &walk_cancel, None).0);
             } else if path.is_file() {
                 if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
-                    if is_media_file(&ext.to_lowercase()) {
+                    if is_media_file(&ext.to_lowercase()) && !super::is_apple_double(&path) {
                         tmp.push(path.clone());
                     }
                 }

@@ -463,7 +463,18 @@ mod scan_chunk_tests {
         fs::write(root.join("a.jpg"), b"not really a jpeg").unwrap();
         fs::write(root.join("nested/b.PNG"), b"not really a png").unwrap();
         fs::write(root.join("notes.txt"), b"skip me").unwrap();
+        // macOS AppleDouble files and hidden folders carry media names but are not media.
+        fs::write(root.join("._a.jpg"), b"appledouble").unwrap();
+        fs::create_dir_all(root.join(".Spotlight-V100")).unwrap();
+        fs::write(root.join(".Spotlight-V100/c.jpg"), b"hidden").unwrap();
         root
+    }
+
+    #[test]
+    fn inspect_rejects_appledouble_files() {
+        let root = tree();
+        assert!(crate::commands::inspect_media_file(&root.join("._a.jpg"), 0).is_none());
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

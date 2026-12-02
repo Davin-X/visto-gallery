@@ -33,6 +33,13 @@ pub(crate) fn is_media_file(ext: &str) -> bool {
     crate::media_kind::is_media_file(ext)
 }
 
+/// macOS AppleDouble metadata (`._photo.jpg`), written beside every file on
+/// non-Apple volumes. It carries a media extension but is never media.
+pub(crate) fn is_apple_double(path: &Path) -> bool {
+    path.file_name()
+        .is_some_and(|name| name.to_string_lossy().starts_with("._"))
+}
+
 /// Returns the canonical list of supported media extensions, so the frontend
 /// file picker and the backend scanner stay in sync.
 #[tauri::command]
@@ -66,7 +73,7 @@ pub(crate) fn inspect_media_file_with_metadata(
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_lowercase();
-    if !is_media_file(&ext) {
+    if !is_media_file(&ext) || is_apple_double(path) {
         return None;
     }
 

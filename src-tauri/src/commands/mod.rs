@@ -60,9 +60,9 @@ use image::{DynamicImage, ImageDecoder};
 pub use import_pipeline::supported_extensions;
 #[allow(unused_imports)]
 pub(crate) use import_pipeline::{
-    file_modified_at, import_media_file, inspect_media_file_with_metadata, is_media_file,
-    prune_missing_items, prune_missing_items_from, remember_folder, upsert_media_batch,
-    LIBRARY_COUNTS_CHANGED,
+    file_modified_at, import_media_file, inspect_media_file_with_metadata, is_apple_double,
+    is_media_file, prune_missing_items, prune_missing_items_from, remember_folder,
+    upsert_media_batch, LIBRARY_COUNTS_CHANGED,
 };
 #[allow(unused_imports)]
 pub(crate) use import_pipeline::{inspect_media_file, kind_for_ext};
