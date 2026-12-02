@@ -574,6 +574,65 @@ mod scan_chunk_tests {
         assert_eq!(chunk.discovered, 0);
         let _ = fs::remove_dir_all(&root);
     }
+
+    /// Real AppleDouble files: copy media onto an exFAT disk image, where
+    /// macOS writes `._name` beside every file, and scan it.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn scan_of_exfat_volume_skips_appledouble_files() {
+        use std::process::Command;
+        struct Detach(std::path::PathBuf);
+        impl Drop for Detach {
+            fn drop(&mut self) {
+                let _ = Command::new("hdiutil")
+                    .arg("detach")
+                    .arg(&self.0)
+                    .arg("-force")
+                    .output();
+            }
+        }
+
+        let work = std::env::temp_dir().join(format!("visto-exfat-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&work).unwrap();
+        let image = work.join("card.dmg");
+        let created = Command::new("hdiutil")
+            .args([
+                "create", "-quiet", "-size", "8m", "-fs", "ExFAT", "-layout", "NONE",
+            ])
+            .arg(&image)
+            .status()
+            .expect("run hdiutil create");
+        assert!(created.success(), "hdiutil create failed");
+        let mount = work.join("mnt");
+        fs::create_dir_all(&mount).unwrap();
+        let attached = Command::new("hdiutil")
+            .args(["attach", "-quiet", "-nobrowse", "-noverify", "-mountpoint"])
+            .arg(&mount)
+            .arg(&image)
+            .status()
+            .expect("run hdiutil attach");
+        assert!(attached.success(), "hdiutil attach failed");
+        let _detach = Detach(mount.clone());
+
+        let source = work.join("photo.jpg");
+        fs::write(&source, b"not really a jpeg").unwrap();
+        let copied = Command::new("cp")
+            .arg(&source)
+            .arg(mount.join("photo.jpg"))
+            .status()
+            .unwrap();
+        assert!(copied.success());
+        assert!(
+            mount.join("._photo.jpg").exists(),
+            "macOS wrote no AppleDouble file; the fixture no longer tests anything"
+        );
+
+        let (paths, error) = collect_media_paths(&mount, &AtomicBool::new(false), None);
+        assert!(error.is_none(), "walk failed: {error:?}");
+        assert_eq!(paths, vec![mount.join("photo.jpg")]);
+        drop(_detach);
+        let _ = fs::remove_dir_all(&work);
+    }
 }
 
 mod sort_index_tests {
