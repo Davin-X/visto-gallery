@@ -48,8 +48,6 @@ function scanResult(paths: string[]): ScanResult {
     discoveredCount: paths.length,
     removedCount: 0,
     cancelled: false,
-    albums: [],
-    tags: [],
     totalSize: 0,
     duration: 0,
   };

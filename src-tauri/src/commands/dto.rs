@@ -2,18 +2,17 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::errors::ErrorCode;
-use crate::models::{Album, MediaItem, Tag};
+use crate::models::MediaItem;
 
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ScanResult {
+    /// Items `import_files` imported. Always empty from `scan_library`.
     pub items: Vec<MediaItem>,
     pub discovered_count: usize,
     /// Rows removed because their files no longer exist under the scanned root.
     pub removed_count: usize,
     pub cancelled: bool,
-    pub albums: Vec<Album>,
-    pub tags: Vec<Tag>,
     pub total_size: i64,
     pub duration: i64,
 }

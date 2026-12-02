@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- **A source that looks empty no longer loses its organizing.** If a drive was left behind as an empty `/Volumes` folder after an unclean eject, a rescan removed that source's tags, albums, ratings and saved edit originals. A scan that finds no files now leaves the catalog alone.
+
 ## [0.7.2] - 2026-12-02
 
 ### Changed
