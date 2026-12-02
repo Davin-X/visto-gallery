@@ -70,6 +70,15 @@ describe("useSourceActions rescans", () => {
     expect(mocks.cancelScan).not.toHaveBeenCalled();
   });
 
+  it("rescanning one folder that only groups loose files does not scan it", async () => {
+    const { result } = renderSourceActions();
+    await act(() =>
+      result.current.rescanSource(makeLibraryFolder({ path: "/Users/me/Library", name: "Library" })),
+    );
+
+    expect(mocks.scan).not.toHaveBeenCalled();
+  });
+
   it("rescanning every source skips folders that only group loose files", async () => {
     // One opened WhatsApp photo lists ~/Library; rescanning it would walk and register it.
     mocks.library.folders.push(makeLibraryFolder({ path: "/Users/me/Library", name: "Library" }));

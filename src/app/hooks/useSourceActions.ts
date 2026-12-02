@@ -242,6 +242,11 @@ export function useSourceActions({
 
   const rescanSource = async (folder: LibraryFolder) => {
     if (rescanInProgress.current) return;
+    // A group of loose opened files is not a source; scanning it would register the whole folder.
+    if (!(await tauri.library.getRoots()).includes(folder.path)) {
+      showNotice(`${folder.name} isn't a source folder. Add it as a source to scan it.`);
+      return;
+    }
     rescanInProgress.current = true;
     const library = useLibraryStore.getState();
     try {
