@@ -463,7 +463,23 @@ mod scan_chunk_tests {
         fs::write(root.join("a.jpg"), b"not really a jpeg").unwrap();
         fs::write(root.join("nested/b.PNG"), b"not really a png").unwrap();
         fs::write(root.join("notes.txt"), b"skip me").unwrap();
+        // macOS AppleDouble files and hidden folders carry media names but are not media.
+        fs::write(root.join("._a.jpg"), b"appledouble").unwrap();
+        fs::create_dir_all(root.join(".Spotlight-V100")).unwrap();
+        fs::write(root.join(".Spotlight-V100/c.jpg"), b"hidden").unwrap();
+        // Packages and NAS/Windows system folders are skipped; a "Library" outside ~ is not.
+        for dir in ["Pics.photoslibrary", "@eaDir", "$RECYCLE.BIN", "Library"] {
+            fs::create_dir_all(root.join(dir)).unwrap();
+            fs::write(root.join(dir).join("d.jpg"), b"x").unwrap();
+        }
         root
+    }
+
+    #[test]
+    fn inspect_rejects_appledouble_files() {
+        let root = tree();
+        assert!(crate::commands::inspect_media_file(&root.join("._a.jpg"), 0).is_none());
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -472,7 +488,14 @@ mod scan_chunk_tests {
         let (mut paths, error) = collect_media_paths(&root, &AtomicBool::new(false), None);
         paths.sort();
         assert!(error.is_none());
-        assert_eq!(paths, vec![root.join("a.jpg"), root.join("nested/b.PNG")]);
+        assert_eq!(
+            paths,
+            vec![
+                root.join("Library/d.jpg"),
+                root.join("a.jpg"),
+                root.join("nested/b.PNG")
+            ]
+        );
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -500,7 +523,14 @@ mod scan_chunk_tests {
         paths.sort();
         assert!(!stale.exists());
         assert!(fresh.exists());
-        assert_eq!(paths, vec![root.join("a.jpg"), root.join("nested/b.PNG")]);
+        assert_eq!(
+            paths,
+            vec![
+                root.join("Library/d.jpg"),
+                root.join("a.jpg"),
+                root.join("nested/b.PNG")
+            ]
+        );
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -543,6 +573,72 @@ mod scan_chunk_tests {
         assert_eq!(chunk.completed, 1);
         assert_eq!(chunk.discovered, 0);
         let _ = fs::remove_dir_all(&root);
+    }
+
+    /// Real AppleDouble files: copy media onto an exFAT disk image, where
+    /// macOS writes `._name` beside every file, and scan it.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn scan_of_exfat_volume_skips_appledouble_files() {
+        use std::process::Command;
+        struct Detach(std::path::PathBuf);
+        impl Drop for Detach {
+            fn drop(&mut self) {
+                let _ = Command::new("hdiutil")
+                    .arg("detach")
+                    .arg(&self.0)
+                    .arg("-force")
+                    .output();
+            }
+        }
+
+        let work = std::env::temp_dir().join(format!("visto-exfat-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&work).unwrap();
+        let image = work.join("card.dmg");
+        let created = Command::new("hdiutil")
+            .args([
+                "create", "-quiet", "-size", "8m", "-fs", "ExFAT", "-layout", "NONE",
+            ])
+            .arg(&image)
+            .status()
+            .expect("run hdiutil create");
+        assert!(created.success(), "hdiutil create failed");
+        let mount = work.join("mnt");
+        fs::create_dir_all(&mount).unwrap();
+        let attached = Command::new("hdiutil")
+            .args(["attach", "-quiet", "-nobrowse", "-noverify", "-mountpoint"])
+            .arg(&mount)
+            .arg(&image)
+            .status()
+            .expect("run hdiutil attach");
+        assert!(attached.success(), "hdiutil attach failed");
+        let _detach = Detach(mount.clone());
+
+        let source = work.join("photo.jpg");
+        fs::write(&source, b"not really a jpeg").unwrap();
+        // macOS writes `._name` only for files with extended attributes; CI files have none.
+        let tagged = Command::new("xattr")
+            .args(["-w", "com.vistogallery.test", "1"])
+            .arg(&source)
+            .status()
+            .unwrap();
+        assert!(tagged.success());
+        let copied = Command::new("cp")
+            .arg(&source)
+            .arg(mount.join("photo.jpg"))
+            .status()
+            .unwrap();
+        assert!(copied.success());
+        assert!(
+            mount.join("._photo.jpg").exists(),
+            "macOS wrote no AppleDouble file; the fixture no longer tests anything"
+        );
+
+        let (paths, error) = collect_media_paths(&mount, &AtomicBool::new(false), None);
+        assert!(error.is_none(), "walk failed: {error:?}");
+        assert_eq!(paths, vec![mount.join("photo.jpg")]);
+        drop(_detach);
+        let _ = fs::remove_dir_all(&work);
     }
 }
 

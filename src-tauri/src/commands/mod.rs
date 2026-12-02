@@ -29,6 +29,7 @@ pub(crate) mod storage;
 mod system;
 mod temp_files;
 mod update;
+mod walk_rules;
 mod xmp;
 use crate::errors::{CommandError, ErrorCode};
 use crate::{models::*, Catalog};
@@ -61,9 +62,9 @@ use image::{DynamicImage, ImageDecoder};
 pub use import_pipeline::supported_extensions;
 #[allow(unused_imports)]
 pub(crate) use import_pipeline::{
-    file_modified_at, import_media_file, inspect_media_file_with_metadata, is_media_file,
-    prune_missing_items, prune_missing_items_from, remember_folder, upsert_media_batch,
-    LIBRARY_COUNTS_CHANGED,
+    file_modified_at, import_media_file, inspect_media_file_with_metadata, is_apple_double,
+    is_media_file, prune_missing_items, prune_missing_items_from, remember_folder,
+    upsert_media_batch, LIBRARY_COUNTS_CHANGED,
 };
 #[allow(unused_imports)]
 pub(crate) use import_pipeline::{inspect_media_file, kind_for_ext};
@@ -88,6 +89,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 pub use storage::{clear_cache, get_storage_usage};
+pub(crate) use walk_rules::is_walkable;
 pub use xmp::*;
 // The DTOs are only named outside `storage` by the IPC type export.
 #[cfg(test)]

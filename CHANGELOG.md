@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Opening a photo or video from Finder that is not in one of your sources now just plays it, like Preview, without adding it to the library. Favorites, edits, hiding and the context menu are hidden for these files; use **Add folder** to bring the folder in. Files already in a source open as before.
 
 ### Fixed
+- **No more duplicate blank tiles on exFAT, FAT and network drives**: the macOS `._` metadata files Finder writes beside every file were cataloged as photos, so a library could show twice its real size. They are skipped now, and existing ones are removed from the catalog when the app starts.
+- Scans no longer walk into the Apple Photos library and other macOS packages, `~/Library`, Windows recycle bins, System Volume Information or Synology `@eaDir` thumbnails. A folder of your own named Library is still scanned.
+- Importing a camera card no longer copies photos deleted on the card (`.Trashes`) or `._` files.
+- **Rescan sources** and **Rebuild** only scan your sources, so a single file opened from Finder no longer comes back as a `~/Library` source.
 - The keyboard shortcut list now shows what `0` (Fit) and `1` (1:1 pixels) do in the viewer, and includes `C`, `\` and `B`.
 - The release verification guide no longer says every release has a GPG signature.
 - The update dialog shows only what's new in the release, not the download and verification instructions with raw HTML tags.
