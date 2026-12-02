@@ -599,7 +599,19 @@ impl Drop for ConversionGuard {
     }
 }
 
-async fn ensure_cataloged(db: &sqlx::SqlitePool, path: &str) -> Result<(), CommandError> {
+async fn ensure_cataloged(
+    app: &AppHandle,
+    db: &sqlx::SqlitePool,
+    path: &str,
+) -> Result<(), CommandError> {
+    // A file opened from Finder this session plays without a catalog row.
+    if app
+        .state::<crate::AppState>()
+        .grants
+        .covers(Path::new(path))
+    {
+        return Ok(());
+    }
     let exists: Option<String> = sqlx::query_scalar("SELECT path FROM media_items WHERE path = ?")
         .bind(path)
         .fetch_optional(db)
@@ -739,7 +751,7 @@ pub async fn convert_playback(
     catalog: State<'_, crate::Catalog>,
 ) -> Result<PreparedPlayback, CommandError> {
     let db = super::get_db(&catalog)?;
-    ensure_cataloged(&db, &path).await?;
+    ensure_cataloged(&app, &db, &path).await?;
 
     let source = PathBuf::from(&path);
     if !source.is_file() {
@@ -880,7 +892,7 @@ pub async fn prepare_playback(
     // item may be prepared. Same check as `open_file`: the renderer cannot ask
     // the backend to copy an arbitrary file into a webview-readable folder.
     let db = super::get_db(&catalog)?;
-    ensure_cataloged(&db, &path).await?;
+    ensure_cataloged(&app, &db, &path).await?;
 
     let source = PathBuf::from(&path);
     if !source.is_file() {

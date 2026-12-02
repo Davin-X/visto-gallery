@@ -62,6 +62,8 @@ interface ViewerScreenProps {
   onToggleHidden: (id: string) => void | Promise<void>;
   onOpenEdit: (item: MediaItem) => void;
   onContextMenu: (items: MediaItem[], e: React.MouseEvent) => void;
+  /** Finder files that are not in the catalog: hide what needs a library row. */
+  loose?: boolean;
   assetUrl: (path: string) => string;
   /** More of this view exists than the loaded page holds. */
   hasMore?: boolean;
@@ -430,7 +432,7 @@ function ViewerScreen(props: ViewerScreenProps) {
         case "l":
         case "L":
           e.preventDefault();
-          if (actionTarget) props.onToggleFavorite(actionTarget.id);
+          if (actionTarget && !props.loose) props.onToggleFavorite(actionTarget.id);
           break;
         case "f":
         case "F":
@@ -612,7 +614,9 @@ function ViewerScreen(props: ViewerScreenProps) {
         ref={stageRef}
         className="viewer-stage"
         aria-busy={selected.kind === "photo" && photoStatus === "loading"}
-        onContextMenu={(event) => props.onContextMenu([selected], event)}
+        onContextMenu={(event) => {
+          if (!props.loose) props.onContextMenu([selected], event);
+        }}
         onMouseMove={() => flashHints()}
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}
@@ -970,34 +974,38 @@ function ViewerScreen(props: ViewerScreenProps) {
                         Reset rotation and flip
                       </button>
                     )}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      aria-label={actionTarget?.hidden ? "Unhide item" : "Hide item"}
-                      onClick={() => {
-                        if (actionTarget) void props.onToggleHidden(actionTarget.id);
-                        setMoreOpen(false);
-                      }}
-                    >
-                      <EyeOffIcon size={14} /> {actionTarget?.hidden ? "Unhide" : "Hide"}
-                    </button>
+                    {!props.loose && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-label={actionTarget?.hidden ? "Unhide item" : "Hide item"}
+                        onClick={() => {
+                          if (actionTarget) void props.onToggleHidden(actionTarget.id);
+                          setMoreOpen(false);
+                        }}
+                      >
+                        <EyeOffIcon size={14} /> {actionTarget?.hidden ? "Unhide" : "Hide"}
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => actionTarget && props.onToggleFavorite(actionTarget.id)}
-              aria-pressed={!!actionTarget?.favorite}
-              aria-label={actionTarget?.favorite ? "Remove favorite" : "Add favorite"}
-              title={actionTarget?.favorite ? "Remove favorite (L)" : "Favorite (L)"}
-            >
-              <HeartIcon size={14} filled={!!actionTarget?.favorite} />
-              <span className="viewer-bar-label">
-                {actionTarget?.favorite ? "Unfavorite" : "Favorite"}
-              </span>
-            </button>
-            {actionTarget?.kind === "photo" && (
+            {!props.loose && (
+              <button
+                type="button"
+                onClick={() => actionTarget && props.onToggleFavorite(actionTarget.id)}
+                aria-pressed={!!actionTarget?.favorite}
+                aria-label={actionTarget?.favorite ? "Remove favorite" : "Add favorite"}
+                title={actionTarget?.favorite ? "Remove favorite (L)" : "Favorite (L)"}
+              >
+                <HeartIcon size={14} filled={!!actionTarget?.favorite} />
+                <span className="viewer-bar-label">
+                  {actionTarget?.favorite ? "Unfavorite" : "Favorite"}
+                </span>
+              </button>
+            )}
+            {actionTarget?.kind === "photo" && !props.loose && (
               <button
                 type="button"
                 onClick={() => props.onOpenEdit(actionTarget)}
@@ -1007,7 +1015,7 @@ function ViewerScreen(props: ViewerScreenProps) {
                 <EditIcon size={14} /> <span className="viewer-bar-label">Edit</span>
               </button>
             )}
-            {selected.kind === "photo" && photoItems.length > 1 && (
+            {selected.kind === "photo" && photoItems.length > 1 && !props.loose && (
               <button
                 type="button"
                 onClick={startSlideshow}

@@ -62,6 +62,8 @@ interface AppScreenRouterProps {
   albumDragOver: boolean;
   libraryStats: LibraryStats;
   photoViewerItems: MediaItem[];
+  /** The playing video session holds uncataloged Finder files. */
+  looseVideo: boolean;
   photoViewerHasMore: boolean;
   photoViewerLoadingMore: boolean;
   onLoadMorePhotos: () => unknown;
@@ -124,6 +126,7 @@ export function AppScreenRouter({
   albumDragOver,
   libraryStats,
   photoViewerItems,
+  looseVideo,
   photoViewerHasMore,
   photoViewerLoadingMore,
   onLoadMorePhotos,
@@ -309,7 +312,8 @@ export function AppScreenRouter({
         <ViewerScreen
           active
           items={photoViewerItems}
-          selected={library.viewerSelected}
+          selected={viewer.loose.length ? viewer.loose[viewer.looseIndex] : library.viewerSelected}
+          loose={viewer.loose.length > 0}
           zoom={viewer.zoom}
           fitMode={viewer.fitMode}
           rotation={viewer.rotation}
@@ -357,10 +361,13 @@ export function AppScreenRouter({
         onNext={playNextVideo}
         queueHasMore={queueHasMore}
         onLoadMoreQueue={onLoadMoreQueue}
-        onContextMenu={(target, event) =>
-          openContextMenu(buildItemContextMenu(target, itemMenuActions), event)
+        onContextMenu={
+          looseVideo
+            ? undefined
+            : (target, event) =>
+                openContextMenu(buildItemContextMenu(target, itemMenuActions), event)
         }
-        onToggleFavorite={library.toggleFavorite}
+        onToggleFavorite={looseVideo ? undefined : library.toggleFavorite}
       />
 
       {screen === "Edit" && (

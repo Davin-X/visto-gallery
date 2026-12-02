@@ -199,17 +199,21 @@ function App() {
   const video = useVideoQueue();
 
   const photoViewerItems = useMemo(() => {
+    if (viewer.loose.length) return viewer.loose;
     const items = library.viewerItems.filter((item) => item.kind !== "video");
     const selected = library.viewerSelected;
     if (selected && selected.kind !== "video" && !items.some((item) => item.id === selected.id)) {
       return [selected, ...items];
     }
     return items;
-  }, [library.viewerItems, library.viewerSelected]);
+  }, [library.viewerItems, library.viewerSelected, viewer.loose]);
   // The viewer walks the loaded pages, so it has to be able to pull the next
   // one in; without this it stopped at the library's page size.
   const photoViewerHasMore =
-    library.hasMore && library.viewerScope === "library" && !scopedPages(library, false)?.size;
+    !viewer.loose.length &&
+    library.hasMore &&
+    library.viewerScope === "library" &&
+    !scopedPages(library, false)?.size;
   const loadMorePhotos = useCallback(() => useLibraryStore.getState().loadNextPage(), []);
 
   // Same reason as the layout effect: depend on the members, not the object.
@@ -226,6 +230,10 @@ function App() {
 
   const navigateViewer = useCallback(
     async (delta: number) => {
+      if (useViewerStore.getState().loose.length) {
+        useViewerStore.getState().navigateLoose(delta);
+        return;
+      }
       const navigated = await useLibraryStore.getState().navigateViewerPhoto(delta);
       if (navigated) resetViewerTransform();
     },
@@ -233,6 +241,10 @@ function App() {
   );
 
   const selectViewerItem = useCallback((id: string) => {
+    if (useViewerStore.getState().loose.length) {
+      useViewerStore.getState().selectLoose(id);
+      return;
+    }
     const libraryState = useLibraryStore.getState();
     const item = libraryState.viewerItems.find((candidate) => candidate.id === id);
     if (!item || item.kind === "video") return;
@@ -263,6 +275,23 @@ function App() {
       } else {
         lib.setViewerScope(scope);
         viewerState.open(item.id);
+        setScreen("Viewer");
+      }
+    },
+    [beginVideoSession],
+  );
+
+  // Finder files outside the library play from their paths, never cataloged.
+  const openLoose = useCallback(
+    (items: MediaItem[]) => {
+      const videos = items.filter((item) => item.kind === "video");
+      setViewerOrigin("Library");
+      if (items[0]?.kind === "video") {
+        beginVideoSession(items[0], "library", videos);
+        useViewerStore.getState().close();
+        setScreen("Video");
+      } else {
+        useViewerStore.getState().openLoose(items.filter((item) => item.kind !== "video"));
         setScreen("Viewer");
       }
     },
@@ -553,6 +582,7 @@ function App() {
   // Finder "Open With" / double-click: play the file, offer to add its folder.
   useOpenWith({
     openViewer: (id) => openViewer(id),
+    openLoose,
     importPaths: sources.importPaths,
     showNotice,
     showErrorNotice,
@@ -799,6 +829,7 @@ function App() {
         photoViewerLoadingMore={library.loadingNextPage}
         onLoadMorePhotos={loadMorePhotos}
         playbackItem={video.playbackItem}
+        looseVideo={video.looseSession}
         videoQueue={video.videoQueue}
         queueAutoPlayId={video.queueAutoPlayId}
         viewerOrigin={viewerOrigin}

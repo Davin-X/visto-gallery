@@ -3,6 +3,7 @@ import { devtools } from "zustand/middleware";
 import { useLibraryStore } from "./useLibraryStore";
 import { debugLog, useSettingsStore } from "./useSettingsStore";
 import { clampZoom, stepZoom } from "../utils/zoom";
+import type { MediaItem } from "../types/media";
 
 export interface ViewerState {
   // State
@@ -11,9 +12,16 @@ export interface ViewerState {
   fitMode: "fit" | "actual" | "fill";
   rotation: number; // 0, 90, 180, 270
   flipX: boolean; // horizontal flip
+  /** Files opened from Finder that are not in the catalog; empty otherwise. */
+  loose: MediaItem[];
+  looseIndex: number;
 
   // Actions
   open: (itemId?: string) => void;
+  /** Show uncataloged files. They never enter the library store. */
+  openLoose: (items: MediaItem[]) => void;
+  navigateLoose: (delta: number) => void;
+  selectLoose: (id: string) => void;
   close: () => void;
   navigate: (delta: number) => void;
   setZoom: (zoom: number) => void;
@@ -37,6 +45,8 @@ export const useViewerStore = create<ViewerState>()(
       fitMode: "fit",
       rotation: 0,
       flipX: false,
+      loose: [],
+      looseIndex: 0,
 
       open: (itemId) => {
         const { inspectedId, viewerSelected } = useLibraryStore.getState();
@@ -54,11 +64,41 @@ export const useViewerStore = create<ViewerState>()(
             fitMode,
             rotation: 0,
             flipX: false,
+            loose: [],
           });
         }
       },
 
-      close: () => set({ isOpen: false, zoom: 100, rotation: 0, flipX: false }),
+      openLoose: (items) => {
+        const stored = useSettingsStore.getState().viewerZoomBehavior;
+        const fitMode = stored === "last" ? get().fitMode : (stored as "fit" | "actual" | "fill");
+        set({
+          isOpen: true,
+          zoom: 100,
+          fitMode,
+          rotation: 0,
+          flipX: false,
+          loose: items,
+          looseIndex: 0,
+        });
+      },
+
+      navigateLoose: (delta) => {
+        const { loose, looseIndex } = get();
+        if (loose.length < 2) return;
+        set({
+          looseIndex: (looseIndex + delta + loose.length) % loose.length,
+          rotation: 0,
+          flipX: false,
+        });
+      },
+
+      selectLoose: (id) => {
+        const index = get().loose.findIndex((item) => item.id === id);
+        if (index >= 0) set({ looseIndex: index, rotation: 0, flipX: false });
+      },
+
+      close: () => set({ isOpen: false, zoom: 100, rotation: 0, flipX: false, loose: [] }),
 
       navigate: (delta) => {
         const { viewerItems, viewerSelected } = useLibraryStore.getState();
