@@ -7,6 +7,7 @@ import {
   useViewerCompare,
 } from "./viewer/CompareStagePane";
 import { ViewerShortcutsPopover } from "./viewer/ViewerShortcutsPopover";
+import { ViewerLibraryActions } from "./viewer/ViewerLibraryActions";
 import { ViewerFilmstrip, useViewerFilmstrip } from "./viewer/ViewerFilmstrip";
 import { getPreviewBadge } from "./viewer/previewBadge";
 import { buildShortcuts } from "./viewer/shortcuts";
@@ -14,17 +15,14 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from "react"
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  EditIcon,
   EyeOffIcon,
   FilmstripIcon,
   FlipIcon,
   FullscreenIcon,
-  HeartIcon,
   MinusIcon,
   MoreIcon,
   PlusIcon,
   RotateIcon,
-  SlideshowIcon,
   ViewerIcon,
 } from "../design/components/icons";
 import { CachedThumbnail, getCachedThumbnailUrl } from "../design/components/CachedThumbnail";
@@ -614,9 +612,7 @@ function ViewerScreen(props: ViewerScreenProps) {
         ref={stageRef}
         className="viewer-stage"
         aria-busy={selected.kind === "photo" && photoStatus === "loading"}
-        onContextMenu={(event) => {
-          if (!props.loose) props.onContextMenu([selected], event);
-        }}
+        onContextMenu={(event) => !props.loose && props.onContextMenu([selected], event)}
         onMouseMove={() => flashHints()}
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}
@@ -992,39 +988,13 @@ function ViewerScreen(props: ViewerScreenProps) {
               </div>
             )}
             {!props.loose && (
-              <button
-                type="button"
-                onClick={() => actionTarget && props.onToggleFavorite(actionTarget.id)}
-                aria-pressed={!!actionTarget?.favorite}
-                aria-label={actionTarget?.favorite ? "Remove favorite" : "Add favorite"}
-                title={actionTarget?.favorite ? "Remove favorite (L)" : "Favorite (L)"}
-              >
-                <HeartIcon size={14} filled={!!actionTarget?.favorite} />
-                <span className="viewer-bar-label">
-                  {actionTarget?.favorite ? "Unfavorite" : "Favorite"}
-                </span>
-              </button>
-            )}
-            {actionTarget?.kind === "photo" && !props.loose && (
-              <button
-                type="button"
-                onClick={() => props.onOpenEdit(actionTarget)}
-                aria-label="Edit photo"
-                title="Edit photo"
-              >
-                <EditIcon size={14} /> <span className="viewer-bar-label">Edit</span>
-              </button>
-            )}
-            {selected.kind === "photo" && photoItems.length > 1 && !props.loose && (
-              <button
-                type="button"
-                onClick={startSlideshow}
-                aria-label="Start photo slideshow"
-                title="Start photo slideshow"
-              >
-                <SlideshowIcon size={14} />
-                <span className="viewer-bar-label">Slideshow</span>
-              </button>
+              <ViewerLibraryActions
+                item={actionTarget}
+                canSlideshow={selected.kind === "photo" && photoItems.length > 1}
+                onToggleFavorite={props.onToggleFavorite}
+                onOpenEdit={props.onOpenEdit}
+                onStartSlideshow={startSlideshow}
+              />
             )}
             <span className="viewer-divider" />
             <button

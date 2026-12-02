@@ -39,8 +39,10 @@ use ts_rs::TS;
 
 use crate::errors::{CommandError, ErrorCode};
 
+mod access;
 mod cache;
 
+use access::ensure_cataloged;
 pub(crate) use cache::remove_cached_remux;
 use cache::{cache_key, prune_cache, source_identity, REMUX_VERSION, TRANSCODE_VERSION};
 
@@ -597,33 +599,6 @@ impl Drop for ConversionGuard {
             map.remove(&self.key);
         }
     }
-}
-
-async fn ensure_cataloged(
-    app: &AppHandle,
-    db: &sqlx::SqlitePool,
-    path: &str,
-) -> Result<(), CommandError> {
-    // A file opened from Finder this session plays without a catalog row.
-    if app
-        .state::<crate::AppState>()
-        .grants
-        .covers(Path::new(path))
-    {
-        return Ok(());
-    }
-    let exists: Option<String> = sqlx::query_scalar("SELECT path FROM media_items WHERE path = ?")
-        .bind(path)
-        .fetch_optional(db)
-        .await?;
-    if exists.is_none() {
-        // Same check as `open_file`: the renderer cannot ask the backend to
-        // copy an arbitrary file into a webview-readable folder.
-        return Err(CommandError::path(
-            "Path is not part of the catalog.".to_string(),
-        ));
-    }
-    Ok(())
 }
 
 /// Keep the playback cache inside the "Maximum cache size" budget.
