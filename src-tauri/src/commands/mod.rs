@@ -29,6 +29,7 @@ pub(crate) mod storage;
 mod system;
 mod temp_files;
 mod update;
+mod walk_rules;
 mod xmp;
 use crate::errors::{CommandError, ErrorCode};
 use crate::{models::*, Catalog};
@@ -88,6 +89,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 pub use storage::{clear_cache, get_storage_usage};
+pub(crate) use walk_rules::is_walkable;
 pub use xmp::*;
 // The DTOs are only named outside `storage` by the IPC type export.
 #[cfg(test)]

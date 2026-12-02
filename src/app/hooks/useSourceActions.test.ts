@@ -73,7 +73,9 @@ describe("useSourceActions rescans", () => {
   it("rescanning one folder that only groups loose files does not scan it", async () => {
     const { result } = renderSourceActions();
     await act(() =>
-      result.current.rescanSource(makeLibraryFolder({ path: "/Users/me/Library", name: "Library" })),
+      result.current.rescanSource(
+        makeLibraryFolder({ path: "/Users/me/Library", name: "Library" }),
+      ),
     );
 
     expect(mocks.scan).not.toHaveBeenCalled();
@@ -85,7 +87,10 @@ describe("useSourceActions rescans", () => {
     const { result } = renderSourceActions();
     await act(() => result.current.rescanSources());
 
-    expect(mocks.scan.mock.calls).toEqual([["/a", true], ["/b", true]]);
+    expect(mocks.scan.mock.calls).toEqual([
+      ["/a", true],
+      ["/b", true],
+    ]);
   });
 });
 
