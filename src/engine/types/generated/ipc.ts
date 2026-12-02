@@ -40,11 +40,15 @@ export type Album = { id: string, name: string, colorIndex: number, createdAt: n
 
 export type Tag = { id: string, name: string, colorIndex: number, createdAt: number, itemCount: number, };
 
-export type ScanResult = { items: Array<MediaItem>, discoveredCount: number, 
+export type ScanResult = { 
+/**
+ * Items `import_files` imported. Always empty from `scan_library`.
+ */
+items: Array<MediaItem>, discoveredCount: number, 
 /**
  * Rows removed because their files no longer exist under the scanned root.
  */
-removedCount: number, cancelled: boolean, albums: Array<Album>, tags: Array<Tag>, totalSize: number, duration: number, };
+removedCount: number, cancelled: boolean, totalSize: number, duration: number, };
 
 export type LibraryFolder = { path: string, name: string, itemCount: number, totalSize: number, 
 /**

@@ -243,6 +243,14 @@ pub(crate) async fn prune_missing_items_from(
     root: &str,
     seen_paths: &HashSet<String>,
 ) -> Result<usize, CommandError> {
+    // A walk that found nothing looks like an offline source (e.g. an empty
+    // leftover `/Volumes/<name>` after an unclean eject), not one whose every
+    // file was deleted: pruning would destroy tags, albums and edit originals.
+    // shortcut: a source whose files were all deleted keeps its rows until the
+    // source is removed; tell offline from empty (st_dev vs parent) if users hit it.
+    if seen_paths.is_empty() {
+        return Ok(0);
+    }
     let missing: Vec<&String> = catalog
         .iter()
         .filter(|row| path_is_inside(&row.path, root) && !seen_paths.contains(&row.path))

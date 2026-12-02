@@ -67,7 +67,6 @@ pub async fn scan_library(
         )));
     }
     let start = std::time::Instant::now();
-    let mut items = Vec::new();
     let mut total_size: i64 = 0;
     let mut processed: u64 = 0;
     // Every media path found by this walk. Used to prune rows for files that
@@ -148,7 +147,6 @@ pub async fn scan_library(
         total_size += scanned.size;
         discovered_count += scanned.discovered;
         let cancelled = job.is_cancelled();
-        items.extend(batch.iter().map(|(item, _, _)| item.clone()));
         upsert_media_batch(&db, &batch).await?;
         processed += completed_in_batch;
 
@@ -176,9 +174,6 @@ pub async fn scan_library(
         }
     }
 
-    // Sort by modified date desc
-    items.sort_by_key(|a| std::cmp::Reverse(a.modified_at));
-
     // Only remember the folder once it actually contributed media, so an
     // accidental pick of an empty folder never shows up in the sidebar.
     if discovered_count > 0 {
@@ -186,8 +181,6 @@ pub async fn scan_library(
     }
 
     let duration = start.elapsed().as_millis() as i64;
-
-    hydrate_relations(&db, &mut items).await?;
 
     // Prune catalog entries for files that disappeared from this source.
     // Only do this if the walk completed fully without errors. The snapshot is
@@ -205,28 +198,13 @@ pub async fn scan_library(
         let _ = window.emit(super::LIBRARY_COUNTS_CHANGED, ());
     }
 
-    // Hand back the albums and tags so the sidebar is populated from the same
-    // call that imports, instead of staying empty until a separate round-trip.
-    let albums = sqlx::query_as::<_, Album>(sqlx::AssertSqlSafe(format!(
-        "{} ORDER BY a.created_at ASC",
-        ALBUM_SELECT
-    )))
-    .fetch_all(&db)
-    .await?;
-    let tags = sqlx::query_as::<_, Tag>(sqlx::AssertSqlSafe(format!(
-        "{} ORDER BY t.name ASC",
-        TAG_SELECT
-    )))
-    .fetch_all(&db)
-    .await?;
-
+    // Callers only read the counts and refresh the library themselves, so a
+    // scan does not ship its items, albums or tags back over IPC.
     Ok(ScanResult {
-        items,
+        items: Vec::new(),
         discovered_count,
         removed_count,
         cancelled,
-        albums,
-        tags,
         total_size,
         duration,
     })
@@ -443,19 +421,6 @@ pub async fn import_files(
 
     hydrate_relations(&db, &mut items).await?;
 
-    let albums = sqlx::query_as::<_, Album>(sqlx::AssertSqlSafe(format!(
-        "{} ORDER BY a.created_at ASC",
-        ALBUM_SELECT
-    )))
-    .fetch_all(&db)
-    .await?;
-    let tags = sqlx::query_as::<_, Tag>(sqlx::AssertSqlSafe(format!(
-        "{} ORDER BY t.name ASC",
-        TAG_SELECT
-    )))
-    .fetch_all(&db)
-    .await?;
-
     let discovered_count = items.len();
     if discovered_count > 0 {
         let _ = window.emit(super::LIBRARY_COUNTS_CHANGED, ());
@@ -465,8 +430,6 @@ pub async fn import_files(
         discovered_count,
         removed_count: 0,
         cancelled: job.is_cancelled(),
-        albums,
-        tags,
         total_size,
         duration: start.elapsed().as_millis() as i64,
     })
@@ -512,9 +475,13 @@ fn cursor_value(item: &MediaItem, sort_by: &str) -> Value {
 pub async fn get_library_items(
     filter: Option<super::LibraryFilterDTO>,
     catalog: State<'_, crate::Catalog>,
+    lock: State<'_, super::HiddenLock>,
 ) -> Result<LibraryItemsPage, CommandError> {
     let db = super::get_db(&catalog)?;
     let f = filter.unwrap_or_default();
+    if f.hidden == Some(true) {
+        super::hidden_lock::require_hidden_access(&db, &lock).await?;
+    }
     get_library_items_page(&db, f).await
 }
 
@@ -562,9 +529,14 @@ pub(crate) async fn matching_ids(
 pub async fn get_matching_ids(
     filter: Option<super::LibraryFilterDTO>,
     catalog: State<'_, crate::Catalog>,
+    lock: State<'_, super::HiddenLock>,
 ) -> Result<Vec<String>, CommandError> {
     let db = super::get_db(&catalog)?;
-    matching_ids(&db, filter.unwrap_or_default()).await
+    let f = filter.unwrap_or_default();
+    if f.hidden == Some(true) {
+        super::hidden_lock::require_hidden_access(&db, &lock).await?;
+    }
+    matching_ids(&db, f).await
 }
 
 /// Return a page of hidden items (`hidden = 1`) for the Hidden gallery.
@@ -591,9 +563,15 @@ pub async fn get_hidden_items(
 pub async fn get_items_by_ids(
     ids: Vec<String>,
     catalog: State<'_, crate::Catalog>,
+    lock: State<'_, super::HiddenLock>,
 ) -> Result<Vec<MediaItem>, CommandError> {
     let db = super::get_db(&catalog)?;
-    items_by_ids(&db, &ids).await
+    let mut items = items_by_ids(&db, &ids).await?;
+    // Asking by id must not get around the Hidden lock.
+    if !super::hidden_lock::hidden_visible(&db, &lock).await {
+        items.retain(|item| !item.hidden);
+    }
+    Ok(items)
 }
 
 /// SQLite caps bound parameters per statement, so look ids up in chunks.

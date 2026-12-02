@@ -218,7 +218,6 @@ mod thumbnail_cache_tests {
             std::env::temp_dir().join(format!("visto-gallery-prune-test-{}", Uuid::new_v4()));
         fs::create_dir_all(&root).expect("create test dir");
 
-        // Create two real files
         let file1 = root.join("photo1.jpg");
         let file2 = root.join("photo2.jpg");
         fs::write(&file1, b"fake jpeg").unwrap();
@@ -287,6 +286,10 @@ mod thumbnail_cache_tests {
         .await
         .expect("insert edit backup");
 
+        // An empty walk (an offline or emptied mount point) prunes nothing.
+        let empty = HashSet::new();
+        let removed = prune_missing_items(&db, root.to_str().unwrap(), &empty).await;
+        assert_eq!(removed.expect("prune should succeed"), 0);
         // Prune with only file1 and file2 in seen_paths
         let mut seen = HashSet::new();
         seen.insert(file1.to_string_lossy().into_owned());
@@ -301,7 +304,6 @@ mod thumbnail_cache_tests {
             "the pruned item's journaled original is deleted, not orphaned"
         );
 
-        // Verify item3 is gone from media_items
         let count: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM media_items WHERE id = ?")
             .bind(&item3.id)
             .fetch_one(&db)
@@ -309,7 +311,6 @@ mod thumbnail_cache_tests {
             .expect("count item3");
         assert_eq!(count, 0);
 
-        // Verify relations are also gone
         let tag_count: i64 =
             sqlx::query_scalar("SELECT COUNT(*) FROM media_tags WHERE media_id = ?")
                 .bind(&item3.id)
@@ -325,7 +326,6 @@ mod thumbnail_cache_tests {
                 .expect("count albums");
         assert_eq!(album_count, 0);
 
-        // item1 and item2 should remain
         let remaining: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM media_items")
             .fetch_one(&db)
             .await
