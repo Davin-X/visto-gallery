@@ -616,6 +616,13 @@ mod scan_chunk_tests {
 
         let source = work.join("photo.jpg");
         fs::write(&source, b"not really a jpeg").unwrap();
+        // macOS writes `._name` only for files with extended attributes; CI files have none.
+        let tagged = Command::new("xattr")
+            .args(["-w", "com.vistogallery.test", "1"])
+            .arg(&source)
+            .status()
+            .unwrap();
+        assert!(tagged.success());
         let copied = Command::new("cp")
             .arg(&source)
             .arg(mount.join("photo.jpg"))
