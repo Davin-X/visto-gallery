@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- Opening a photo or video from Finder that is not in one of your sources now just plays it, like Preview, without adding it to the library. Favorites, edits, hiding and the context menu are hidden for these files; use **Add folder** to bring the folder in. Files already in a source open as before.
+
 ### Fixed
 - The keyboard shortcut list now shows what `0` (Fit) and `1` (1:1 pixels) do in the viewer, and includes `C`, `\` and `B`.
 - The release verification guide no longer says every release has a GPG signature.
