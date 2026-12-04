@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - The photo details panel shows aperture and focal length.
+- **Edit presets**: save the current light and color adjustments under a name and apply them to other photos. Crop, rotation and flip stay with each photo.
 
 ## [0.7.3] - 2026-12-04
 
