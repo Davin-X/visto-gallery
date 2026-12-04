@@ -42,6 +42,23 @@ test("Escape closes the menu", () => {
   expect(onClose).toHaveBeenCalled();
 });
 
+test("scrolling outside or leaving the app closes the menu", () => {
+  const onClose = vi.fn();
+  render(
+    <div className="app-frame">
+      <ContextMenu x={20} y={20} onClose={onClose} items={[{ label: "Open" }]} />
+    </div>,
+  );
+
+  fireEvent.wheel(screen.getByRole("menuitem", { name: "Open" }));
+  fireEvent.mouseMove(document.body);
+  expect(onClose).not.toHaveBeenCalled();
+
+  fireEvent.wheel(document.body);
+  fireEvent.blur(window);
+  expect(onClose).toHaveBeenCalledTimes(2);
+});
+
 test("a submenu opens on hover and closes once the pointer leaves", () => {
   vi.useFakeTimers();
   render(

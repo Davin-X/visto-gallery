@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The photo details panel shows aperture and focal length.
 - **Edit presets**: save the current light and color adjustments under a name and apply them to other photos. Crop, rotation and flip stay with each photo.
 
+### Fixed
+- The right-click menu closes when you scroll outside it or switch to another app, instead of staying over thumbnails that have moved.
+- Videos remuxed with ffmpeg that carry GPS appear on the Map.
+
 ## [0.7.3] - 2026-12-04
 
 ### Fixed
