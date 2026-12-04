@@ -174,7 +174,7 @@ pub struct ExportResult {
     pub height: i32,
 }
 
-#[derive(Deserialize, TS)]
+#[derive(Default, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(optional_fields)]
 pub struct BatchExportRequest {
@@ -185,6 +185,9 @@ pub struct BatchExportRequest {
     pub format: String,
     pub quality: f32,
     pub strip_metadata: bool,
+    /// Drops GPS and keeps the rest; stripping already covers it.
+    #[serde(default)]
+    pub remove_location: bool,
     pub max_dimension: Option<u32>,
     /// An edit preset's light and color adjustments; rotation and flip are ignored.
     #[serde(default)]

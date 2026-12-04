@@ -14,6 +14,7 @@ export interface BatchState {
   format: BatchFormat;
   quality: number;
   stripMetadata: boolean;
+  removeLocation: boolean;
   maxDimension: number | null;
   preset: EditPreset | null;
 
@@ -32,6 +33,7 @@ export interface BatchState {
   setFormat: (format: BatchFormat) => void;
   setQuality: (quality: number) => void;
   setStripMetadata: (strip: boolean) => void;
+  setRemoveLocation: (remove: boolean) => void;
   setMaxDimension: (dim: number | null) => void;
   setPreset: (preset: EditPreset | null) => void;
   setStep: (step: 1 | 2 | 3) => void;
@@ -47,6 +49,7 @@ const defaultConfig = {
   // Keeping capture date, camera and GPS data is what most people expect from
   // a batch export; stripping is the deliberate opt-in.
   stripMetadata: false,
+  removeLocation: false,
   maxDimension: null,
   preset: null,
 };
@@ -69,6 +72,7 @@ export const useBatchStore = create<BatchState>()(
       setFormat: (format) => set({ format }),
       setQuality: (quality) => set({ quality: Math.max(1, Math.min(100, quality)) }),
       setStripMetadata: (stripMetadata) => set({ stripMetadata }),
+      setRemoveLocation: (removeLocation) => set({ removeLocation }),
       setMaxDimension: (maxDimension) => set({ maxDimension }),
       setPreset: (preset) => set({ preset }),
       setStep: (step) => set({ step }),
@@ -77,8 +81,8 @@ export const useBatchStore = create<BatchState>()(
         const library = useLibraryStore.getState();
         const selected = new Set(library.selectedIds);
         const items = library.items.filter((item) => selected.has(item.id));
-        const { outputFolder, pattern, format, quality, stripMetadata, maxDimension, preset } =
-          get();
+        const { outputFolder, pattern, format, quality, stripMetadata, removeLocation } = get();
+        const { maxDimension, preset } = get();
 
         if (items.length === 0) {
           set({
@@ -148,6 +152,7 @@ export const useBatchStore = create<BatchState>()(
             format,
             quality: quality / 100,
             stripMetadata,
+            removeLocation,
             maxDimension: maxDimension ?? undefined,
             look: preset ? lookOf(preset.edits) : undefined,
           };
@@ -217,6 +222,7 @@ export const useBatchConfig = () =>
     format: s.format,
     quality: s.quality,
     stripMetadata: s.stripMetadata,
+    removeLocation: s.removeLocation,
     maxDimension: s.maxDimension,
   }));
 
