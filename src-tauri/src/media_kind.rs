@@ -9,8 +9,9 @@ use ts_rs::TS;
 ///
 /// This is the single source of truth for kind values and extension mapping.
 /// Adding a supported extension or a kind must happen here.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS, sqlx::Type)]
 #[serde(rename_all = "lowercase")]
+#[sqlx(rename_all = "lowercase")]
 pub enum MediaKind {
     Photo,
     Video,

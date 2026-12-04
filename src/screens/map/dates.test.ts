@@ -5,6 +5,7 @@ import { dateRange } from "./dates";
 const at = (capturedAt: number | null, modifiedAt = 0): PhotoLocation => ({
   id: String(capturedAt),
   name: "a.jpg",
+  kind: "photo",
   latitude: 0,
   longitude: 0,
   capturedAt,

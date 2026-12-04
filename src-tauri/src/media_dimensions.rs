@@ -137,6 +137,64 @@ fn read_box_file(path: &Path, kind: &[u8; 4]) -> Option<Vec<u8>> {
     None
 }
 
+/// Where an MP4/MOV was shot, as `(latitude, longitude)`: Apple's
+/// `com.apple.quicktime.location.ISO6709` key, else the older `udta/©xyz` atom.
+/// Phones usually write one; most cameras write neither.
+pub fn video_location(path: &Path, ext: &str) -> Option<(f64, f64)> {
+    if !ISOBMFF_VIDEO_EXTS.contains(&ext.to_ascii_lowercase().as_str()) {
+        return None;
+    }
+    movie_location(&read_box_file(path, b"moov")?)
+}
+
+fn movie_location(moov: &[u8]) -> Option<(f64, f64)> {
+    let user_data = || {
+        // 2-byte text length and 2-byte language code precede the string.
+        let atom = child(child(moov, b"udta")?, b"\xa9xyz")?;
+        parse_iso6709(atom.get(4..)?)
+    };
+    child(moov, b"meta")
+        .and_then(apple_location)
+        .or_else(user_data)
+}
+
+fn apple_location(meta: &[u8]) -> Option<(f64, f64)> {
+    // QuickTime writes `meta` as a plain box, MP4 as a full box (4 extra bytes).
+    let meta = if meta.get(4..8) == Some(b"hdlr") {
+        meta
+    } else {
+        meta.get(4..)?
+    };
+    // `keys`: version/flags and count, then entries shaped like boxes.
+    let index = boxes(child(meta, b"keys")?.get(8..)?)
+        .position(|key| key.body == b"com.apple.quicktime.location.ISO6709")?;
+    let item = child(child(meta, b"ilst")?, &(index as u32 + 1).to_be_bytes())?;
+    // `data`: 4-byte type and 4-byte locale precede the string.
+    parse_iso6709(child(item, b"data")?.get(8..)?)
+}
+
+/// `+37.7749-122.4194+010.000/`: signed latitude, longitude, optional altitude.
+// shortcut: decimal degrees only (±DDMM forms fall out of range and are
+// dropped); parse them if a camera turns out to write them.
+fn parse_iso6709(raw: &[u8]) -> Option<(f64, f64)> {
+    let text = std::str::from_utf8(raw).ok()?;
+    let mut signs = text.match_indices(['+', '-']).map(|(at, _)| at);
+    let (first, second) = (signs.next()?, signs.next()?);
+    let end = signs
+        .next()
+        .or_else(|| text.find('/'))
+        .unwrap_or(text.len());
+    let latitude: f64 = text.get(first..second)?.parse().ok()?;
+    let longitude: f64 = text
+        .get(second..end)?
+        .trim_end_matches(['/', '\0'])
+        .parse()
+        .ok()?;
+    // 0,0 is what broken writers store for no fix.
+    (latitude.abs() <= 90.0 && longitude.abs() <= 180.0 && (latitude, longitude) != (0.0, 0.0))
+        .then_some((latitude, longitude))
+}
+
 /// HEIF/AVIF: the largest `ispe` (image spatial extents) property is the
 /// full-size primary image (grid tiles and thumbnails are smaller). `meta` is
 /// a full box, so its children start after 4 bytes of version and flags.
@@ -288,6 +346,67 @@ mod tests {
         body.extend_from_slice(&(w << 16).to_be_bytes());
         body.extend_from_slice(&(h << 16).to_be_bytes());
         full(b"tkhd", &body)
+    }
+
+    #[test]
+    fn video_location_reads_both_atoms_and_rejects_non_fixes() {
+        let xyz = |text: &str| {
+            let mut body = (text.len() as u16).to_be_bytes().to_vec();
+            body.extend_from_slice(&[0x15, 0xc7]);
+            body.extend_from_slice(text.as_bytes());
+            bx(b"udta", &bx(b"\xa9xyz", &body))
+        };
+        let apple = |text: &str, full_box: bool| {
+            let key = b"com.apple.quicktime.location.ISO6709";
+            let mut keys = 2u32.to_be_bytes().to_vec();
+            keys.extend(bx(b"mdta", b"com.apple.quicktime.make"));
+            keys.extend(bx(b"mdta", key));
+            let data = bx(
+                b"data",
+                &[&[0, 0, 0, 1, 0, 0, 0, 0], text.as_bytes()].concat(),
+            );
+            let body = [
+                bx(b"hdlr", &[0u8; 24]),
+                full(b"keys", &keys),
+                bx(b"ilst", &bx(&2u32.to_be_bytes(), &data)),
+            ]
+            .concat();
+            if full_box {
+                full(b"meta", &body)
+            } else {
+                bx(b"meta", &body)
+            }
+        };
+
+        assert_eq!(
+            movie_location(&xyz("+37.7749-122.4194/")),
+            Some((37.7749, -122.4194))
+        );
+        for full_box in [false, true] {
+            let both = [
+                xyz("+10.0+020.0/"),
+                apple("-33.8568+151.2153+004.000/", full_box),
+            ]
+            .concat();
+            assert_eq!(movie_location(&both), Some((-33.8568, 151.2153)));
+        }
+        for bad in [
+            "+00.0000+000.0000/",
+            "+3746.5-12225.2/",
+            "+37.7749/",
+            "here",
+        ] {
+            assert_eq!(movie_location(&xyz(bad)), None, "{bad}");
+        }
+
+        let path = std::env::temp_dir().join(format!("vg-location-{}.mov", std::process::id()));
+        let mut file = bx(b"ftyp", b"qt  ");
+        file.extend(bx(b"mdat", &[0u8; 64]));
+        file.extend(bx(b"moov", &xyz("+51.5000-000.1200/")));
+        std::fs::write(&path, file).unwrap();
+        let found = video_location(&path, "MOV");
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(found, Some((51.5, -0.12)));
     }
 
     fn movie_file(tracks: &[Vec<u8>], moov_last: bool) -> Vec<u8> {

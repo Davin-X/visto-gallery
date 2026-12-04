@@ -15,6 +15,7 @@ const size = { width: 760, height: 400 }; // scale at zoom 1 = min(720/360, 360/
 const photo = (id: string, latitude: number, longitude: number): PhotoLocation => ({
   id,
   name: `${id}.jpg`,
+  kind: "photo",
   latitude,
   longitude,
   capturedAt: null,

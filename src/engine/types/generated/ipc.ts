@@ -110,7 +110,7 @@ export type LibraryItemsPage = { items: Array<MediaItem>, hasMore: boolean, next
  */
 totalCount?: number | null, };
 
-export type PhotoLocation = { id: string, name: string, latitude: number, longitude: number, capturedAt: number | null, modifiedAt: number, };
+export type PhotoLocation = { id: string, name: string, kind: MediaKind, latitude: number, longitude: number, capturedAt: number | null, modifiedAt: number, };
 
 export type LibraryStats = { photos: number, videos: number, raws: number, 
 /**
