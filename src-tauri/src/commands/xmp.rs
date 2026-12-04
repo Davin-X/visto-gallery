@@ -20,6 +20,8 @@ pub struct XmpMetadata {
     pub longitude: Option<f64>,
     /// The user cleared the location, as opposed to the sidecar never having had one.
     pub location_cleared: bool,
+    /// Missing GPS says nothing. Without this or the mark above, an older photo sidecar means cleared.
+    pub location_unstated: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -283,8 +285,9 @@ pub fn parse_xmp(xml: &str) -> XmpMetadata {
         }
     }
 
-    meta.location_cleared =
-        meta.latitude.is_none() && extract_attr(xml, LOCATION_CLEARED).as_deref() == Some("True");
+    let mark = extract_attr(xml, LOCATION_CLEARED).filter(|_| meta.latitude.is_none());
+    meta.location_cleared = mark.as_deref() == Some("True");
+    meta.location_unstated = mark.as_deref() == Some("False");
 
     meta
 }
@@ -310,9 +313,14 @@ pub fn render_xmp(meta: &XmpMetadata) -> String {
         }
     }
 
-    if meta.location_cleared && meta.latitude.is_none() {
+    if (meta.location_cleared || meta.location_unstated) && meta.latitude.is_none() {
+        let mark = if meta.location_cleared {
+            "True"
+        } else {
+            "False"
+        };
         attrs.push_str(&format!(
-            "\n      xmlns:vistogallery=\"urn:visto-gallery:xmp\"\n      {LOCATION_CLEARED}=\"True\""
+            "\n      xmlns:vistogallery=\"urn:visto-gallery:xmp\"\n      {LOCATION_CLEARED}=\"{mark}\""
         ));
     }
 
@@ -392,7 +400,10 @@ pub(crate) fn sidecar_location(media_path: &Path) -> Option<Option<(f64, f64)>> 
         None => read_own_sidecar(media_path)
             .ok()
             .flatten()
-            .filter(|meta| meta.location_cleared || !crate::media_dimensions::is_movie(media_path))
+            .filter(|meta| {
+                meta.location_cleared
+                    || !(meta.location_unstated || crate::media_dimensions::is_movie(media_path))
+            })
             .map(|_| None),
     }
 }
@@ -553,7 +564,11 @@ pub async fn run_batch_edit_metadata(
             .await
             .map_err(|e| CommandError::internal(format!("XMP read task failed: {e}")))?
         {
-            Ok(meta) => meta.unwrap_or_default(),
+            // A new sidecar may be shared with a file whose location this item knows nothing of.
+            Ok(meta) => meta.unwrap_or_else(|| XmpMetadata {
+                location_unstated: true,
+                ..Default::default()
+            }),
             Err(err) => {
                 failed.push(BatchMetadataFailure {
                     item_id: item_id.clone(),
@@ -602,6 +617,9 @@ pub async fn run_batch_edit_metadata(
             latitude: sidecar_lat,
             longitude: sidecar_lon,
             location_cleared,
+            location_unstated: sidecar.location_unstated
+                && sidecar_lat.zip(sidecar_lon).is_none()
+                && !location_cleared,
         };
 
         let write_res =

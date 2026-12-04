@@ -9,6 +9,7 @@ fn xmp_roundtrip_preserves_fields_and_escapes_xml() {
         latitude: Some(37.7749),
         longitude: Some(-122.4194),
         location_cleared: false,
+        location_unstated: false,
     };
     let xml = render_xmp(&meta);
     let parsed = parse_xmp(&xml);
@@ -268,6 +269,41 @@ async fn shared_sidecar_does_not_change_the_other_files_catalog_row() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[tokio::test]
+async fn a_title_edit_does_not_clear_the_paired_files_location() {
+    for (located, titled) in [("a.JPG", "a.NEF"), ("a.HEIC", "a.MOV")] {
+        let dir = std::env::temp_dir().join(format!("visto-xmp-test-{}", uuid::Uuid::new_v4()));
+        let db = catalog_with(&dir, &[located, titled]).await;
+        sqlx::query("UPDATE media_items SET latitude = 10.0, longitude = 20.0 WHERE id = ?")
+            .bind(located)
+            .execute(&db)
+            .await
+            .unwrap();
+        let req = BatchMetadataRequest {
+            title: Some("Dunes".to_string()),
+            ..edit(titled)
+        };
+        for req in [req, edit(titled)] {
+            run_batch_edit_metadata(&db, &req).await.unwrap();
+            assert!(sidecar_location(&dir.join(located)).is_none(), "{located}");
+        }
+        // A clear the user asks for is still recorded, and later edits keep it.
+        let clear = BatchMetadataRequest {
+            clear_location: true,
+            ..edit(titled)
+        };
+        for req in [clear, edit(titled)] {
+            run_batch_edit_metadata(&db, &req).await.unwrap();
+            assert!(sidecar_location(&dir.join(titled)) == Some(None));
+        }
+        // An older sidecar with neither mark may be a real clear, so an edit keeps it one.
+        std::fs::write(dir.join("a.xmp"), render_xmp(&XmpMetadata::default())).unwrap();
+        run_batch_edit_metadata(&db, &edit(titled)).await.unwrap();
+        assert!(sidecar_location(&dir.join(located)) == Some(None));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 #[test]
 fn non_ascii_date_is_ignored_not_a_crash() {
     let xml = "<x xmp:CreateDate=\"2024-11-25T13:08:5年年\"/>";
@@ -287,6 +323,10 @@ fn rendered_sidecars_read_back_to_the_same_text() {
         meta(Some(500), None),
         XmpMetadata {
             location_cleared: true,
+            ..meta(Some(500), None)
+        },
+        XmpMetadata {
+            location_unstated: true,
             ..meta(Some(500), None)
         },
         meta(None, Some((35.999999999, 139.999999999))),
