@@ -94,9 +94,12 @@
   outline-offset: 1px;
 }
 
-.photo-map-marker .kind-badge,
-.photo-map-grid .kind-badge {
+.photo-map-marker .kind-badge.video,
+.photo-map-grid .kind-badge.video {
   position: absolute;
+  /* Sits on a photo: the theme's translucent tint is unreadable there. */
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
   bottom: 2px;
   left: 2px;
   padding: 0 3px;
