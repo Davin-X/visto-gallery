@@ -201,6 +201,7 @@ fn edit_location(source: &Path, location: Option<(f64, f64)>) {
         title: Some("Edited".to_string()),
         latitude: location.map(|at| at.0),
         longitude: location.map(|at| at.1),
+        location_cleared: location.is_none(),
         ..Default::default()
     };
     std::fs::write(sidecar_path(source), render_xmp(&meta)).unwrap();
@@ -303,6 +304,14 @@ fn a_copy_that_cannot_be_cleaned_is_refused() {
         assert!(error.message.contains("location"), "{}", error.message);
         assert_eq!(std::fs::read_dir(&folder).unwrap().count(), before);
     }
+    // A title edit on a video, which never claimed to clear anything.
+    let titled = XmpMetadata {
+        title: Some("Edited".to_string()),
+        ..Default::default()
+    };
+    let clip = folder.join("clip.mov");
+    std::fs::write(sidecar_path(&clip), render_xmp(&titled)).unwrap();
+    export(&clip, MediaKind::Video, "source", 0).unwrap();
     std::fs::remove_dir_all(&folder).ok();
 }
 
@@ -506,6 +515,7 @@ fn export_carries_metadata_edits_from_the_sidecar() {
         keywords: vec!["coast".to_string()],
         latitude: Some(37.5),
         longitude: Some(-122.25),
+        location_cleared: false,
     };
     std::fs::write(sidecar_path(&source), render_xmp(&meta)).unwrap();
     std::fs::write(folder.join("out.xmp"), "from another app").unwrap();

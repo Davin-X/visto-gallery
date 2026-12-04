@@ -336,11 +336,12 @@ mod rescan_preservation_tests {
         let movie = atom(b"moov", &atom(b"udta", &atom(b"\xa9xyz", &xyz)));
         std::fs::write(&clip, movie).unwrap();
 
-        let own = |location: Option<(f64, f64)>| {
+        let own = |location: Option<(f64, f64)>, location_cleared: bool| {
             render_xmp(&XmpMetadata {
                 title: Some("Edited".into()),
                 latitude: location.map(|at| at.0),
                 longitude: location.map(|at| at.1),
+                location_cleared,
                 ..Default::default()
             })
         };
@@ -348,9 +349,14 @@ mod rescan_preservation_tests {
         for (sidecar, expected) in [
             (None, file),
             (Some("<x:xmpmeta xmp:Rating=\"3\"/>".to_string()), file),
-            (Some(own(None)), None),
-            (Some(own(Some((37.5, -122.25)))), Some((37.5, -122.25))),
-            (Some(own(None)), None),
+            // A title edit from before video locations were read.
+            (Some(own(None, false)), file),
+            (Some(own(None, true)), None),
+            (
+                Some(own(Some((37.5, -122.25)), false)),
+                Some((37.5, -122.25)),
+            ),
+            (Some(own(None, true)), None),
         ] {
             if let Some(xml) = &sidecar {
                 std::fs::write(sidecar_path(&clip), xml).unwrap();

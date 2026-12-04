@@ -410,7 +410,10 @@ mod tests {
         let file = boxed(b"moov", boxed(b"udta", boxed(b"\xa9xyz", atom)));
         let dir = std::env::temp_dir().join(format!("vg-backfill-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let cleared = crate::commands::render_xmp(&Default::default());
+        let cleared = crate::commands::render_xmp(&crate::commands::XmpMetadata {
+            location_cleared: true,
+            ..Default::default()
+        });
         std::fs::write(dir.join("cleared.xmp"), cleared).unwrap();
         for (id, latitude) in [("cleared", None), ("empty", None), ("manual", Some(1.0))] {
             let path = dir.join(format!("{id}.mp4"));

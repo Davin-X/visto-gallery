@@ -21,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The Library no longer stays on **Refreshing…** when two loads overlap, such as right after opening the app.
 - The right-click menu closes when you scroll outside it or switch to another app, instead of staying over thumbnails that have moved.
 - Videos remuxed with ffmpeg that carry GPS appear on the Map.
-- A location you cleared with **Edit metadata** stays cleared after a rescan or import, instead of coming back from the file. Another app's `.xmp` sidecar without GPS changes nothing.
+- A location you cleared with **Edit metadata** stays cleared after a rescan or import, instead of coming back from the file. Another app's `.xmp` sidecar without GPS changes nothing. For videos, this applies to locations cleared from now on, so a video you only titled or tagged in 0.7.x keeps the location in its file.
 
 ## [0.7.3] - 2026-12-04
 
