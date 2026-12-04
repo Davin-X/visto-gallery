@@ -1361,12 +1361,12 @@
   display: none;
 }
 
-/* Hidden's lock screen sits in the middle of the content area. */
+/* Hidden's lock screen sits a little above the middle, where Unlock is easier to reach. */
 .hidden-locked {
   display: grid;
   min-height: 100%;
   place-items: center;
-  padding: 32px;
+  padding: 32px 32px 22vh;
 }
 
 .hidden-locked .empty-state {

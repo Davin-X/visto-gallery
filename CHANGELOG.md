@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Presets in Batch export**: apply a saved preset to every photo you export. Originals are not changed.
 
 ### Fixed
+- The **Unlock** button on the locked Hidden screen sits higher, where it is easier to reach.
 - Batch export carries **Edit metadata** changes (capture date, title, keywords and GPS) in an `.xmp` sidecar beside each export, unless **Strip metadata** is on. Existing sidecars are never overwritten.
 - Batch export keeps photos upright when it re-encodes ones that store their rotation in EXIF.
 - Batch export keeps capture date, camera and GPS (EXIF) and the color profile when it re-encodes JPEG, PNG, WebP or HEIC photos, and **Strip metadata** now also removes them from HEIC photos exported as JPEG or PNG.
