@@ -1,3 +1,4 @@
+use super::backfill::run_backfill_metadata;
 use super::*;
 
 mod player_allowlist_tests {
