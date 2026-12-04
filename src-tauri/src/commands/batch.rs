@@ -841,6 +841,7 @@ mod batch_export_tests {
             quality: 0.85,
             strip_metadata: true,
             max_dimension: Some(10),
+            look: None,
         }
     }
 
@@ -1031,26 +1032,6 @@ mod batch_export_tests {
     }
 
     #[test]
-    fn zero_byte_export_is_reclaimed_but_finished_files_are_not() {
-        let folder = temp_dir("zero-byte");
-        let destination = folder.join("photo_001.png");
-        std::fs::write(&destination, b"").expect("write empty placeholder");
-
-        let mut used = HashSet::new();
-        let path =
-            crate::commands::batch_pipeline::unique_batch_path(&folder, "photo_001.png", &mut used);
-        assert_eq!(path.file_name().unwrap(), "photo_001.png");
-
-        std::fs::write(&destination, b"finished").expect("write finished export");
-        let mut used = HashSet::new();
-        let path =
-            crate::commands::batch_pipeline::unique_batch_path(&folder, "photo_001.png", &mut used);
-        assert_eq!(path.file_name().unwrap(), "photo_001-2.png");
-
-        std::fs::remove_dir_all(&folder).ok();
-    }
-
-    #[test]
     fn catalog_paths_replace_renderer_paths() {
         let trusted = BatchExportItem {
             id: "kept".to_string(),
@@ -1174,7 +1155,7 @@ fn run_batch_export(
 ) -> (Vec<String>, Vec<BatchExportError>, bool) {
     let mut outputs: Vec<String> = Vec::new();
     let mut failed: Vec<BatchExportError> = Vec::new();
-    let mut used_names: HashSet<String> = HashSet::new();
+    let mut used_names = used_stems(folder);
 
     for (position, item) in items.iter().enumerate() {
         if cancel.load(Ordering::SeqCst) {

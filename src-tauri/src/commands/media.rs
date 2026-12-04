@@ -1318,7 +1318,7 @@ pub async fn save_exported_file(
 }
 
 /// Check if any color adjustments are non-zero
-fn has_color_adjustments(edits: &EditValues) -> bool {
+pub(crate) fn has_color_adjustments(edits: &EditValues) -> bool {
     edits.exposure != 0
         || edits.contrast != 0
         || edits.warmth != 0
@@ -1328,7 +1328,7 @@ fn has_color_adjustments(edits: &EditValues) -> bool {
 }
 
 /// Apply color adjustments to image
-fn apply_color_adjustments(img: DynamicImage, edits: &EditValues) -> DynamicImage {
+pub(crate) fn apply_color_adjustments(img: DynamicImage, edits: &EditValues) -> DynamicImage {
     // Convert to RGBA for pixel manipulation
     let mut rgba = img.to_rgba8();
 

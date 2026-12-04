@@ -38,7 +38,7 @@ use anyhow::Result;
 pub use backup::*;
 pub use batch::*;
 #[allow(unused_imports)]
-pub(crate) use batch_pipeline::{export_batch_item, render_batch_filename};
+pub(crate) use batch_pipeline::{export_batch_item, render_batch_filename, used_stems};
 pub use camera_card::*;
 pub use cancel::{cancel_find_similar_photos, cancel_move_to_trash, cancel_scan};
 pub(crate) use cancel::{CancelGroup, CancelToken};
@@ -84,6 +84,7 @@ pub use settings::*;
 pub use similar::*;
 pub use smart_albums::*;
 use sqlx::{Row, Sqlite, SqlitePool};
+#[cfg(test)]
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};

@@ -186,6 +186,9 @@ pub struct BatchExportRequest {
     pub quality: f32,
     pub strip_metadata: bool,
     pub max_dimension: Option<u32>,
+    /// An edit preset's light and color adjustments; rotation and flip are ignored.
+    #[serde(default)]
+    pub look: Option<EditValues>,
 }
 
 #[derive(Deserialize, Serialize, Clone, TS)]
