@@ -502,6 +502,7 @@ export function AppScreenRouter({
           onSetQuality={batch.setQuality}
           onSetStripMetadata={batch.setStripMetadata}
           onSetMaxDimension={batch.setMaxDimension}
+          onSetPreset={batch.setPreset}
           onChooseFolder={() => {
             void tauri.batch
               .chooseFolder()

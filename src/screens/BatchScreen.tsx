@@ -8,6 +8,7 @@ import {
 } from "../design/components/icons";
 import { CachedThumbnail } from "../design/components/CachedThumbnail";
 import { BatchMetadataPanel } from "./batch/BatchMetadataPanel";
+import { BatchPresetSelect } from "./batch/BatchPresetSelect";
 import { useBatchStore } from "../engine/stores/useBatchStore";
 import type { MediaItem } from "../engine/types/media";
 import { formatBytesSimple } from "../engine/utils/mediaTypes";
@@ -95,6 +96,7 @@ interface BatchScreenProps {
   onSetQuality: ReturnType<typeof useBatchStore.getState>["setQuality"];
   onSetStripMetadata: ReturnType<typeof useBatchStore.getState>["setStripMetadata"];
   onSetMaxDimension: ReturnType<typeof useBatchStore.getState>["setMaxDimension"];
+  onSetPreset: ReturnType<typeof useBatchStore.getState>["setPreset"];
   onChooseFolder: () => void | Promise<void>;
   onOpenFolder: () => void;
   onExportBatch: () => void | Promise<void>;
@@ -129,9 +131,15 @@ function BatchScreen(props: BatchScreenProps) {
   const totalSize = items.reduce((sum, item) => sum + (item.size || 0), 0);
   const converting = config.format !== "source";
   const resizing = Boolean(config.maxDimension);
-  const cannotConvert = converting || resizing || config.stripMetadata;
+  const cannotConvert = converting || resizing || config.stripMetadata || Boolean(config.preset);
+  // "Keep source" can only rewrite the formats the backend is able to write.
   const unsupportedItems = cannotConvert
-    ? items.filter((item) => item.kind === "video" || item.kind === "raw")
+    ? items.filter(
+        (item) =>
+          item.kind === "video" ||
+          item.kind === "raw" ||
+          (!converting && !["jpg", "png", "webp"].includes(batchExtension("source", item))),
+      )
     : [];
   const unsupported = unsupportedItems.length;
   const disabledReason = !total
@@ -153,9 +161,10 @@ function BatchScreen(props: BatchScreenProps) {
       label: "Resize",
       value: config.maxDimension ? `≤ ${config.maxDimension} px` : "Original",
     },
+    { label: "Preset", value: config.preset?.name ?? "None" },
     {
       label: "Metadata",
-      value: config.stripMetadata ? "Stripped" : "Kept when copied",
+      value: config.stripMetadata ? "Stripped" : "EXIF kept",
     },
   ];
 
@@ -172,7 +181,7 @@ function BatchScreen(props: BatchScreenProps) {
 
   const removeUnsupported = () => {
     props.onSetSelection?.(
-      items.filter((item) => item.kind !== "video" && item.kind !== "raw").map((item) => item.id),
+      items.filter((item) => !unsupportedItems.includes(item)).map((item) => item.id),
     );
   };
 
@@ -684,7 +693,7 @@ function BatchScreen(props: BatchScreenProps) {
                   ) : (
                     <p className="batch-note">
                       {config.format === "source"
-                        ? "Files that need no changes are copied byte-for-byte. If resizing or metadata stripping is on, they are re-encoded in their original format."
+                        ? "Files that need no changes are copied byte-for-byte. If a preset, resizing or metadata stripping is on, they are re-encoded in their original format."
                         : config.format === "webp"
                           ? "WebP exports losslessly here, so the quality slider does not apply."
                           : "PNG exports losslessly, so the quality slider does not apply."}
@@ -716,6 +725,8 @@ function BatchScreen(props: BatchScreenProps) {
                     </small>
                   </div>
 
+                  <BatchPresetSelect preset={config.preset} onChange={props.onSetPreset} />
+
                   <label className="batch-toggle">
                     <input
                       type="checkbox"
@@ -728,8 +739,12 @@ function BatchScreen(props: BatchScreenProps) {
                     <span className="batch-toggle-copy">
                       <b>Strip metadata</b>
                       <small>
-                        Off by default, so exports keep their capture date, EXIF, GPS, and camera
-                        data. Turn this on to remove it whenever a file is re-encoded.
+                        Off by default, so exports keep EXIF such as capture date, camera and GPS.
+                        Re-encoded TIFF files lose it, and embedded XMP or IPTC captions and
+                        keywords only survive a byte-for-byte copy. Dates, titles, keywords and GPS
+                        from Edit metadata go into an .xmp file beside each export; the EXIF inside
+                        keeps its old values, including a location you cleared. Turn this on to
+                        remove metadata and skip the .xmp file.
                       </small>
                     </span>
                   </label>
@@ -737,17 +752,19 @@ function BatchScreen(props: BatchScreenProps) {
                   <p className="batch-note batch-note-honest">
                     <SparkleIcon size={14} />
                     <span>
-                      Converting, resizing, or stripping always re-encodes the image. RAW and video
-                      files can only be copied unchanged in “Keep source” mode.
+                      Converting, resizing, stripping, or applying a preset always re-encodes the
+                      image. RAW and video files can only be copied unchanged in “Keep source” mode.
                     </span>
                   </p>
 
-                  {(videos > 0 || raws > 0) && unsupported > 0 && (
+                  {unsupported > 0 && (
                     <div className="batch-warning">
                       <span>
-                        {unsupported} selected {unsupported === 1 ? "file needs" : "files need"}{" "}
-                        native macOS image support and will be reported as failed unless you choose
-                        “Keep source”, turn off resizing, and turn off metadata stripping.
+                        {unsupported} selected {unsupported === 1 ? "file" : "files"} will be
+                        reported as failed with these settings. Videos and RAW files can only be
+                        copied: choose “Keep source” and turn off the preset, resizing, and metadata
+                        stripping. HEIC, TIFF, and other photos can also be converted to JPEG, PNG,
+                        or WebP.
                       </span>
                       <button
                         type="button"

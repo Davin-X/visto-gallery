@@ -152,7 +152,11 @@ export type CropState = { enabled: boolean, x: number, y: number, width: number,
 
 export type ExportResult = { outputPath: string, size: number, width: number, height: number, };
 
-export type BatchExportRequest = { items: Array<BatchExportItem>, outputFolder: string, pattern: string, format: "jpeg" | "png" | "webp" | "heic" | "avif" | "source", quality: number, stripMetadata: boolean, maxDimension?: number, };
+export type BatchExportRequest = { items: Array<BatchExportItem>, outputFolder: string, pattern: string, format: "jpeg" | "png" | "webp" | "heic" | "avif" | "source", quality: number, stripMetadata: boolean, maxDimension?: number, 
+/**
+ * An edit preset's light and color adjustments; rotation and flip are ignored.
+ */
+look?: EditValues, };
 
 export type BatchExportItem = { id: string, 
 /**

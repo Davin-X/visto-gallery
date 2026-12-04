@@ -1,23 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { tauri } from "../../engine/commands/tauri";
 import { describeError } from "../../app/utils/describeError";
+import { LOOK_KEYS, withLook } from "../../engine/utils/editLook";
 import type { EditPreset, EditValues } from "../../engine/types/media";
-
-// Presets are a look: crop, rotation and flip belong to one photo and stay put.
-const LOOK_KEYS = [
-  "exposure",
-  "contrast",
-  "warmth",
-  "shadows",
-  "highlights",
-  "saturation",
-] as const;
-
-function withLook(base: EditValues, look: Partial<EditValues>): EditValues {
-  const next = { ...base };
-  for (const key of LOOK_KEYS) next[key] = Number(look[key]) || 0;
-  return next;
-}
 
 interface EditPresetsProps {
   values: EditValues;

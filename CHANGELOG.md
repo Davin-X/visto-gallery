@@ -10,8 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Videos on the map**: MP4, MOV, M4V and 3GP files that carry GPS now appear on the Map and open in the player. Existing libraries are filled in once, in the background. Phone videos usually carry a location; most camera footage does not.
 - The photo details panel shows aperture and focal length.
 - **Edit presets**: save the current light and color adjustments under a name and apply them to other photos. Crop, rotation and flip stay with each photo.
+- **Presets in Batch export**: apply a saved preset to every photo you export. Originals are not changed.
 
 ### Fixed
+- Batch export carries **Edit metadata** changes (capture date, title, keywords and GPS) in an `.xmp` sidecar beside each export, unless **Strip metadata** is on. Existing sidecars are never overwritten.
+- Batch export keeps photos upright when it re-encodes ones that store their rotation in EXIF.
+- Batch export keeps capture date, camera and GPS (EXIF) and the color profile when it re-encodes JPEG, PNG, WebP or HEIC photos, and **Strip metadata** now also removes them from HEIC photos exported as JPEG or PNG.
+- The Library no longer stays on **Refreshing…** when two loads overlap, such as right after opening the app.
 - The right-click menu closes when you scroll outside it or switch to another app, instead of staying over thumbnails that have moved.
 - Videos remuxed with ffmpeg that carry GPS appear on the Map.
 

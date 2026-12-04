@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
-import type { BatchExportRequest, BatchExportResult } from "../types/media";
+import type { BatchExportRequest, BatchExportResult, EditPreset } from "../types/media";
 import { tauri, events } from "../commands/tauri";
 import { useLibraryStore } from "./useLibraryStore";
+import { lookOf } from "../utils/editLook";
 
 export type BatchFormat = "jpeg" | "png" | "webp" | "heic" | "avif" | "source";
 
@@ -14,6 +15,7 @@ export interface BatchState {
   quality: number;
   stripMetadata: boolean;
   maxDimension: number | null;
+  preset: EditPreset | null;
 
   // UI State
   step: 1 | 2 | 3;
@@ -31,6 +33,7 @@ export interface BatchState {
   setQuality: (quality: number) => void;
   setStripMetadata: (strip: boolean) => void;
   setMaxDimension: (dim: number | null) => void;
+  setPreset: (preset: EditPreset | null) => void;
   setStep: (step: 1 | 2 | 3) => void;
   exportBatch: () => Promise<void>;
   cancelBatch: () => Promise<void>;
@@ -45,6 +48,7 @@ const defaultConfig = {
   // a batch export; stripping is the deliberate opt-in.
   stripMetadata: false,
   maxDimension: null,
+  preset: null,
 };
 
 export const useBatchStore = create<BatchState>()(
@@ -66,13 +70,15 @@ export const useBatchStore = create<BatchState>()(
       setQuality: (quality) => set({ quality: Math.max(1, Math.min(100, quality)) }),
       setStripMetadata: (stripMetadata) => set({ stripMetadata }),
       setMaxDimension: (maxDimension) => set({ maxDimension }),
+      setPreset: (preset) => set({ preset }),
       setStep: (step) => set({ step }),
 
       exportBatch: async () => {
         const library = useLibraryStore.getState();
         const selected = new Set(library.selectedIds);
         const items = library.items.filter((item) => selected.has(item.id));
-        const { outputFolder, pattern, format, quality, stripMetadata, maxDimension } = get();
+        const { outputFolder, pattern, format, quality, stripMetadata, maxDimension, preset } =
+          get();
 
         if (items.length === 0) {
           set({
@@ -143,6 +149,7 @@ export const useBatchStore = create<BatchState>()(
             quality: quality / 100,
             stripMetadata,
             maxDimension: maxDimension ?? undefined,
+            look: preset ? lookOf(preset.edits) : undefined,
           };
 
           const result = await tauri.batch.export(request);
