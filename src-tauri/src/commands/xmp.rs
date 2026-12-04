@@ -371,6 +371,15 @@ fn read_own_sidecar(media_path: &Path) -> Result<Option<XmpMetadata>, CommandErr
     )))
 }
 
+/// The location the sidecar gives `media_path`; `Some(None)` means it has none. Only a sidecar
+/// VistoGallery wrote can say that, since another app's may simply not list it.
+pub(crate) fn sidecar_location(media_path: &Path) -> Option<Option<(f64, f64)>> {
+    match read_xmp_sidecar(media_path).and_then(|meta| meta.latitude.zip(meta.longitude)) {
+        Some(location) => Some(Some(location)),
+        None => read_own_sidecar(media_path).ok().flatten().map(|_| None),
+    }
+}
+
 pub fn write_xmp_sidecar(media_path: &Path, meta: &XmpMetadata) -> Result<PathBuf, CommandError> {
     // shortcut: refuses sidecars other apps wrote, use an XML patcher when users need to edit those in place.
     read_own_sidecar(media_path)?;

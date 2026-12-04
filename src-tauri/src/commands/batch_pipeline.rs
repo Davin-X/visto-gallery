@@ -15,8 +15,11 @@ use crate::errors::{CommandError, ErrorCode};
 use uuid::Uuid;
 
 use crate::commands::media::{apply_color_adjustments, has_color_adjustments};
-use crate::commands::xmp::{read_xmp_sidecar, render_xmp, sidecar_path, XmpMetadata};
-use crate::commands::{BatchExportItem, BatchExportRequest};
+use crate::commands::xmp::{
+    read_xmp_sidecar, render_xmp, sidecar_location, sidecar_path, XmpMetadata,
+};
+use crate::commands::{exif_location, BatchExportItem, BatchExportRequest};
+use crate::media_kind::MediaKind;
 
 pub(crate) fn sanitize_batch_name(value: &str) -> String {
     let cleaned: String = value
@@ -230,30 +233,219 @@ fn embed(encoder: &mut impl ImageEncoder, embedded: Embedded) -> Result<(), Comm
 }
 
 /// The pixels are already upright, and the embedded thumbnail still shows the
-/// unedited original, so reset the orientation tag and unlink the thumbnail.
+/// unedited original, so reset the orientation tag and remove the thumbnail.
 fn upright_exif(mut exif: Vec<u8>) -> Vec<u8> {
-    // Only a bare TIFF block has the offsets patched below.
-    if !exif.starts_with(b"II*\0") && !exif.starts_with(b"MM\0*") {
-        return exif;
+    if exif.starts_with(b"Exif\0\0") {
+        exif.drain(..6);
     }
-    let _ = Orientation::remove_from_exif_chunk(&mut exif);
-    let little = exif.starts_with(b"II");
-    let read = |at: usize, len: usize| {
-        exif.get(at..at + len).map(|bytes| {
-            let fold = |value, byte: &u8| value << 8 | usize::from(*byte);
-            if little {
-                bytes.iter().rev().fold(0, fold)
-            } else {
-                bytes.iter().fold(0, fold)
-            }
-        })
-    };
-    // IFD0 ends with the offset of the thumbnail IFD; zero means there is none.
-    let next_ifd = read(4, 4).and_then(|ifd| Some(ifd + 2 + read(ifd, 2)? * 12));
-    if let Some(slot) = next_ifd.and_then(|at| exif.get_mut(at..at + 4)) {
-        slot.fill(0);
+    if is_tiff(&exif) {
+        let _ = Orientation::remove_from_exif_chunk(&mut exif);
+        remove_thumbnail(&mut exif);
     }
     exif
+}
+
+/// Only a bare TIFF block has the offsets patched below.
+fn is_tiff(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*")
+}
+
+fn tiff_uint(tiff: &[u8], at: usize, len: usize) -> Option<usize> {
+    let bytes = tiff.get(at..at.checked_add(len)?)?;
+    let fold = |value, byte: &u8| value << 8 | usize::from(*byte);
+    Some(if tiff.starts_with(b"II") {
+        bytes.iter().rev().fold(0, fold)
+    } else {
+        bytes.iter().fold(0, fold)
+    })
+}
+
+fn blank(bytes: &mut [u8], from: usize, len: usize) {
+    let end = from.saturating_add(len).min(bytes.len());
+    if let Some(range) = bytes.get_mut(from..end) {
+        range.fill(0);
+    }
+}
+
+/// Blanks the directory at `first` with every value, image and directory it points to, so the
+/// bytes are gone rather than only unlinked. Nothing moves. `None` when it cannot be followed.
+fn blank_ifds(tiff: &mut [u8], first: usize, follow_next: bool) -> Option<()> {
+    let mut pending = vec![first];
+    while let Some(ifd) = pending.pop() {
+        if ifd < 8 {
+            if ifd == 0 {
+                continue;
+            }
+            return None;
+        }
+        let count = tiff_uint(tiff, ifd, 2)?;
+        if count == 0 {
+            continue;
+        }
+        let end = ifd + 2 + count * 12;
+        if follow_next {
+            pending.push(tiff_uint(tiff, end, 4).unwrap_or(0));
+        }
+        let mut data = Vec::new();
+        let (mut starts, mut lengths) = (Vec::new(), Vec::new());
+        for entry in (ifd + 2..end).step_by(12) {
+            let tag = tiff_uint(tiff, entry, 2)?;
+            let unit = match tiff_uint(tiff, entry + 2, 2)? {
+                1 | 2 | 6 | 7 => 1,
+                3 | 8 => 2,
+                4 | 9 | 11 | 13 => 4,
+                5 | 10 | 12 => 8,
+                _ => return None,
+            };
+            let values = tiff_uint(tiff, entry + 4, 4)?;
+            let size = values.checked_mul(unit)?;
+            let at = if size > 4 {
+                let at = tiff_uint(tiff, entry + 8, 4)?;
+                data.push((at, size));
+                at
+            } else {
+                entry + 8
+            };
+            let numbers = || {
+                (0..values.min(tiff.len() / unit))
+                    .filter_map(|n| tiff_uint(tiff, at + n * unit, unit.min(4)))
+                    .collect::<Vec<_>>()
+            };
+            match tag {
+                // JPEG thumbnail, or the strips of an uncompressed one.
+                0x0201 | 0x0111 => starts.extend(numbers()),
+                0x0202 | 0x0117 => lengths.extend(numbers()),
+                // Exif, GPS and interoperability directories.
+                0x8769 | 0x8825 | 0xA005 => pending.extend(numbers()),
+                _ => {}
+            }
+        }
+        data.extend(starts.into_iter().zip(lengths));
+        data.push((ifd, end - ifd));
+        for (at, len) in data {
+            blank(tiff, at, len);
+        }
+    }
+    Some(())
+}
+
+/// IFD0 ends with the offset of the thumbnail directory; zero means there is none.
+fn remove_thumbnail(tiff: &mut [u8]) {
+    let slot =
+        tiff_uint(tiff, 4, 4).and_then(|ifd| Some((ifd, ifd + 2 + tiff_uint(tiff, ifd, 2)? * 12)));
+    let Some((ifd0, slot)) = slot else { return };
+    if let Some(thumbnail) = tiff_uint(tiff, slot, 4).filter(|at| *at != ifd0) {
+        // A thumbnail too broken to follow is still unlinked.
+        let _ = blank_ifds(tiff, thumbnail, true);
+    }
+    blank(tiff, slot, 4);
+}
+
+/// Blanks the GPS directory of a TIFF block. `None` when its removal cannot be promised.
+fn remove_gps(tiff: &mut [u8]) -> Option<()> {
+    if !is_tiff(tiff) {
+        return None;
+    }
+    let ifd0 = tiff_uint(tiff, 4, 4)?;
+    for n in 0..tiff_uint(tiff, ifd0, 2)? {
+        let entry = ifd0 + 2 + n * 12;
+        if tiff_uint(tiff, entry, 2)? == 0x8825 {
+            let gps = tiff_uint(tiff, entry + 8, 4)?;
+            blank_ifds(tiff, gps, false)?;
+        }
+    }
+    Some(())
+}
+
+fn contains(bytes: &[u8], needle: &[u8]) -> bool {
+    bytes.windows(needle.len()).any(|window| window == needle)
+}
+
+/// Location written as XMP text, by the standard names or DJI's.
+fn has_xmp_location(bytes: &[u8]) -> bool {
+    [
+        &b"GPSLatitude"[..],
+        b"GPSLongitude",
+        b"GpsLatitude",
+        b"GpsLong",
+    ]
+    .iter()
+    .any(|name| contains(bytes, name))
+}
+
+/// True when the user's metadata cleared or changed a location that `source` still holds, or
+/// may hold in a form that cannot be read.
+fn holds_old_location(source: &Path, kind: MediaKind) -> Result<bool, CommandError> {
+    let Some(wanted) = sidecar_location(source) else {
+        return Ok(false);
+    };
+    // The sidecar rounds to a millionth of a minute, far inside this.
+    let differs = |held: (f64, f64)| {
+        wanted.is_none_or(|new| (new.0 - held.0).abs() > 1e-6 || (new.1 - held.1).abs() > 1e-6)
+    };
+    if kind == MediaKind::Video {
+        // shortcut: sees only the MP4/MOV location atoms, not other containers or GPS tracks; parse those when a camera's videos need it.
+        let extension = source.extension().and_then(|ext| ext.to_str());
+        return Ok(
+            crate::media_dimensions::video_location(source, extension.unwrap_or(""))
+                .is_some_and(differs),
+        );
+    }
+    // shortcut: loads the whole file, as the EXIF reader already does for TIFF; scan in chunks if huge edited files exhaust memory.
+    let bytes = std::fs::read(source)
+        .map_err(|e| CommandError::io(format!("Could not read the file: {e}")))?;
+    // Where the catalog's reader finds no location, the user cannot have cleared one.
+    let sets_new = wanted.is_some();
+    let mut reader = std::io::Cursor::new(&bytes);
+    Ok(match exif::Reader::new().read_from_container(&mut reader) {
+        Ok(exif) => match exif_location(&exif) {
+            Some(held) => differs(held),
+            None => sets_new && has_xmp_location(&bytes),
+        },
+        Err(exif::Error::NotFound(_)) => sets_new && has_xmp_location(&bytes),
+        // Some RAW formats and damaged EXIF cannot be read, so nothing says an old location
+        // is not in there.
+        Err(_) => {
+            sets_new
+                && (kind == MediaKind::Raw
+                    || is_tiff(&bytes)
+                    || contains(&bytes, b"Exif\0\0")
+                    || has_xmp_location(&bytes))
+        }
+    })
+}
+
+/// A copy of a JPEG with its GPS blanked in place. `None` when location could remain.
+fn jpeg_without_gps(mut jpeg: Vec<u8>) -> Option<Vec<u8>> {
+    if !jpeg.starts_with(&[0xFF, 0xD8]) {
+        return None;
+    }
+    // Every EXIF block: the photo's own, and those of depth or gain-map images appended to it.
+    let mut from = 0;
+    while let Some(found) = jpeg[from..].windows(6).position(|w| w == b"Exif\0\0") {
+        let at = from + found;
+        from = at + 6;
+        if !is_tiff(&jpeg[from..]) {
+            continue;
+        }
+        let header = jpeg.get(at.checked_sub(4)?..at)?;
+        if header[..2] != [0xFF, 0xE1] {
+            return None;
+        }
+        let length = usize::from(u16::from_be_bytes([header[2], header[3]]));
+        let tiff = jpeg.get_mut(from..at - 2 + length)?;
+        remove_gps(tiff)?;
+        // A thumbnail can carry EXIF of its own.
+        remove_thumbnail(tiff);
+    }
+    // XMP is not rewritten, and an `ftyp` box is a motion photo's video, with its own location.
+    (!has_xmp_location(&jpeg) && !contains(&jpeg, b"ftyp")).then_some(jpeg)
+}
+
+fn old_location_error(advice: &str) -> CommandError {
+    CommandError::io(format!(
+        "This file may still hold a location you cleared or changed, and VistoGallery can’t remove it from a copy. {advice}"
+    ))
 }
 
 /// A JPEG APP1 segment holds 65535 bytes, including its length and "Exif\0\0".
@@ -477,22 +669,27 @@ fn write_batch_output(
     let source = Path::new(&item.source_path);
     let converting = request.format != "source";
     let resizing = request.max_dimension.map(|dim| dim > 0).unwrap_or(false);
-    let kind = item.kind.unwrap_or(crate::media_kind::MediaKind::Photo);
+    let kind = item.kind.unwrap_or(MediaKind::Photo);
     let look = request
         .look
         .as_ref()
         .filter(|look| has_color_adjustments(look));
 
+    let old_location = !request.strip_metadata && holds_old_location(source, kind)?;
+
     // Videos and RAW files cannot be decoded by the built-in image encoder.
     // They can still be renamed and copied without modification.
-    if kind == crate::media_kind::MediaKind::Video || kind == crate::media_kind::MediaKind::Raw {
+    if kind == MediaKind::Video || kind == MediaKind::Raw {
         if converting || resizing || request.strip_metadata || look.is_some() {
-            let message = if kind == crate::media_kind::MediaKind::Video {
+            let message = if kind == MediaKind::Video {
                 "Video conversion is not supported yet. Choose “Keep source format” and turn off the preset, resizing and metadata stripping to copy videos."
             } else {
                 "RAW conversion needs native macOS image support. Choose “Keep source format” and turn off the preset, resizing and metadata stripping to copy RAW files."
             };
             return Err(CommandError::io(message.to_string()));
+        }
+        if old_location {
+            return Err(old_location_error("It was not exported."));
         }
         std::fs::copy(source, output_path)
             .map_err(|e| CommandError::io(format!("Could not copy the file: {}", e)))?;
@@ -501,8 +698,18 @@ fn write_batch_output(
 
     // A straight copy preserves the original bytes (and its metadata) exactly.
     if !converting && !resizing && !request.strip_metadata && look.is_none() {
-        std::fs::copy(source, output_path)
-            .map_err(|e| CommandError::io(format!("Could not copy the file: {}", e)))?;
+        let copied = if old_location {
+            let clean = std::fs::read(source)
+                .map(jpeg_without_gps)
+                .map_err(|e| CommandError::io(format!("Could not read the file: {e}")))?
+                .ok_or_else(|| {
+                    old_location_error("Choose JPEG, PNG, or WebP, or turn on Strip metadata.")
+                })?;
+            std::fs::write(output_path, clean)
+        } else {
+            std::fs::copy(source, output_path).map(drop)
+        };
+        copied.map_err(|e| CommandError::io(format!("Could not copy the file: {}", e)))?;
         return Ok(());
     }
 
@@ -513,9 +720,10 @@ fn write_batch_output(
             // macOS ImageIO. Fall back to `sips` when writing JPEG or PNG,
             // and use a temporary PNG when the target is WebP.
             // A look has to be applied here, so it also goes through a temporary PNG.
-            // So does stripping: `sips` copies the metadata into what it writes.
+            // So do stripping and an old location: `sips` copies the metadata into what it writes.
             let direct = look.is_none()
                 && !request.strip_metadata
+                && !old_location
                 && matches!(output_ext, "jpg" | "jpeg" | "png");
             let fallback_ext = match output_ext {
                 "jpg" | "jpeg" | "png" if direct => output_ext,
@@ -565,6 +773,11 @@ fn write_batch_output(
     };
     if request.strip_metadata {
         embedded.exif = None;
+    } else if old_location {
+        // The new location is in the sidecar. EXIF that cannot be cleaned is left out whole.
+        embedded.exif = embedded
+            .exif
+            .and_then(|mut exif| remove_gps(&mut exif).map(|()| exif));
     }
     // Pixels are written as RGB or gray, which only a matching profile describes.
     embedded.icc = embedded
@@ -598,7 +811,6 @@ fn write_batch_output(
 mod tests {
     use super::*;
     use crate::commands::EditValues;
-    use crate::media_kind::MediaKind;
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("visto-{name}-{}", Uuid::new_v4()));
@@ -780,6 +992,183 @@ mod tests {
         profile
     }
 
+    const OLD_LONGITUDE: u32 = 0x1234_5678 % 180;
+
+    /// The longitude of `tagged_jpeg` as its EXIF stores it, in either byte order.
+    fn holds_old_gps_bytes(path: &Path) -> bool {
+        let bytes = std::fs::read(path).unwrap();
+        [u32::to_be_bytes, u32::to_le_bytes].iter().any(|order| {
+            let rationals: Vec<u8> = [OLD_LONGITUDE, 1, 0, 1, 0, 1]
+                .into_iter()
+                .flat_map(order)
+                .collect();
+            contains(&bytes, &rationals)
+        })
+    }
+
+    /// Writes the sidecar Edit metadata would, with `location` as the item's location.
+    fn edit_location(source: &Path, location: Option<(f64, f64)>) {
+        let meta = XmpMetadata {
+            title: Some("Edited".to_string()),
+            latitude: location.map(|at| at.0),
+            longitude: location.map(|at| at.1),
+            ..Default::default()
+        };
+        std::fs::write(sidecar_path(source), render_xmp(&meta)).unwrap();
+    }
+
+    fn assert_old_location_gone(output: &Path, label: &str) {
+        assert!(
+            !holds_old_gps_bytes(output),
+            "{label}: old GPS bytes remain"
+        );
+        let exif = read_exif(output).unwrap_or_else(|| panic!("{label}: no EXIF"));
+        assert_eq!(exif_location(&exif), None, "{label}");
+        for tag in [exif::Tag::DateTimeOriginal, exif::Tag::Model] {
+            assert!(
+                exif.get_field(tag, exif::In::PRIMARY).is_some(),
+                "{label}: {tag}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_cleared_or_changed_location_leaves_no_old_gps_in_the_export() {
+        for location in [None, Some((37.5, -122.25))] {
+            let folder = temp_dir("old-gps");
+            let source = tagged_jpeg(&folder);
+            assert!(holds_old_gps_bytes(&source), "the fixture holds GPS");
+            let original = std::fs::read(&source).unwrap();
+            edit_location(&source, location);
+            // Exposure 0 keeps the source as a rewritten copy, the rest re-encode.
+            for (format, exposure) in [("source", 0), ("jpeg", 20), ("png", 0), ("webp", 0)] {
+                let output = export(&source, MediaKind::Photo, format, exposure).unwrap();
+                assert_old_location_gone(&output, &format!("{format} {location:?}"));
+                let bytes = std::fs::read(&output).unwrap();
+                assert!(!contains(&bytes, b"thumbnail"), "{format} kept a thumbnail");
+                assert_eq!(
+                    read_xmp_sidecar(&output).unwrap().latitude.is_some(),
+                    location.is_some()
+                );
+            }
+            assert_eq!(std::fs::read(&source).unwrap(), original);
+            std::fs::remove_dir_all(&folder).ok();
+        }
+    }
+
+    #[test]
+    fn an_unchanged_location_still_copies_byte_for_byte() {
+        let folder = temp_dir("same-gps");
+        let source = tagged_jpeg(&folder);
+        let held = exif_location(&read_exif(&source).unwrap()).unwrap();
+        edit_location(&source, Some(held));
+        let output = export(&source, MediaKind::Photo, "source", 0).unwrap();
+        assert_eq!(
+            std::fs::read(&output).unwrap(),
+            std::fs::read(&source).unwrap()
+        );
+        let encoded = export(&source, MediaKind::Photo, "png", 0).unwrap();
+        assert!(holds_old_gps_bytes(&encoded));
+        std::fs::remove_dir_all(&folder).ok();
+    }
+
+    #[test]
+    fn another_apps_sidecar_without_gps_does_not_clear_the_location() {
+        let folder = temp_dir("foreign-gps");
+        let source = tagged_jpeg(&folder);
+        std::fs::write(sidecar_path(&source), "<x:xmpmeta xmp:Rating=\"3\"/>").unwrap();
+        let output = export(&source, MediaKind::Photo, "source", 0).unwrap();
+        assert!(holds_old_gps_bytes(&output));
+        std::fs::remove_dir_all(&folder).ok();
+    }
+
+    #[test]
+    fn a_copy_that_cannot_be_cleaned_is_refused() {
+        let folder = temp_dir("old-gps-refused");
+        let jpeg = tagged_jpeg(&folder);
+        let tagged = std::fs::read(&jpeg).unwrap();
+        let png = export(&jpeg, MediaKind::Photo, "png", 0).unwrap();
+        let with_tail = |name: &str, tail: &[u8]| {
+            let path = folder.join(name);
+            std::fs::write(&path, [&tagged[..], tail].concat()).unwrap();
+            path
+        };
+        let xmp = with_tail("xmp.jpg", b"exif:GPSLatitude=\"48,0N\"");
+        let motion = with_tail("motion.jpg", b"\0\0\0\x18ftypmp42");
+        let video = folder.join("clip.mov");
+        let atom = |kind: &[u8], body: &[u8]| {
+            [&(body.len() as u32 + 8).to_be_bytes()[..], kind, body].concat()
+        };
+        let xyz = atom(b"\xa9xyz", b"\0\x12\x15\xc7+37.7749-122.4194/");
+        std::fs::write(&video, atom(b"moov", &atom(b"udta", &xyz))).unwrap();
+
+        for (source, kind) in [
+            (png, MediaKind::Photo),
+            (xmp, MediaKind::Photo),
+            (motion, MediaKind::Photo),
+            (video, MediaKind::Video),
+        ] {
+            edit_location(&source, None);
+            let before = std::fs::read_dir(&folder).unwrap().count();
+            let error = export(&source, kind, "source", 0).expect_err("the location would leak");
+            assert!(error.message.contains("location"), "{}", error.message);
+            assert_eq!(std::fs::read_dir(&folder).unwrap().count(), before);
+        }
+        std::fs::remove_dir_all(&folder).ok();
+    }
+
+    #[test]
+    fn an_unreadable_raw_is_refused_only_for_a_new_location() {
+        let folder = temp_dir("unreadable-raw");
+        let raw = folder.join("unreadable.cr3");
+        std::fs::write(&raw, b"\0\0\0\x18ftypcrx ").unwrap();
+        // A title edit: there was never a location the app could show or clear.
+        edit_location(&raw, None);
+        export(&raw, MediaKind::Raw, "source", 0).unwrap();
+        edit_location(&raw, Some((37.5, -122.25)));
+        export(&raw, MediaKind::Raw, "source", 0).expect_err("it may hold an old location");
+        std::fs::remove_dir_all(&folder).ok();
+    }
+
+    #[test]
+    fn clearing_the_location_as_the_only_edit_removes_it() {
+        let folder = temp_dir("only-cleared");
+        let source = tagged_jpeg(&folder);
+        std::fs::write(sidecar_path(&source), render_xmp(&XmpMetadata::default())).unwrap();
+        for format in ["source", "png"] {
+            let output = export(&source, MediaKind::Photo, format, 0).unwrap();
+            assert_old_location_gone(&output, format);
+            assert!(!sidecar_path(&output).exists());
+        }
+        std::fs::remove_dir_all(&folder).ok();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn sips_fallback_drops_an_old_location() {
+        let folder = temp_dir("old-gps-heic");
+        let source = folder.join("tagged.heic");
+        let made = std::process::Command::new("/usr/bin/sips")
+            .args(["-s", "format", "heic"])
+            .arg(tagged_jpeg(&folder))
+            .arg("--out")
+            .arg(&source)
+            .output()
+            .unwrap();
+        assert!(made.status.success());
+        edit_location(&source, None);
+        // Exposure 0 would otherwise take the direct sips path, which copies the metadata.
+        for exposure in [0, 20] {
+            for format in ["jpeg", "png", "webp"] {
+                let label = format!("HEIC to {format}, exposure {exposure}");
+                let output = export(&source, MediaKind::Photo, format, exposure).unwrap();
+                assert_old_location_gone(&output, &label);
+            }
+        }
+        export(&source, MediaKind::Photo, "source", 0).expect_err("HEIC copies are not rewritten");
+        std::fs::remove_dir_all(&folder).ok();
+    }
+
     /// A 16x8 JPEG tagged Orientation = 6, with a capture date, camera and GPS.
     fn tagged_jpeg(folder: &Path) -> PathBuf {
         use exif::{experimental::Writer, Field, In, Rational, Tag, Value};
@@ -805,6 +1194,8 @@ mod tests {
             field(Tag::DateTimeOriginal, text("2020:05:17 10:20:30")),
             field(Tag::GPSLatitudeRef, text("N")),
             field(Tag::GPSLatitude, degrees(48)),
+            field(Tag::GPSLongitudeRef, text("E")),
+            field(Tag::GPSLongitude, degrees(OLD_LONGITUDE)),
         ];
         let mut writer = Writer::new();
         fields.iter().for_each(|field| writer.push_field(field));
