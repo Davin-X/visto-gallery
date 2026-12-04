@@ -1723,49 +1723,10 @@ pub(crate) fn write_jpeg_with_exif(
 
 #[tauri::command]
 pub async fn backfill_metadata(catalog: State<'_, crate::Catalog>) -> Result<i64, CommandError> {
-    let db = super::get_db(&catalog)?;
-    let rows: Vec<(String, String)> = sqlx::query_as(
-        "SELECT id, path FROM media_items WHERE captured_at IS NULL OR camera IS NULL OR sha256 IS NULL",
-    )
-    .fetch_all(&db)
-    .await
-    ?;
-
-    let mut updated = 0i64;
-    for (id, path) in rows {
-        let path_buf = std::path::PathBuf::from(&path);
-        let exif_path = path_buf.clone();
-        let exif = tokio::task::spawn_blocking(move || extract_exif(&exif_path)).await?;
-        if exif.metadata_error.is_some() && exif.captured_at.is_none() && exif.camera.is_none() {
-            continue;
-        }
-        // Compute SHA-256 only when it's missing; skip if file is unreadable.
-        let sha256 = if path_buf.exists() {
-            tokio::task::spawn_blocking(move || compute_sha256(&path_buf)).await?
-        } else {
-            None
-        };
-        sqlx::query(
-            "UPDATE media_items SET captured_at = COALESCE(?, captured_at), camera = COALESCE(?, camera), lens = COALESCE(?, lens), exposure = COALESCE(?, exposure), iso = COALESCE(?, iso), latitude = COALESCE(?, latitude), longitude = COALESCE(?, longitude), sha256 = COALESCE(?, sha256), updated_at = ? WHERE id = ?",
-        )
-        .bind(exif.captured_at)
-        .bind(&exif.camera)
-        .bind(&exif.lens)
-        .bind(&exif.exposure)
-        .bind(exif.iso)
-        .bind(exif.latitude)
-        .bind(exif.longitude)
-        .bind(&sha256)
-        .bind(super::now_ms())
-        .bind(&id)
-        .execute(&db)
-        .await
-        ?;
-        updated += 1;
-    }
-    Ok(updated)
+    backfill::run_backfill_metadata(&super::get_db(&catalog)?).await
 }
 
+mod backfill;
 mod exif_read;
 mod finder;
 mod folder;

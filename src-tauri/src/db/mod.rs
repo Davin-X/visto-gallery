@@ -130,7 +130,9 @@ impl Database {
             let path: String = row.get("path");
             let extension: String = row.get("extension");
             let location = tokio::task::spawn_blocking(move || {
-                crate::media_dimensions::video_location(std::path::Path::new(&path), &extension)
+                let path = std::path::Path::new(&path);
+                crate::commands::sidecar_location(path)
+                    .unwrap_or_else(|| crate::media_dimensions::video_location(path, &extension))
             })
             .await?;
             if let Some((latitude, longitude)) = location {
@@ -408,7 +410,12 @@ mod tests {
         let file = boxed(b"moov", boxed(b"udta", boxed(b"\xa9xyz", atom)));
         let dir = std::env::temp_dir().join(format!("vg-backfill-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        for (id, latitude) in [("empty", None), ("manual", Some(1.0))] {
+        let cleared = crate::commands::render_xmp(&crate::commands::XmpMetadata {
+            location_cleared: true,
+            ..Default::default()
+        });
+        std::fs::write(dir.join("cleared.xmp"), cleared).unwrap();
+        for (id, latitude) in [("cleared", None), ("empty", None), ("manual", Some(1.0))] {
             let path = dir.join(format!("{id}.mp4"));
             std::fs::write(&path, &file).unwrap();
             sqlx::query(
@@ -427,14 +434,18 @@ mod tests {
         db.backfill_video_locations().await.unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
 
-        let rows: Vec<(String, f64, f64)> =
+        let rows: Vec<(String, Option<f64>, Option<f64>)> =
             sqlx::query_as("SELECT id, latitude, longitude FROM media_items ORDER BY id")
                 .fetch_all(db.pool())
                 .await
                 .unwrap();
         assert_eq!(
             rows,
-            [("empty".into(), 51.5, -0.12), ("manual".into(), 1.0, 1.0)]
+            [
+                ("cleared".into(), None, None),
+                ("empty".into(), Some(51.5), Some(-0.12)),
+                ("manual".into(), Some(1.0), Some(1.0))
+            ]
         );
     }
 }

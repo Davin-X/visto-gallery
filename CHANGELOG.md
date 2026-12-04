@@ -13,12 +13,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Presets in Batch export**: apply a saved preset to every photo you export. Originals are not changed.
 
 ### Fixed
+- The **Unlock** button on the locked Hidden screen sits higher, where it is easier to reach.
 - Batch export carries **Edit metadata** changes (capture date, title, keywords and GPS) in an `.xmp` sidecar beside each export, unless **Strip metadata** is on. Existing sidecars are never overwritten.
+- Batch export no longer leaves a location you cleared or changed with **Edit metadata** inside the exported file. **Keep source** rewrites only the copy of a JPEG; other files that may still hold the old location are reported as not exported. Re-encoded exports also drop the leftover data of the old EXIF thumbnail.
 - Batch export keeps photos upright when it re-encodes ones that store their rotation in EXIF.
 - Batch export keeps capture date, camera and GPS (EXIF) and the color profile when it re-encodes JPEG, PNG, WebP or HEIC photos, and **Strip metadata** now also removes them from HEIC photos exported as JPEG or PNG.
 - The Library no longer stays on **Refreshing…** when two loads overlap, such as right after opening the app.
 - The right-click menu closes when you scroll outside it or switch to another app, instead of staying over thumbnails that have moved.
 - Videos remuxed with ffmpeg that carry GPS appear on the Map.
+- A location you cleared with **Edit metadata** stays cleared after a rescan or import, instead of coming back from the file. Another app's `.xmp` sidecar without GPS changes nothing. For videos, this applies to locations cleared from now on, so a video you only titled or tagged in 0.7.x keeps the location in its file.
 
 ## [0.7.3] - 2026-12-04
 

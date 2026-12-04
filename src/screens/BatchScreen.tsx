@@ -742,9 +742,10 @@ function BatchScreen(props: BatchScreenProps) {
                         Off by default, so exports keep EXIF such as capture date, camera and GPS.
                         Re-encoded TIFF files lose it, and embedded XMP or IPTC captions and
                         keywords only survive a byte-for-byte copy. Dates, titles, keywords and GPS
-                        from Edit metadata go into an .xmp file beside each export; the EXIF inside
-                        keeps its old values, including a location you cleared. Turn this on to
-                        remove metadata and skip the .xmp file.
+                        from Edit metadata go into an .xmp file beside each export. A location you
+                        cleared or changed is also removed from the EXIF inside; when Keep source
+                        can’t remove it (only JPEG copies can be rewritten), that file is reported
+                        as not exported. Turn this on to remove metadata and skip the .xmp file.
                       </small>
                     </span>
                   </label>

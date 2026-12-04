@@ -143,9 +143,9 @@ pub(crate) fn inspect_media_file_with_metadata(
         if xmp.title.is_some() {
             item.title = xmp.title;
         }
-        if xmp.latitude.is_some() && xmp.longitude.is_some() {
-            item.latitude = xmp.latitude;
-            item.longitude = xmp.longitude;
+        if let Some(location) = crate::commands::sidecar_location(path) {
+            item.location_cleared = location.is_none();
+            (item.latitude, item.longitude) = location.unzip();
         }
     }
 
@@ -223,7 +223,16 @@ pub(crate) async fn upsert_media_batch(
     query.push(
         " ON CONFLICT(id) DO UPDATE SET path = excluded.path, name = excluded.name, title = COALESCE(excluded.title, media_items.title), extension = excluded.extension, kind = excluded.kind, size = excluded.size, modified_at = excluded.modified_at, captured_at = COALESCE(excluded.captured_at, media_items.captured_at), width = excluded.width, height = excluded.height, camera = COALESCE(excluded.camera, media_items.camera), lens = COALESCE(excluded.lens, media_items.lens), exposure = COALESCE(excluded.exposure, media_items.exposure), iso = COALESCE(excluded.iso, media_items.iso), latitude = COALESCE(excluded.latitude, media_items.latitude), longitude = COALESCE(excluded.longitude, media_items.longitude), sha256 = CASE WHEN excluded.size != media_items.size OR excluded.modified_at != media_items.modified_at THEN NULL ELSE media_items.sha256 END, updated_at = excluded.updated_at, favorite = media_items.favorite, hidden = media_items.hidden, is_animated = excluded.is_animated, content_signature = excluded.content_signature, rating = COALESCE(excluded.rating, media_items.rating), color_label = COALESCE(excluded.color_label, media_items.color_label)",
     );
-    query.build().execute(db).await?;
+    let mut transaction = db.begin().await?;
+    query.build().execute(&mut *transaction).await?;
+    // The upsert's COALESCE keeps the stored location, so a cleared one is removed afterwards.
+    for (item, ..) in rows.iter().filter(|(item, ..)| item.location_cleared) {
+        sqlx::query("UPDATE media_items SET latitude = NULL, longitude = NULL WHERE id = ?")
+            .bind(&item.id)
+            .execute(&mut *transaction)
+            .await?;
+    }
+    transaction.commit().await?;
     Ok(())
 }
 

@@ -9,6 +9,7 @@ use super::library::apply_item_tags;
 use crate::errors::CommandError;
 
 const MAX_XMP_BYTES: u64 = 2 * 1024 * 1024;
+const LOCATION_CLEARED: &str = "vistogallery:LocationCleared";
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct XmpMetadata {
@@ -17,6 +18,8 @@ pub struct XmpMetadata {
     pub keywords: Vec<String>,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
+    /// The user cleared the location, as opposed to the sidecar never having had one.
+    pub location_cleared: bool,
 }
 
 #[derive(Debug, Clone, Deserialize, TS)]
@@ -280,6 +283,9 @@ pub fn parse_xmp(xml: &str) -> XmpMetadata {
         }
     }
 
+    meta.location_cleared =
+        meta.latitude.is_none() && extract_attr(xml, LOCATION_CLEARED).as_deref() == Some("True");
+
     meta
 }
 
@@ -302,6 +308,12 @@ pub fn render_xmp(meta: &XmpMetadata) -> String {
                 "\n      exif:GPSLatitude=\"{lat_s}\"\n      exif:GPSLongitude=\"{lon_s}\""
             ));
         }
+    }
+
+    if meta.location_cleared && meta.latitude.is_none() {
+        attrs.push_str(&format!(
+            "\n      xmlns:vistogallery=\"urn:visto-gallery:xmp\"\n      {LOCATION_CLEARED}=\"True\""
+        ));
     }
 
     let mut children = String::new();
@@ -369,6 +381,20 @@ fn read_own_sidecar(media_path: &Path) -> Result<Option<XmpMetadata>, CommandErr
             .unwrap_or(xmp_path.as_os_str())
             .to_string_lossy()
     )))
+}
+
+/// The location the sidecar gives `media_path`; `Some(None)` means it has none. Only a sidecar
+/// VistoGallery wrote can say that, since another app's may simply not list it. For a video it
+/// must say it was cleared: 0.7.x wrote video sidecars without reading the video's location.
+pub(crate) fn sidecar_location(media_path: &Path) -> Option<Option<(f64, f64)>> {
+    match read_xmp_sidecar(media_path).and_then(|meta| meta.latitude.zip(meta.longitude)) {
+        Some(location) => Some(Some(location)),
+        None => read_own_sidecar(media_path)
+            .ok()
+            .flatten()
+            .filter(|meta| meta.location_cleared || !crate::media_dimensions::is_movie(media_path))
+            .map(|_| None),
+    }
 }
 
 pub fn write_xmp_sidecar(media_path: &Path, meta: &XmpMetadata) -> Result<PathBuf, CommandError> {
@@ -567,12 +593,15 @@ pub async fn run_batch_edit_metadata(
             (None, Some((lat, lon))) => (Some(lat), Some(lon)),
             _ => (next_lat, next_lon),
         };
+        let location_cleared = sidecar_lat.zip(sidecar_lon).is_none()
+            && (new_coords == Some(None) || sidecar.location_cleared);
         let xmp_meta = XmpMetadata {
             captured_at: req.captured_at.or(sidecar.captured_at).or(cur_captured_at),
             title: new_title.unwrap_or_else(|| sidecar.title.or(cur_title)),
             keywords: sidecar_keywords,
             latitude: sidecar_lat,
             longitude: sidecar_lon,
+            location_cleared,
         };
 
         let write_res =
@@ -636,6 +665,7 @@ mod tests {
             keywords: vec!["travel".to_string(), "coast & cliff".to_string()],
             latitude: Some(37.7749),
             longitude: Some(-122.4194),
+            location_cleared: false,
         };
         let xml = render_xmp(&meta);
         let parsed = parse_xmp(&xml);
@@ -821,7 +851,19 @@ mod tests {
         };
         run_batch_edit_metadata(&db, &clear).await.unwrap();
         let meta = read_xmp_sidecar(&dir.join("a.NEF")).unwrap();
-        assert_eq!(meta, XmpMetadata::default());
+        let cleared = XmpMetadata {
+            location_cleared: true,
+            ..Default::default()
+        };
+        assert_eq!(meta, cleared);
+        // A later edit that leaves the location alone keeps the mark.
+        run_batch_edit_metadata(&db, &edit("a.JPG")).await.unwrap();
+        assert!(sidecar_location(&dir.join("a.NEF")) == Some(None));
+        assert!(
+            read_xmp_sidecar(&dir.join("a.NEF"))
+                .unwrap()
+                .location_cleared
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -901,6 +943,10 @@ mod tests {
         for case in [
             meta(Some(0), None),
             meta(Some(500), None),
+            XmpMetadata {
+                location_cleared: true,
+                ..meta(Some(500), None)
+            },
             meta(None, Some((35.999999999, 139.999999999))),
             meta(None, Some((-0.000000001, 10.0))),
             meta(None, Some((0.000000001, -0.000000001))),

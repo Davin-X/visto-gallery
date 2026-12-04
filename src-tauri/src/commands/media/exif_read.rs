@@ -91,38 +91,34 @@ pub(crate) fn extract_exif(path: &std::path::Path) -> ExifData {
         }
     }
 
-    // GPS: convert DMS rationals to decimal degrees.
-    if let (Some(lat), Some(lon)) = (
-        exif.get_field(exif::Tag::GPSLatitude, exif::In::PRIMARY),
-        exif.get_field(exif::Tag::GPSLongitude, exif::In::PRIMARY),
-    ) {
-        let lat_ref =
-            exif_ascii(&exif, exif::Tag::GPSLatitudeRef).unwrap_or_else(|| "N".to_string());
-        let lon_ref =
-            exif_ascii(&exif, exif::Tag::GPSLongitudeRef).unwrap_or_else(|| "E".to_string());
-
-        // Some cameras (DJI action cams, for one) write 0,0 when they have
-        // no fix; that is "no location", not a point in the Gulf of Guinea.
-        let has_fix = |la: f64, lo: f64| la.abs() > 1e-9 || lo.abs() > 1e-9;
-        let coords = match (dms_to_decimal(lat), dms_to_decimal(lon)) {
-            (Some(la), Some(lo)) if has_fix(la, lo) => Some((la, lo)),
-            _ => None,
-        };
-        if let Some((la, lo)) = coords {
-            data.latitude = Some(if lat_ref.trim().eq_ignore_ascii_case("S") {
-                -la
-            } else {
-                la
-            });
-            data.longitude = Some(if lon_ref.trim().eq_ignore_ascii_case("W") {
-                -lo
-            } else {
-                lo
-            });
-        }
-    }
+    (data.latitude, data.longitude) = exif_location(&exif).unzip();
 
     data
+}
+
+/// The GPS fix as decimal `(latitude, longitude)`.
+pub(crate) fn exif_location(exif: &exif::Exif) -> Option<(f64, f64)> {
+    // GPS: convert DMS rationals to decimal degrees.
+    let lat = exif.get_field(exif::Tag::GPSLatitude, exif::In::PRIMARY)?;
+    let lon = exif.get_field(exif::Tag::GPSLongitude, exif::In::PRIMARY)?;
+    let lat_ref = exif_ascii(exif, exif::Tag::GPSLatitudeRef).unwrap_or_else(|| "N".to_string());
+    let lon_ref = exif_ascii(exif, exif::Tag::GPSLongitudeRef).unwrap_or_else(|| "E".to_string());
+
+    // Some cameras (DJI action cams, for one) write 0,0 when they have
+    // no fix; that is "no location", not a point in the Gulf of Guinea.
+    let has_fix = |la: f64, lo: f64| la.abs() > 1e-9 || lo.abs() > 1e-9;
+    let (la, lo) = match (dms_to_decimal(lat), dms_to_decimal(lon)) {
+        (Some(la), Some(lo)) if has_fix(la, lo) => (la, lo),
+        _ => return None,
+    };
+    let signed = |value: f64, reference: String, negative: &str| {
+        if reference.trim().eq_ignore_ascii_case(negative) {
+            -value
+        } else {
+            value
+        }
+    };
+    Some((signed(la, lat_ref, "S"), signed(lo, lon_ref, "W")))
 }
 
 /// The text of an ASCII EXIF field, without quotes, NUL padding or empty

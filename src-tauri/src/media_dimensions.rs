@@ -137,6 +137,13 @@ fn read_box_file(path: &Path, kind: &[u8; 4]) -> Option<Vec<u8>> {
     None
 }
 
+/// Whether `video_location` reads this file's type.
+pub fn is_movie(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ISOBMFF_VIDEO_EXTS.contains(&ext.to_ascii_lowercase().as_str()))
+}
+
 /// Where an MP4/MOV was shot, as `(latitude, longitude)`: Apple's
 /// `com.apple.quicktime.location.ISO6709` key, else the older `udta/©xyz` atom.
 /// Phones usually write one; most cameras write neither.
