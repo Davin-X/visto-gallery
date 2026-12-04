@@ -624,14 +624,21 @@ pub(crate) fn export_batch_item(
     let sidecar = (!request.strip_metadata)
         .then(|| read_xmp_sidecar(source))
         .flatten()
-        // The mark describes the source; passed on, it would say a location was removed.
+        // The cleared mark describes the source; passed on, it would say a location was removed.
+        // The unstated one is passed on, so the export's sidecar does not claim a clear either.
         .map(|meta| XmpMetadata {
             location_cleared: false,
             latitude: meta.latitude.filter(|_| !request.remove_location),
             longitude: meta.longitude.filter(|_| !request.remove_location),
             ..meta
         })
-        .filter(|meta| *meta != XmpMetadata::default())
+        .filter(|meta| {
+            let empty = XmpMetadata {
+                location_unstated: meta.location_unstated,
+                ..Default::default()
+            };
+            *meta != empty
+        })
         .map(|meta| render_xmp(&meta));
     let output_path = unique_batch_path(folder, &file_name, sidecar.is_some(), used);
 

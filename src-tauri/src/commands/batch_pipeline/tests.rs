@@ -1,4 +1,5 @@
 use super::*;
+use crate::commands::sidecar_location;
 use crate::commands::xmp::parse_xmp;
 use crate::commands::EditValues;
 
@@ -278,6 +279,23 @@ fn an_unchanged_location_still_copies_byte_for_byte() {
     );
     let encoded = export(&source, MediaKind::Photo, "png", 0).unwrap();
     assert!(holds_old_gps_bytes(&encoded));
+    std::fs::remove_dir_all(&folder).ok();
+}
+
+#[test]
+fn an_unstated_location_stays_unstated_in_the_export() {
+    let folder = temp_dir("unstated-gps");
+    let source = tagged_jpeg(&folder);
+    // What a title edit on the file's RAW or video partner writes.
+    let meta = XmpMetadata {
+        title: Some("Edited".to_string()),
+        location_unstated: true,
+        ..Default::default()
+    };
+    std::fs::write(sidecar_path(&source), render_xmp(&meta)).unwrap();
+    let output = export(&source, MediaKind::Photo, "source", 0).unwrap();
+    assert!(holds_old_gps_bytes(&output));
+    assert!(sidecar_location(&output).is_none());
     std::fs::remove_dir_all(&folder).ok();
 }
 
@@ -589,6 +607,7 @@ fn export_carries_metadata_edits_from_the_sidecar() {
         latitude: Some(37.5),
         longitude: Some(-122.25),
         location_cleared: false,
+        location_unstated: false,
     };
     std::fs::write(sidecar_path(&source), render_xmp(&meta)).unwrap();
     std::fs::write(folder.join("out.xmp"), "from another app").unwrap();
