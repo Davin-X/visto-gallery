@@ -1,4 +1,5 @@
 use super::*;
+use crate::commands::xmp::parse_xmp;
 use crate::commands::EditValues;
 
 fn temp_dir(name: &str) -> PathBuf {
@@ -236,10 +237,9 @@ fn a_cleared_or_changed_location_leaves_no_old_gps_in_the_export() {
             assert_old_location_gone(&output, &format!("{format} {location:?}"));
             let bytes = std::fs::read(&output).unwrap();
             assert!(!contains(&bytes, b"thumbnail"), "{format} kept a thumbnail");
-            assert_eq!(
-                read_xmp_sidecar(&output).unwrap().latitude.is_some(),
-                location.is_some()
-            );
+            let sidecar = std::fs::read_to_string(sidecar_path(&output)).unwrap();
+            assert!(!sidecar.contains("LocationCleared"), "{format}");
+            assert_eq!(parse_xmp(&sidecar).latitude.is_some(), location.is_some());
         }
         assert_eq!(std::fs::read(&source).unwrap(), original);
         std::fs::remove_dir_all(&folder).ok();
@@ -332,7 +332,14 @@ fn an_unreadable_raw_is_refused_only_for_a_new_location() {
 fn clearing_the_location_as_the_only_edit_removes_it() {
     let folder = temp_dir("only-cleared");
     let source = tagged_jpeg(&folder);
-    std::fs::write(sidecar_path(&source), render_xmp(&XmpMetadata::default())).unwrap();
+    std::fs::write(
+        sidecar_path(&source),
+        render_xmp(&XmpMetadata {
+            location_cleared: true,
+            ..Default::default()
+        }),
+    )
+    .unwrap();
     for format in ["source", "png"] {
         let output = export(&source, MediaKind::Photo, format, 0).unwrap();
         assert_old_location_gone(&output, format);

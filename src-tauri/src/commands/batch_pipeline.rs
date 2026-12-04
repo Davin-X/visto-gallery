@@ -624,6 +624,11 @@ pub(crate) fn export_batch_item(
     let sidecar = (!request.strip_metadata)
         .then(|| read_xmp_sidecar(source))
         .flatten()
+        // The mark describes the source; passed on, it would say a location was removed.
+        .map(|meta| XmpMetadata {
+            location_cleared: false,
+            ..meta
+        })
         .filter(|meta| *meta != XmpMetadata::default())
         .map(|meta| render_xmp(&meta));
     let output_path = unique_batch_path(folder, &file_name, sidecar.is_some(), used);
