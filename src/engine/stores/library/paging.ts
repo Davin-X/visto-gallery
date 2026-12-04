@@ -8,6 +8,8 @@ import type { LibraryState } from "./types";
 
 // Load generations are per-app (not per-store-instance).
 let libraryLoadGeneration = 0;
+// Separate, so a catalog load never discards the items page in flight.
+let catalogLoadGeneration = 0;
 // Request tickets for paged loads. A filter reload resets `loadingNextPage`,
 // so a continuation request that was already in flight when that happened
 // could finish later and clear the flag a newer request had just set — which
@@ -108,7 +110,7 @@ export const createPagingActions = (
   // infrequently when sources or albums change — not on every filter
   // change.
   loadCatalogMetadata: async () => {
-    const generation = ++libraryLoadGeneration;
+    const generation = ++catalogLoadGeneration;
     // Each list loads on its own: one failing command (say, a Smart Album
     // the backend cannot evaluate) must not blank albums, tags and
     // folders that loaded fine. Lists that fail keep their last value.
@@ -118,7 +120,7 @@ export const createPagingActions = (
       tauri.albums.getTags(),
       tauri.library.getFolders(),
     ]);
-    if (generation !== libraryLoadGeneration) return;
+    if (generation !== catalogLoadGeneration) return;
     const update: Partial<LibraryState> = {};
     if (albumOverviews.status === "fulfilled") {
       update.albumOverviews = albumOverviews.value;
