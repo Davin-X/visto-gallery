@@ -6,8 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-04
+
 ### Fixed
 - **A source that looks empty no longer loses its organizing.** If a drive was left behind as an empty `/Volumes` folder after an unclean eject, a rescan removed that source's tags, albums, ratings and saved edit originals. A scan that finds no files now leaves the catalog alone.
+- **The Hidden lock covers more requests.** While Hidden is locked, the app no longer returns hidden items to library filter or item lookups.
 
 ## [0.7.2] - 2026-12-02
 
