@@ -153,8 +153,10 @@ fn movie_location(moov: &[u8]) -> Option<(f64, f64)> {
         let atom = child(child(moov, b"udta")?, b"\xa9xyz")?;
         parse_iso6709(atom.get(4..)?)
     };
+    // Apple devices write `moov/meta`; ffmpeg remuxes put the same keys in `udta/meta`.
     child(moov, b"meta")
         .and_then(apple_location)
+        .or_else(|| apple_location(child(child(moov, b"udta")?, b"meta")?))
         .or_else(user_data)
 }
 
@@ -390,6 +392,8 @@ mod tests {
             .concat();
             assert_eq!(movie_location(&both), Some((-33.8568, 151.2153)));
         }
+        let remuxed = bx(b"udta", &apple("-33.8568+151.2153/", false));
+        assert_eq!(movie_location(&remuxed), Some((-33.8568, 151.2153)));
         for bad in [
             "+00.0000+000.0000/",
             "+3746.5-12225.2/",
