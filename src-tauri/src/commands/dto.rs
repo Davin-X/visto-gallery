@@ -97,6 +97,8 @@ pub struct ExifData {
     pub lens: Option<String>,
     pub exposure: Option<String>,
     pub iso: Option<i32>,
+    pub aperture: Option<String>,
+    pub focal_length: Option<String>,
     pub latitude: Option<f64>,
     pub longitude: Option<f64>,
     pub width: Option<i32>,

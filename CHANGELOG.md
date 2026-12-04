@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- The photo details panel shows aperture and focal length.
+
 ## [0.7.3] - 2026-12-04
 
 ### Fixed

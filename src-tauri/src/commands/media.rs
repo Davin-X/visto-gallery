@@ -800,6 +800,8 @@ pub(crate) fn extract_exif(path: &std::path::Path) -> ExifData {
         lens: None,
         exposure: None,
         iso: None,
+        aperture: None,
+        focal_length: None,
         latitude: None,
         longitude: None,
         width: None,
@@ -853,6 +855,12 @@ pub(crate) fn extract_exif(path: &std::path::Path) -> ExifData {
     if let Some(f) = exif.get_field(exif::Tag::ExposureTime, exif::In::PRIMARY) {
         data.exposure = Some(f.display_value().to_string());
     }
+    let with_unit = |tag| {
+        exif.get_field(tag, exif::In::PRIMARY)
+            .map(|f| f.display_value().with_unit(&exif).to_string())
+    };
+    data.aperture = with_unit(exif::Tag::FNumber);
+    data.focal_length = with_unit(exif::Tag::FocalLength);
     if let Some(f) = exif.get_field(exif::Tag::PhotographicSensitivity, exif::In::PRIMARY) {
         if let exif::Value::Short(ref v) = f.value {
             if let Some(&x) = v.first() {
