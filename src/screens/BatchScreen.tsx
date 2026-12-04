@@ -132,8 +132,14 @@ function BatchScreen(props: BatchScreenProps) {
   const converting = config.format !== "source";
   const resizing = Boolean(config.maxDimension);
   const cannotConvert = converting || resizing || config.stripMetadata || Boolean(config.preset);
+  // "Keep source" can only rewrite the formats the backend is able to write.
   const unsupportedItems = cannotConvert
-    ? items.filter((item) => item.kind === "video" || item.kind === "raw")
+    ? items.filter(
+        (item) =>
+          item.kind === "video" ||
+          item.kind === "raw" ||
+          (!converting && !["jpg", "png", "webp"].includes(batchExtension("source", item))),
+      )
     : [];
   const unsupported = unsupportedItems.length;
   const disabledReason = !total
@@ -175,7 +181,7 @@ function BatchScreen(props: BatchScreenProps) {
 
   const removeUnsupported = () => {
     props.onSetSelection?.(
-      items.filter((item) => item.kind !== "video" && item.kind !== "raw").map((item) => item.id),
+      items.filter((item) => !unsupportedItems.includes(item)).map((item) => item.id),
     );
   };
 
@@ -751,12 +757,14 @@ function BatchScreen(props: BatchScreenProps) {
                     </span>
                   </p>
 
-                  {(videos > 0 || raws > 0) && unsupported > 0 && (
+                  {unsupported > 0 && (
                     <div className="batch-warning">
                       <span>
-                        {unsupported} selected {unsupported === 1 ? "file needs" : "files need"}{" "}
-                        native macOS image support and will be reported as failed unless you choose
-                        “Keep source” and turn off the preset, resizing, and metadata stripping.
+                        {unsupported} selected {unsupported === 1 ? "file" : "files"} will be
+                        reported as failed with these settings. Videos and RAW files can only be
+                        copied: choose “Keep source” and turn off the preset, resizing, and metadata
+                        stripping. HEIC, TIFF, and other photos can also be converted to JPEG, PNG,
+                        or WebP.
                       </span>
                       <button
                         type="button"

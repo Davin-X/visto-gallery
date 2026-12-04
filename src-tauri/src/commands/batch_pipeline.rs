@@ -398,6 +398,8 @@ fn open_oriented(path: &Path) -> image::ImageResult<(DynamicImage, Embedded)> {
         exif: decoder.exif_metadata().ok().flatten().map(upright_exif),
         icc: decoder.icc_profile().ok().flatten(),
     };
+    // `from_decoder` skips the memory limit that `image::open` enforces.
+    image::Limits::default().reserve(decoder.total_bytes())?;
     let mut image = DynamicImage::from_decoder(decoder)?;
     image.apply_orientation(orientation);
     Ok((image, embedded))
@@ -602,6 +604,34 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("visto-{name}-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn an_image_too_large_for_memory_is_refused() {
+        let dir = temp_dir("huge");
+        let source = dir.join("huge.ppm");
+        // A header only: 30000 x 30000 RGB would need 2.7 GB.
+        std::fs::write(&source, b"P6\n30000 30000\n255\n").unwrap();
+
+        let result = open_oriented(&source).map(|_| ());
+
+        assert!(
+            matches!(result, Err(image::ImageError::Limits(_))),
+            "{result:?}"
+        );
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn writing_a_new_file_never_replaces_one() {
+        let dir = temp_dir("new-file");
+        let path = dir.join("out.xmp");
+        std::fs::write(&path, "from another app").unwrap();
+
+        assert!(write_new_file(&path, b"ours").is_err());
+
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "from another app");
+        std::fs::remove_dir_all(dir).ok();
     }
 
     fn export(
