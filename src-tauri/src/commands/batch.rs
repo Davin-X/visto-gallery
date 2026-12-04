@@ -841,7 +841,7 @@ mod batch_export_tests {
             quality: 0.85,
             strip_metadata: true,
             max_dimension: Some(10),
-            look: None,
+            ..Default::default()
         }
     }
 

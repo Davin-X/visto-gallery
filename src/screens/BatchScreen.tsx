@@ -95,6 +95,7 @@ interface BatchScreenProps {
   onSetFormat: ReturnType<typeof useBatchStore.getState>["setFormat"];
   onSetQuality: ReturnType<typeof useBatchStore.getState>["setQuality"];
   onSetStripMetadata: ReturnType<typeof useBatchStore.getState>["setStripMetadata"];
+  onSetRemoveLocation: ReturnType<typeof useBatchStore.getState>["setRemoveLocation"];
   onSetMaxDimension: ReturnType<typeof useBatchStore.getState>["setMaxDimension"];
   onSetPreset: ReturnType<typeof useBatchStore.getState>["setPreset"];
   onChooseFolder: () => void | Promise<void>;
@@ -131,16 +132,19 @@ function BatchScreen(props: BatchScreenProps) {
   const totalSize = items.reduce((sum, item) => sum + (item.size || 0), 0);
   const converting = config.format !== "source";
   const resizing = Boolean(config.maxDimension);
-  const cannotConvert = converting || resizing || config.stripMetadata || Boolean(config.preset);
-  // "Keep source" can only rewrite the formats the backend is able to write.
-  const unsupportedItems = cannotConvert
-    ? items.filter(
-        (item) =>
-          item.kind === "video" ||
-          item.kind === "raw" ||
-          (!converting && !["jpg", "png", "webp"].includes(batchExtension("source", item))),
-      )
-    : [];
+  const reencodes = converting || resizing || config.stripMetadata || Boolean(config.preset);
+  // "Keep source" can only rewrite the formats the backend is able to write, and only JPEG
+  // when it just has to remove the location.
+  const rewritable = reencodes ? ["jpg", "png", "webp"] : ["jpg"];
+  const unsupportedItems =
+    reencodes || config.removeLocation
+      ? items.filter(
+          (item) =>
+            item.kind === "video" ||
+            item.kind === "raw" ||
+            (!converting && !rewritable.includes(batchExtension("source", item))),
+        )
+      : [];
   const unsupported = unsupportedItems.length;
   const disabledReason = !total
     ? "Select at least one file in the Library."
@@ -164,7 +168,11 @@ function BatchScreen(props: BatchScreenProps) {
     { label: "Preset", value: config.preset?.name ?? "None" },
     {
       label: "Metadata",
-      value: config.stripMetadata ? "Stripped" : "EXIF kept",
+      value: config.stripMetadata
+        ? "Stripped"
+        : config.removeLocation
+          ? "Location removed"
+          : "EXIF kept",
     },
   ];
 
@@ -730,6 +738,28 @@ function BatchScreen(props: BatchScreenProps) {
                   <label className="batch-toggle">
                     <input
                       type="checkbox"
+                      checked={config.stripMetadata || config.removeLocation}
+                      disabled={config.stripMetadata}
+                      onChange={(event) => props.onSetRemoveLocation(event.target.checked)}
+                    />
+                    <span className="batch-switch" aria-hidden="true">
+                      <span />
+                    </span>
+                    <span className="batch-toggle-copy">
+                      <b>Remove location</b>
+                      <small>
+                        Leaves GPS out of exported photos and keeps capture date, camera and titles.
+                        In Keep source only JPEG copies can be rewritten. Videos, RAW files and
+                        photos whose location can’t be removed are reported as not exported.
+                        Location written as text, such as a place name in a caption, is not
+                        detected.
+                      </small>
+                    </span>
+                  </label>
+
+                  <label className="batch-toggle">
+                    <input
+                      type="checkbox"
                       checked={config.stripMetadata}
                       onChange={(event) => props.onSetStripMetadata(event.target.checked)}
                     />
@@ -754,7 +784,8 @@ function BatchScreen(props: BatchScreenProps) {
                     <SparkleIcon size={14} />
                     <span>
                       Converting, resizing, stripping, or applying a preset always re-encodes the
-                      image. RAW and video files can only be copied unchanged in “Keep source” mode.
+                      image. RAW and video files can only be copied unchanged in “Keep source” mode,
+                      with Remove location off.
                     </span>
                   </p>
 
@@ -763,9 +794,9 @@ function BatchScreen(props: BatchScreenProps) {
                       <span>
                         {unsupported} selected {unsupported === 1 ? "file" : "files"} will be
                         reported as failed with these settings. Videos and RAW files can only be
-                        copied: choose “Keep source” and turn off the preset, resizing, and metadata
-                        stripping. HEIC, TIFF, and other photos can also be converted to JPEG, PNG,
-                        or WebP.
+                        copied: choose “Keep source” and turn off the preset, resizing, Remove
+                        location, and metadata stripping. Other listed photos can be converted to
+                        JPEG, PNG, or WebP.
                       </span>
                       <button
                         type="button"

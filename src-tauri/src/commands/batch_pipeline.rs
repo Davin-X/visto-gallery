@@ -442,9 +442,9 @@ fn jpeg_without_gps(mut jpeg: Vec<u8>) -> Option<Vec<u8>> {
     (!has_xmp_location(&jpeg) && !contains(&jpeg, b"ftyp")).then_some(jpeg)
 }
 
-fn old_location_error(advice: &str) -> CommandError {
+fn location_error(advice: &str) -> CommandError {
     CommandError::io(format!(
-        "This file may still hold a location you cleared or changed, and VistoGallery can’t remove it from a copy. {advice}"
+        "This file may hold a location that should not be exported, and VistoGallery can’t remove it from a copy. {advice}"
     ))
 }
 
@@ -627,6 +627,8 @@ pub(crate) fn export_batch_item(
         // The mark describes the source; passed on, it would say a location was removed.
         .map(|meta| XmpMetadata {
             location_cleared: false,
+            latitude: meta.latitude.filter(|_| !request.remove_location),
+            longitude: meta.longitude.filter(|_| !request.remove_location),
             ..meta
         })
         .filter(|meta| *meta != XmpMetadata::default())
@@ -680,21 +682,29 @@ fn write_batch_output(
         .as_ref()
         .filter(|look| has_color_adjustments(look));
 
-    let old_location = !request.strip_metadata && holds_old_location(source, kind)?;
+    // The copy must not carry the source's GPS: all of it on request, else what the user edited away.
+    let scrub =
+        !request.strip_metadata && (request.remove_location || holds_old_location(source, kind)?);
 
     // Videos and RAW files cannot be decoded by the built-in image encoder.
     // They can still be renamed and copied without modification.
     if kind == MediaKind::Video || kind == MediaKind::Raw {
-        if converting || resizing || request.strip_metadata || look.is_some() {
+        // A video or RAW file cannot be checked well enough to promise it holds no location.
+        if converting
+            || resizing
+            || request.strip_metadata
+            || request.remove_location
+            || look.is_some()
+        {
             let message = if kind == MediaKind::Video {
-                "Video conversion is not supported yet. Choose “Keep source format” and turn off the preset, resizing and metadata stripping to copy videos."
+                "Video conversion is not supported yet. Choose “Keep source format” and turn off the preset, resizing, Remove location and metadata stripping to copy videos."
             } else {
-                "RAW conversion needs native macOS image support. Choose “Keep source format” and turn off the preset, resizing and metadata stripping to copy RAW files."
+                "RAW conversion needs native macOS image support. Choose “Keep source format” and turn off the preset, resizing, Remove location and metadata stripping to copy RAW files."
             };
             return Err(CommandError::io(message.to_string()));
         }
-        if old_location {
-            return Err(old_location_error("It was not exported."));
+        if scrub {
+            return Err(location_error("It was not exported."));
         }
         std::fs::copy(source, output_path)
             .map_err(|e| CommandError::io(format!("Could not copy the file: {}", e)))?;
@@ -703,12 +713,12 @@ fn write_batch_output(
 
     // A straight copy preserves the original bytes (and its metadata) exactly.
     if !converting && !resizing && !request.strip_metadata && look.is_none() {
-        let copied = if old_location {
+        let copied = if scrub {
             let clean = std::fs::read(source)
                 .map(jpeg_without_gps)
                 .map_err(|e| CommandError::io(format!("Could not read the file: {e}")))?
                 .ok_or_else(|| {
-                    old_location_error("Choose JPEG, PNG, or WebP, or turn on Strip metadata.")
+                    location_error("Choose JPEG, PNG, or WebP, or turn on Strip metadata.")
                 })?;
             std::fs::write(output_path, clean)
         } else {
@@ -725,10 +735,10 @@ fn write_batch_output(
             // macOS ImageIO. Fall back to `sips` when writing JPEG or PNG,
             // and use a temporary PNG when the target is WebP.
             // A look has to be applied here, so it also goes through a temporary PNG.
-            // So do stripping and an old location: `sips` copies the metadata into what it writes.
+            // So do stripping and removing GPS: `sips` copies the metadata into what it writes.
             let direct = look.is_none()
                 && !request.strip_metadata
-                && !old_location
+                && !scrub
                 && matches!(output_ext, "jpg" | "jpeg" | "png");
             let fallback_ext = match output_ext {
                 "jpg" | "jpeg" | "png" if direct => output_ext,
@@ -778,8 +788,8 @@ fn write_batch_output(
     };
     if request.strip_metadata {
         embedded.exif = None;
-    } else if old_location {
-        // The new location is in the sidecar. EXIF that cannot be cleaned is left out whole.
+    } else if scrub {
+        // A new location is in the sidecar. EXIF that cannot be cleaned is left out whole.
         embedded.exif = embedded
             .exif
             .and_then(|mut exif| remove_gps(&mut exif).map(|()| exif));

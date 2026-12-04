@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
+- **Remove location** in Batch export leaves GPS out of exported photos and keeps capture date, camera and titles. In **Keep source** only JPEG copies can be rewritten; videos, RAW files and photos whose location can’t be removed are reported as not exported.
 - **Videos on the map**: MP4, MOV, M4V and 3GP files that carry GPS now appear on the Map and open in the player. Existing libraries are filled in once, in the background. Phone videos usually carry a location; most camera footage does not.
 - The photo details panel shows aperture and focal length.
 - **Edit presets**: save the current light and color adjustments under a name and apply them to other photos. Crop, rotation and flip stay with each photo.

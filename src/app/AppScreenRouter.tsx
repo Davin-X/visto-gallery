@@ -501,6 +501,7 @@ export function AppScreenRouter({
           onSetFormat={batch.setFormat}
           onSetQuality={batch.setQuality}
           onSetStripMetadata={batch.setStripMetadata}
+          onSetRemoveLocation={batch.setRemoveLocation}
           onSetMaxDimension={batch.setMaxDimension}
           onSetPreset={batch.setPreset}
           onChooseFolder={() => {

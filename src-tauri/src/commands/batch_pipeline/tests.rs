@@ -52,25 +52,44 @@ fn export_with(
     exposure: i32,
     strip_metadata: bool,
 ) -> Result<PathBuf, CommandError> {
+    let request = BatchExportRequest {
+        strip_metadata,
+        look: Some(EditValues {
+            exposure,
+            ..Default::default()
+        }),
+        ..plain_request(format)
+    };
+    export_request(source, kind, request)
+}
+
+fn plain_request(format: &str) -> BatchExportRequest {
+    BatchExportRequest {
+        pattern: "out".to_string(),
+        format: format.to_string(),
+        quality: 0.9,
+        ..Default::default()
+    }
+}
+
+fn without_location(format: &str) -> BatchExportRequest {
+    BatchExportRequest {
+        remove_location: true,
+        ..plain_request(format)
+    }
+}
+
+fn export_request(
+    source: &Path,
+    kind: MediaKind,
+    request: BatchExportRequest,
+) -> Result<PathBuf, CommandError> {
     let item = BatchExportItem {
         id: "1".to_string(),
         source_path: source.to_string_lossy().to_string(),
         index: 0,
         kind: Some(kind),
         date: None,
-    };
-    let request = BatchExportRequest {
-        items: vec![item.clone()],
-        output_folder: String::new(),
-        pattern: "out".to_string(),
-        format: format.to_string(),
-        quality: 0.9,
-        strip_metadata,
-        max_dimension: None,
-        look: Some(EditValues {
-            exposure,
-            ..Default::default()
-        }),
     };
     let folder = source.parent().unwrap();
     export_batch_item(&item, &request, folder, 90, &mut used_stems(folder))
@@ -329,6 +348,50 @@ fn an_unreadable_raw_is_refused_only_for_a_new_location() {
 }
 
 #[test]
+fn remove_location_drops_gps_and_keeps_everything_else() {
+    let folder = temp_dir("remove-location");
+    let source = tagged_jpeg(&folder);
+    let original = std::fs::read(&source).unwrap();
+    for format in ["source", "jpeg", "png"] {
+        let output = export_request(&source, MediaKind::Photo, without_location(format)).unwrap();
+        assert_old_location_gone(&output, format);
+        assert!(!sidecar_path(&output).exists());
+    }
+
+    // A location set with Edit metadata stays out of the export's sidecar too.
+    edit_location(&source, Some((37.5, -122.25)));
+    let output = export_request(&source, MediaKind::Photo, without_location("source")).unwrap();
+    assert_old_location_gone(&output, "edited");
+    let sidecar = read_xmp_sidecar(&output).unwrap();
+    assert_eq!(sidecar.title.as_deref(), Some("Edited"));
+    assert_eq!((sidecar.latitude, sidecar.longitude), (None, None));
+
+    let stripped = BatchExportRequest {
+        strip_metadata: true,
+        ..without_location("source")
+    };
+    let output = export_request(&source, MediaKind::Photo, stripped).unwrap();
+    assert!(read_exif(&output).is_none() && !sidecar_path(&output).exists());
+
+    assert_eq!(std::fs::read(&source).unwrap(), original);
+    std::fs::remove_dir_all(&folder).ok();
+}
+
+#[test]
+fn remove_location_refuses_what_it_cannot_clean() {
+    let folder = temp_dir("remove-location-refused");
+    let png = gray_png(&folder);
+    let video = folder.join("clip.mkv");
+    std::fs::write(&video, b"a container that is not inspected").unwrap();
+    let before = std::fs::read_dir(&folder).unwrap().count();
+    for (source, kind) in [(&png, MediaKind::Photo), (&video, MediaKind::Video)] {
+        export_request(source, kind, without_location("source")).expect_err("not promised");
+    }
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), before);
+    std::fs::remove_dir_all(&folder).ok();
+}
+
+#[test]
 fn clearing_the_location_as_the_only_edit_removes_it() {
     let folder = temp_dir("only-cleared");
     let source = tagged_jpeg(&folder);
@@ -371,6 +434,9 @@ fn sips_fallback_drops_an_old_location() {
         }
     }
     export(&source, MediaKind::Photo, "source", 0).expect_err("HEIC copies are not rewritten");
+    std::fs::remove_file(sidecar_path(&source)).unwrap();
+    let output = export_request(&source, MediaKind::Photo, without_location("jpeg")).unwrap();
+    assert_old_location_gone(&output, "HEIC, Remove location");
     std::fs::remove_dir_all(&folder).ok();
 }
 

@@ -23,6 +23,8 @@ beforeEach(() => {
 test("a batch export keeps metadata unless stripping is turned on", () => {
   expect(useBatchStore.getState().stripMetadata).toBe(false);
 
+  useBatchStore.getState().setRemoveLocation(true);
+  expect(useBatchStore.getState().removeLocation).toBe(true);
   useBatchStore.getState().setStripMetadata(true);
   expect(useBatchStore.getState().stripMetadata).toBe(true);
 
