@@ -45,7 +45,7 @@ describe("MapScreen", () => {
     render(<MapScreen showErrorNotice={vi.fn()} onOpenViewer={onOpenViewer} />);
 
     expect(await screen.findByText("1 geotagged item")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "clip.mov" }));
+    fireEvent.click(screen.getByRole("button", { name: "clip.mov, video" }));
     expect(screen.getAllByTitle("Video").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Open" }));
 

@@ -30,7 +30,7 @@ test("the map groups nearby photos and opens a photo outside the first library p
   await atlas.getByRole("button", { name: "Zoom in" }).click();
   await atlas.getByRole("button", { name: "Zoom in" }).click();
   await expect(rail.getByRole("heading", { name: "0 photos in view" })).toBeVisible();
-  await expect(rail.getByText("No photos in this part of the map.")).toBeVisible();
+  await expect(rail.getByText("Nothing in this part of the map.")).toBeVisible();
 
   await atlas.getByRole("button", { name: "World view" }).click();
   await expect(atlas.getByRole("button", { name: "Zoom out" })).toBeDisabled();
@@ -52,6 +52,6 @@ test("the map groups nearby photos and opens a photo outside the first library p
 test("the map explains an empty catalog of geotagged photos", async ({ page }) => {
   await page.goto("/harness.html?benchmark=10");
   await page.getByRole("button", { name: "Map", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "No geotagged photos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No geotagged photos or videos" })).toBeVisible();
   await expect(page.locator(".photo-map-marker")).toHaveCount(0);
 });

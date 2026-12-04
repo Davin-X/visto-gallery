@@ -295,7 +295,9 @@ export default function MapScreen({
                   className="photo-map-marker"
                   style={{ left: x, top: y }}
                   aria-label={
-                    cluster.length === 1 ? first.name : `${countLabel(cluster)} in this area`
+                    cluster.length > 1
+                      ? `${countLabel(cluster)} in this area`
+                      : `${first.name}${first.kind === "video" ? ", video" : ""}`
                   }
                   aria-pressed={cluster.some((photo) => photo.id === selectedId)}
                   onClick={() => {
@@ -434,7 +436,7 @@ export default function MapScreen({
                       type="button"
                       onClick={() => selectPhoto(photo)}
                       aria-pressed={photo.id === selectedId}
-                      aria-label={`${photo.name}, ${formatItemDate(photo)}`}
+                      aria-label={`${photo.name}, ${formatItemDate(photo)}${photo.kind === "video" ? ", video" : ""}`}
                       title={`${photo.name} · ${formatItemDate(photo)}`}
                     >
                       <CachedThumbnail itemId={photo.id} name="" size={128} />
