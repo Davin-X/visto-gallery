@@ -597,3 +597,86 @@ fn extract_exif_reports_lens_settings_with_units() {
     assert_eq!(data.aperture.as_deref(), Some("f/1.8"));
     assert_eq!(data.focal_length.as_deref(), Some("24 mm"));
 }
+
+#[tokio::test]
+async fn metadata_backfill_follows_the_location_in_our_own_sidecar() {
+    use crate::commands::{render_xmp, sidecar_path, XmpMetadata};
+    use exif::{experimental::Writer, Field, In, Rational, Tag, Value};
+
+    let degrees = |value| {
+        let zero = Rational { num: 0, denom: 1 };
+        Value::Rational(vec![
+            Rational {
+                num: value,
+                denom: 1,
+            },
+            zero,
+            zero,
+        ])
+    };
+    let fields = [
+        (Tag::Model, Value::Ascii(vec![b"VistoCam".to_vec()])),
+        (Tag::GPSLatitude, degrees(48)),
+        (Tag::GPSLongitude, degrees(11)),
+    ]
+    .map(|(tag, value)| Field {
+        tag,
+        ifd_num: In::PRIMARY,
+        value,
+    });
+    let mut writer = Writer::new();
+    fields.iter().for_each(|field| writer.push_field(field));
+    let mut tiff = std::io::Cursor::new(Vec::new());
+    writer.write(&mut tiff, false).unwrap();
+
+    let db = sqlx::sqlite::SqlitePoolOptions::new()
+        .max_connections(1)
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
+    sqlx::migrate!("./migrations").run(&db).await.unwrap();
+    let folder = std::env::temp_dir().join(format!("visto-backfill-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&folder).unwrap();
+    for (id, sidecar) in [
+        ("changed", Some(Some((37.5, -122.25)))),
+        ("cleared", Some(None)),
+        ("untouched", None),
+    ] {
+        let path = folder.join(format!("{id}.tif"));
+        std::fs::write(&path, tiff.get_ref()).unwrap();
+        if let Some(location) = sidecar {
+            let meta = XmpMetadata {
+                latitude: location.map(|at: (f64, f64)| at.0),
+                longitude: location.map(|at| at.1),
+                ..Default::default()
+            };
+            std::fs::write(sidecar_path(&path), render_xmp(&meta)).unwrap();
+        }
+        sqlx::query(
+            "INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at, latitude, longitude) \
+             VALUES (?1, ?2, ?1, 'tif', 'photo', 1, 1, 1, 1, 1.0, 1.0)",
+        )
+        .bind(id)
+        .bind(path.to_string_lossy().into_owned())
+        .execute(&db)
+        .await
+        .unwrap();
+    }
+
+    run_backfill_metadata(&db).await.unwrap();
+    std::fs::remove_dir_all(&folder).ok();
+
+    let rows: Vec<(String, Option<f64>, Option<f64>)> =
+        sqlx::query_as("SELECT id, latitude, longitude FROM media_items ORDER BY id")
+            .fetch_all(&db)
+            .await
+            .unwrap();
+    assert_eq!(
+        rows,
+        [
+            ("changed".into(), Some(37.5), Some(-122.25)),
+            ("cleared".into(), None, None),
+            ("untouched".into(), Some(48.0), Some(11.0)),
+        ]
+    );
+}

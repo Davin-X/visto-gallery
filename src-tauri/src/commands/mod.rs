@@ -321,6 +321,53 @@ mod rescan_preservation_tests {
     }
 
     #[tokio::test]
+    async fn rescan_follows_the_location_in_our_own_sidecar() {
+        use super::xmp::{render_xmp, sidecar_path, XmpMetadata};
+
+        let db = media_db().await;
+        let folder = std::env::temp_dir().join(format!("visto-gps-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let clip = folder.join("clip.mov");
+        let atom = |kind: &[u8], body: &[u8]| {
+            [&(body.len() as u32 + 8).to_be_bytes()[..], kind, body].concat()
+        };
+        let text = b"+48.0000+011.0000/";
+        let xyz = [&[0, text.len() as u8, 0x15, 0xc7][..], text].concat();
+        let movie = atom(b"moov", &atom(b"udta", &atom(b"\xa9xyz", &xyz)));
+        std::fs::write(&clip, movie).unwrap();
+
+        let own = |location: Option<(f64, f64)>| {
+            render_xmp(&XmpMetadata {
+                title: Some("Edited".into()),
+                latitude: location.map(|at| at.0),
+                longitude: location.map(|at| at.1),
+                ..Default::default()
+            })
+        };
+        let file = Some((48.0, 11.0));
+        for (sidecar, expected) in [
+            (None, file),
+            (Some("<x:xmpmeta xmp:Rating=\"3\"/>".to_string()), file),
+            (Some(own(None)), None),
+            (Some(own(Some((37.5, -122.25)))), Some((37.5, -122.25))),
+            (Some(own(None)), None),
+        ] {
+            if let Some(xml) = &sidecar {
+                std::fs::write(sidecar_path(&clip), xml).unwrap();
+            }
+            let row = super::inspect_media_file(&clip, 1).unwrap();
+            upsert_media_batch(&db, &[row]).await.unwrap();
+            let (latitude, longitude): (Option<f64>, Option<f64>) =
+                sqlx::query_as("SELECT latitude, longitude FROM media_items")
+                    .fetch_one(&db)
+                    .await
+                    .unwrap();
+            assert_eq!(latitude.zip(longitude), expected, "{sidecar:?}");
+        }
+        std::fs::remove_dir_all(&folder).ok();
+    }
+
+    #[tokio::test]
     async fn forced_rescan_preserves_favorite_and_hidden() {
         let db = media_db().await;
         let path = "/tmp/rescan-preserve.jpg".to_string();

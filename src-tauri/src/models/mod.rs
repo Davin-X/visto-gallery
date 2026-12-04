@@ -46,6 +46,10 @@ pub struct MediaItem {
     /// the UI never needs it, so it stays out of the IPC payload.
     #[serde(skip)]
     pub content_signature: Option<String>,
+    /// Set by inspection when the sidecar removes the location, so the upsert
+    /// drops the stored one instead of keeping it.
+    #[serde(skip)]
+    pub location_cleared: bool,
     pub rating: Option<i32>,
     pub color_label: Option<String>,
     pub import_session_id: Option<String>,
@@ -137,6 +141,7 @@ impl<'r> sqlx::FromRow<'r, sqlx::sqlite::SqliteRow> for MediaItem {
             hidden_reason: row.try_get("hidden_reason").ok().flatten(),
             is_animated: row.try_get("is_animated")?,
             content_signature: row.try_get("content_signature")?,
+            location_cleared: false,
             rating: row.try_get("rating")?,
             color_label: row.try_get("color_label")?,
             import_session_id: row.try_get("import_session_id")?,
@@ -196,6 +201,7 @@ impl MediaItem {
             hidden_reason: None,
             is_animated: false,
             content_signature: None,
+            location_cleared: false,
             rating: None,
             color_label: None,
             import_session_id: None,
