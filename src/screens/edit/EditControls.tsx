@@ -8,6 +8,7 @@ import {
 } from "../../design/components/icons";
 import type { EditValues, MediaItem } from "../../engine/types/media";
 import { ASPECT_RATIO_OPTIONS } from "./aspectRatios";
+import { EditPresets } from "./EditPresets";
 import type { EditScreenProps } from "./types";
 
 function SunMediumIcon({ size = 14, className = "" }: { size?: number; className?: string }) {
@@ -135,6 +136,8 @@ type EditControlActions = Pick<
   EditScreenProps,
   | "crop"
   | "onSetValue"
+  | "onSetValues"
+  | "onNotice"
   | "onReset"
   | "onAuto"
   | "onRotate"
@@ -382,6 +385,14 @@ export function EditControls({
                 })}
               </section>
             ))}
+            <EditPresets
+              values={values}
+              onApply={(next) => {
+                onAdjust();
+                props.onSetValues(next);
+              }}
+              onNotice={props.onNotice}
+            />
           </>
         )}
       </div>

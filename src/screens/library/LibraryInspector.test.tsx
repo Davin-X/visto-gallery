@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { tauri } from "../../engine/commands/tauri";
 import { LibraryInspector } from "./LibraryInspector";
 import type { MediaItem } from "../../engine/types/media";
 
@@ -118,5 +119,45 @@ describe("LibraryInspector actions", () => {
     expect(playBtn.getAttribute("type")).toBe("button");
     fireEvent.click(playBtn);
     expect(toggleBackground).toHaveBeenCalledWith(video);
+  });
+
+  it("shows lens settings read from the file, and never reads a masked item", async () => {
+    const readExif = vi
+      .spyOn(tauri.metadata, "readExif")
+      .mockResolvedValue({ aperture: "f/1.8", focalLength: "24 mm" });
+    const props = {
+      item: makeItem(),
+      selectedCount: 0,
+      isSelected: false,
+      draftTransforms: new Map(),
+      assetUrl: (p: string) => p,
+      canPlayBackground: false,
+      playingId: null,
+      isPlaying: false,
+      toggleBackground: vi.fn(),
+      veiled: false,
+      previewHandlers: {},
+      copiedPathFor: null,
+      copyItemPath: vi.fn(),
+      actions: {
+        onToggleInspector: vi.fn(),
+        onOpenViewer: vi.fn(),
+        onToggleFavorite: vi.fn(),
+        onToggleHidden: vi.fn(),
+        onToggleSelect: vi.fn(),
+        onSetRatingForIds: vi.fn(),
+        onSetColorLabelForIds: vi.fn(),
+        onUpdateTags: vi.fn(),
+      },
+    };
+
+    const { rerender } = render(<LibraryInspector {...props} masked />);
+    expect(readExif).not.toHaveBeenCalled();
+
+    rerender(<LibraryInspector {...props} masked={false} />);
+    expect(await screen.findByText("f/1.8")).toBeTruthy();
+    expect(screen.getByText("24 mm")).toBeTruthy();
+    expect(readExif).toHaveBeenCalledWith("/photos/sample1.cr2");
+    readExif.mockRestore();
   });
 });

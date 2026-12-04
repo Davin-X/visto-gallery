@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CachedThumbnail } from "../design/components/CachedThumbnail";
+import { KindBadge } from "../design/components/KindBadge";
 import { MapPinIcon, MinusIcon, PlusIcon } from "../design/components/icons";
 import { events, tauri } from "../engine/commands/tauri";
 import { useLibraryStore } from "../engine/stores/useLibraryStore";
@@ -182,12 +183,12 @@ export default function MapScreen({
       const byId = new Map(found.map((item) => [item.id, item]));
       const items = groupPhotos
         .map((photo) => byId.get(photo.id))
-        .filter((item): item is MediaItem => !!item && !item.hidden && item.kind !== "video");
-      if (!items.some((item) => item.id === id)) throw new Error("Photo is no longer available.");
+        .filter((item): item is MediaItem => !!item && !item.hidden);
+      if (!items.some((item) => item.id === id)) throw new Error("Item is no longer available.");
       useLibraryStore.getState().setMapItems(items);
       onOpenViewer(id);
     } catch (error) {
-      showErrorNotice(error, "Could not open photo");
+      showErrorNotice(error, "Could not open item");
     } finally {
       setOpening(false);
     }
@@ -197,18 +198,19 @@ export default function MapScreen({
     setOpening(true);
     try {
       const [item] = await tauri.library.getItemsByIds([id]);
-      if (!item || item.hidden || item.kind === "video")
-        throw new Error("Photo is no longer available.");
+      if (!item || item.hidden) throw new Error("Item is no longer available.");
       await tauri.items.revealInFinder(item.path);
     } catch (error) {
-      showErrorNotice(error, "Could not show photo in Finder");
+      showErrorNotice(error, "Could not show item in Finder");
     } finally {
       setOpening(false);
     }
   };
 
-  const photosLabel = (count: number) =>
-    `${count.toLocaleString()} ${count === 1 ? "photo" : "photos"}`;
+  const countLabel = (list: PhotoLocation[]) => {
+    const noun = list.some((item) => item.kind === "video") ? "item" : "photo";
+    return `${list.length.toLocaleString()} ${list.length === 1 ? noun : `${noun}s`}`;
+  };
 
   return (
     <section className="feature-page photo-map" aria-labelledby="photo-map-title">
@@ -216,8 +218,8 @@ export default function MapScreen({
         <h1 id="photo-map-title">Map</h1>
         <p>
           {status === "ready"
-            ? `${photos.length.toLocaleString()} geotagged ${photos.length === 1 ? "photo" : "photos"}`
-            : "Photo locations"}
+            ? countLabel(photos).replace(" ", " geotagged ")
+            : "Photo and video locations"}
         </p>
       </header>
       <div className="photo-map-layout">
@@ -293,9 +295,9 @@ export default function MapScreen({
                   className="photo-map-marker"
                   style={{ left: x, top: y }}
                   aria-label={
-                    cluster.length === 1
-                      ? first.name
-                      : `${photosLabel(cluster.length)} in this area`
+                    cluster.length > 1
+                      ? `${countLabel(cluster)} in this area`
+                      : `${first.name}${first.kind === "video" ? ", video" : ""}`
                   }
                   aria-pressed={cluster.some((photo) => photo.id === selectedId)}
                   onClick={() => {
@@ -311,6 +313,7 @@ export default function MapScreen({
                   }}
                 >
                   <CachedThumbnail itemId={first.id} name="" size={128} eager />
+                  {first.kind === "video" && <KindBadge kind="video" />}
                   {cluster.length > 1 && (
                     <span className="photo-map-count">{cluster.length.toLocaleString()}</span>
                   )}
@@ -370,8 +373,8 @@ export default function MapScreen({
           {status === "ready" && !photos.length && (
             <div className="photo-map-empty">
               <MapPinIcon size={24} />
-              <h2>No geotagged photos</h2>
-              <p>Photos with GPS coordinates will appear here after import.</p>
+              <h2>No geotagged photos or videos</h2>
+              <p>Media with GPS coordinates will appear here after import.</p>
             </div>
           )}
           {status === "ready" && photos.length > 0 && (
@@ -379,7 +382,7 @@ export default function MapScreen({
               <div className="photo-map-rail-heading">
                 <div>
                   <h2>
-                    {photosLabel(groupPhotos.length)} {group ? "here" : "in view"}
+                    {countLabel(groupPhotos)} {group ? "here" : "in view"}
                   </h2>
                   {groupPhotos.length > 0 && <small>{dateRange(groupPhotos)}</small>}
                 </div>
@@ -433,16 +436,17 @@ export default function MapScreen({
                       type="button"
                       onClick={() => selectPhoto(photo)}
                       aria-pressed={photo.id === selectedId}
-                      aria-label={`${photo.name}, ${formatItemDate(photo)}`}
+                      aria-label={`${photo.name}, ${formatItemDate(photo)}${photo.kind === "video" ? ", video" : ""}`}
                       title={`${photo.name} · ${formatItemDate(photo)}`}
                     >
                       <CachedThumbnail itemId={photo.id} name="" size={128} />
+                      {photo.kind === "video" && <KindBadge kind="video" />}
                     </button>
                   </li>
                 ))}
               </ul>
               {!groupPhotos.length && (
-                <p className="photo-map-hint">No photos in this part of the map.</p>
+                <p className="photo-map-hint">Nothing in this part of the map.</p>
               )}
               {groupPhotos.length > limit && (
                 <button

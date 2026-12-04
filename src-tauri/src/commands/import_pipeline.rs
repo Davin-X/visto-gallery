@@ -122,6 +122,13 @@ pub(crate) fn inspect_media_file_with_metadata(
         }
     }
 
+    if kind == crate::media_kind::MediaKind::Video {
+        if let Some((latitude, longitude)) = crate::media_dimensions::video_location(path, &ext) {
+            item.latitude = Some(latitude);
+            item.longitude = Some(longitude);
+        }
+    }
+
     if item.captured_at.is_none() {
         item.captured_at = path
             .file_name()

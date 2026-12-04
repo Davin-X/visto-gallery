@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { CachedThumbnail } from "../../design/components/CachedThumbnail";
 import {
   CheckIcon,
@@ -14,7 +14,7 @@ import {
 import { KindBadge } from "../../design/components/KindBadge";
 import { tauri } from "../../engine/commands/tauri";
 import type { DraftTransform } from "../../engine/stores/useEditStore";
-import type { MediaItem } from "../../engine/types/media";
+import type { ExifData, MediaItem } from "../../engine/types/media";
 import { draftImageStyle } from "../../engine/utils/draftImage";
 import { parentFolder } from "../../engine/utils/fileName";
 import { formatCapturedDateTime, formatFileDateTime } from "../../engine/utils/mediaDate";
@@ -25,6 +25,25 @@ import type { LibraryScreenProps } from "./types";
 function folderName(path: string) {
   const folder = parentFolder(path);
   return folder.slice(folder.lastIndexOf("/") + 1) || folder;
+}
+
+/** Lens settings are not in the catalog, so read them from the file on inspection. */
+function useLensSettings(path: string | undefined) {
+  const [read, setRead] = useState<{ path: string; exif: ExifData }>();
+  useEffect(() => {
+    if (!path) return;
+    let stale = false;
+    tauri.metadata.readExif(path).then(
+      (exif) => {
+        if (!stale) setRead({ path, exif });
+      },
+      () => {}, // Unreadable or outside the sources: the rows just stay absent.
+    );
+    return () => {
+      stale = true;
+    };
+  }, [path]);
+  return read && read.path === path ? read.exif : undefined;
 }
 
 type InspectorActions = Pick<
@@ -76,6 +95,9 @@ export function LibraryInspector({
 }: LibraryInspectorProps) {
   // Inspection is independent of selection, including when several items are selected.
   const name = masked ? "Hidden item" : (sel?.name ?? "");
+  const lensSettings = useLensSettings(
+    !masked && (sel?.kind === "photo" || sel?.kind === "raw") ? sel.path : undefined,
+  );
   return (
     <aside className="photo-inspector">
       {sel ? (
@@ -366,6 +388,18 @@ export function LibraryInspector({
                       <span className="info-value" title={sel.lens}>
                         {sel.lens}
                       </span>
+                    </div>
+                  )}
+                  {lensSettings?.aperture && (
+                    <div className="info-row">
+                      <span className="info-label">Aperture</span>
+                      <span className="info-value">{lensSettings.aperture}</span>
+                    </div>
+                  )}
+                  {lensSettings?.focalLength && (
+                    <div className="info-row">
+                      <span className="info-label">Focal length</span>
+                      <span className="info-value">{lensSettings.focalLength}</span>
                     </div>
                   )}
                   {sel.exposure && (

@@ -3,13 +3,14 @@ use sqlx::SqlitePool;
 use tauri::State;
 use ts_rs::TS;
 
-use crate::{errors::CommandError, Catalog};
+use crate::{errors::CommandError, media_kind::MediaKind, Catalog};
 
 #[derive(Serialize, sqlx::FromRow, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct PhotoLocation {
     id: String,
     name: String,
+    kind: MediaKind,
     latitude: f64,
     longitude: f64,
     captured_at: Option<i64>,
@@ -18,8 +19,8 @@ pub struct PhotoLocation {
 
 async fn photo_locations(db: &SqlitePool) -> Result<Vec<PhotoLocation>, CommandError> {
     Ok(sqlx::query_as(
-        "SELECT id, name, latitude, longitude, captured_at, modified_at FROM media_items
-         WHERE hidden = 0 AND kind IN ('photo', 'raw')
+        "SELECT id, name, kind, latitude, longitude, captured_at, modified_at FROM media_items
+         WHERE hidden = 0 AND kind IN ('photo', 'raw', 'video')
            AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180
            -- 0,0 is what broken GPS writers store for no fix.
            AND NOT (latitude = 0 AND longitude = 0)
@@ -41,7 +42,7 @@ mod tests {
     use super::*;
 
     #[tokio::test]
-    async fn maps_visible_photos_with_valid_coordinates() {
+    async fn maps_visible_media_with_valid_coordinates() {
         let db = SqlitePool::connect("sqlite::memory:").await.unwrap();
         sqlx::query(
             "CREATE TABLE media_items (
@@ -58,6 +59,7 @@ mod tests {
                 ('raw', 'Raw.dng', 'raw', 0, -10, 145, 2, 0),
                 ('hidden', 'Private.jpg', 'photo', 1, 30, 10, 3, 3),
                 ('video', 'Video.mp4', 'video', 0, 30, 10, 3, 3),
+                ('private-video', 'Private.mp4', 'video', 1, 30, 10, 3, 3),
                 ('null', 'No fix.jpg', 'photo', 0, 30, NULL, 3, 3),
                 ('bad', 'Bad fix.jpg', 'photo', 0, 91, 10, 3, 3)",
         )
@@ -66,6 +68,7 @@ mod tests {
         .unwrap();
         let locations = photo_locations(&db).await.unwrap();
         let ids: Vec<_> = locations.iter().map(|item| item.id.as_str()).collect();
-        assert_eq!(ids, ["raw"]);
+        assert_eq!(ids, ["video", "raw"]);
+        assert_eq!(locations[0].kind, MediaKind::Video);
     }
 }

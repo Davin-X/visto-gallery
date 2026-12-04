@@ -110,7 +110,7 @@ export type LibraryItemsPage = { items: Array<MediaItem>, hasMore: boolean, next
  */
 totalCount?: number | null, };
 
-export type PhotoLocation = { id: string, name: string, latitude: number, longitude: number, capturedAt: number | null, modifiedAt: number, };
+export type PhotoLocation = { id: string, name: string, kind: MediaKind, latitude: number, longitude: number, capturedAt: number | null, modifiedAt: number, };
 
 export type LibraryStats = { photos: number, videos: number, raws: number, 
 /**
@@ -135,7 +135,7 @@ maxCacheBytes?: number, };
 
 export type ThumbnailResponse = { itemId: string, dataUrl: string, width: number, height: number, };
 
-export type ExifData = { capturedAt?: number | null, camera?: string | null, lens?: string | null, exposure?: string | null, iso?: number | null, latitude?: number | null, longitude?: number | null, width?: number | null, height?: number | null, metadataError?: string | null, };
+export type ExifData = { capturedAt?: number | null, camera?: string | null, lens?: string | null, exposure?: string | null, iso?: number | null, aperture?: string | null, focalLength?: string | null, latitude?: number | null, longitude?: number | null, width?: number | null, height?: number | null, metadataError?: string | null, };
 
 export type RenderRequest = { sourcePath: string, 
 /**

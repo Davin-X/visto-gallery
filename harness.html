@@ -414,9 +414,9 @@
         }
         if (command === "get_photo_locations") {
           return items
-            .filter((item) => item.kind !== "video" && item.latitude != null && item.longitude != null)
-            .map(({ id, name, latitude, longitude, capturedAt, modifiedAt }) => ({
-              id, name, latitude, longitude, capturedAt, modifiedAt,
+            .filter((item) => item.latitude != null && item.longitude != null)
+            .map(({ id, name, kind, latitude, longitude, capturedAt, modifiedAt }) => ({
+              id, name, kind, latitude, longitude, capturedAt, modifiedAt,
             }));
         }
         if (command === "get_items_by_ids") {

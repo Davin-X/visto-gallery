@@ -285,13 +285,18 @@ export function ContextMenu({ items, x, y, onClose }: ContextMenuProps) {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const handleClickOutside = (e: MouseEvent) => {
+    const closeIfOutside = (e: Event) => {
       if (!root!.contains(e.target as Node)) onClose();
     };
 
-    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("mousedown", closeIfOutside);
+    // `wheel`, not `scroll`: the app also scrolls on its own, which must not close the menu.
+    document.addEventListener("wheel", closeIfOutside, { capture: true, passive: true });
+    window.addEventListener("blur", onClose);
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("mousedown", closeIfOutside);
+      document.removeEventListener("wheel", closeIfOutside, { capture: true });
+      window.removeEventListener("blur", onClose);
     };
   }, [onClose, root]);
 

@@ -99,6 +99,55 @@ impl Database {
         // Backfill captured_at from filenames for items missing EXIF date (runs once)
         self.backfill_filename_timestamps().await?;
 
+        // Read GPS from videos imported before the scanner did (runs once)
+        self.backfill_video_locations().await?;
+
+        Ok(())
+    }
+
+    /// Only rows without coordinates are filled, so a location from a sidecar
+    /// or typed by the user is never replaced.
+    async fn backfill_video_locations(&self) -> Result<()> {
+        const FLAG: &str = "backfill_video_locations_v1";
+        let done: Option<i64> = sqlx::query_scalar(
+            "SELECT 1 FROM _migration_flags WHERE name = ? AND completed_at > 0",
+        )
+        .bind(FLAG)
+        .fetch_optional(&self.pool)
+        .await?;
+        if done.is_some() {
+            return Ok(());
+        }
+
+        let rows = sqlx::query(
+            "SELECT id, path, extension FROM media_items \
+             WHERE kind = 'video' AND latitude IS NULL AND longitude IS NULL",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        for row in rows {
+            let id: String = row.get("id");
+            let path: String = row.get("path");
+            let extension: String = row.get("extension");
+            let location = tokio::task::spawn_blocking(move || {
+                crate::media_dimensions::video_location(std::path::Path::new(&path), &extension)
+            })
+            .await?;
+            if let Some((latitude, longitude)) = location {
+                sqlx::query("UPDATE media_items SET latitude = ?, longitude = ? WHERE id = ?")
+                    .bind(latitude)
+                    .bind(longitude)
+                    .bind(&id)
+                    .execute(&self.pool)
+                    .await?;
+            }
+        }
+
+        sqlx::query("INSERT OR REPLACE INTO _migration_flags (name, completed_at) VALUES (?, ?)")
+            .bind(FLAG)
+            .bind(now_millis())
+            .execute(&self.pool)
+            .await?;
         Ok(())
     }
 
@@ -333,4 +382,59 @@ fn get_db_path(app_handle: &tauri::AppHandle) -> Result<PathBuf> {
         .map_err(|e| anyhow::anyhow!("Failed to get app data dir: {}", e))?;
 
     Ok(app_dir.join("visto-gallery.db"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn video_location_backfill_keeps_existing_coordinates() {
+        let pool = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
+        sqlx::migrate!("./migrations").run(&pool).await.unwrap();
+        let boxed = |kind: &[u8], body: Vec<u8>| {
+            [
+                &(body.len() as u32 + 8).to_be_bytes()[..],
+                kind,
+                body.as_slice(),
+            ]
+            .concat()
+        };
+        let atom = [&[0, 18, 0, 0][..], b"+51.5000-000.1200/"].concat();
+        let file = boxed(b"moov", boxed(b"udta", boxed(b"\xa9xyz", atom)));
+        let dir = std::env::temp_dir().join(format!("vg-backfill-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for (id, latitude) in [("empty", None), ("manual", Some(1.0))] {
+            let path = dir.join(format!("{id}.mp4"));
+            std::fs::write(&path, &file).unwrap();
+            sqlx::query(
+                "INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at, latitude, longitude) \
+                 VALUES (?1, ?2, ?1, 'mp4', 'video', 1, 1, 1, 1, ?3, ?3)",
+            )
+            .bind(id)
+            .bind(path.to_string_lossy().into_owned())
+            .bind(latitude)
+            .execute(&pool)
+            .await
+            .unwrap();
+        }
+
+        let db = Database { pool };
+        db.backfill_video_locations().await.unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+
+        let rows: Vec<(String, f64, f64)> =
+            sqlx::query_as("SELECT id, latitude, longitude FROM media_items ORDER BY id")
+                .fetch_all(db.pool())
+                .await
+                .unwrap();
+        assert_eq!(
+            rows,
+            [("empty".into(), 51.5, -0.12), ("manual".into(), 1.0, 1.0)]
+        );
+    }
 }

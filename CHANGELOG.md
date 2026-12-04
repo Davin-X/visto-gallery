@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Videos on the map**: MP4, MOV, M4V and 3GP files that carry GPS now appear on the Map and open in the player. Existing libraries are filled in once, in the background. Phone videos usually carry a location; most camera footage does not.
+- The photo details panel shows aperture and focal length.
+- **Edit presets**: save the current light and color adjustments under a name and apply them to other photos. Crop, rotation and flip stay with each photo.
+
+### Fixed
+- The right-click menu closes when you scroll outside it or switch to another app, instead of staying over thumbnails that have moved.
+- Videos remuxed with ffmpeg that carry GPS appear on the Map.
+
 ## [0.7.3] - 2026-12-04
 
 ### Fixed

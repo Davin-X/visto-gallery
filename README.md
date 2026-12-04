@@ -47,7 +47,7 @@ VistoGallery points at the folders you already have. Browsing leaves your files 
 - **Browse your way.** Grid, Details, Timeline, Filmstrip and Overview layouts, sorted by capture date, name, size or type. Timeline jumps straight to any month.
 - **Find anything.** Search names, tags, camera and lens. Filter by capture date, rating, color label, camera, lens, source and type (photos, videos, RAW, animations).
 - **Inspect and compare.** Open photos with a cached preview, zoom to Retina-aware 1:1 pixels, and pin a reference shot for split or A/B flip comparison. RAW files open from their embedded previews when they have one.
-- **Explore on a map.** Browse geotagged photos and RAW files on an offline map with clustered thumbnail markers.
+- **Explore on a map.** Browse geotagged photos, RAW files and videos on an offline map with clustered thumbnail markers.
 - **Import from a camera card.** Copy media into date-based folders and skip duplicates.
 - **Play Live Photos and videos.** Hover a Live Photo in the grid to play its motion, and control videos from macOS Now Playing.
 - **Organize.** Albums, Smart Albums that update themselves, tags, favorites, ratings, color labels and hidden items.

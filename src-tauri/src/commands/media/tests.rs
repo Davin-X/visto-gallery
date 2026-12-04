@@ -573,3 +573,27 @@ mod open_folder_tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 }
+
+#[test]
+fn extract_exif_reports_lens_settings_with_units() {
+    let field = |tag, num, denom| exif::Field {
+        tag,
+        ifd_num: exif::In::PRIMARY,
+        value: exif::Value::Rational(vec![exif::Rational { num, denom }]),
+    };
+    let aperture = field(exif::Tag::FNumber, 18, 10);
+    let focal = field(exif::Tag::FocalLength, 24, 1);
+    let mut writer = exif::experimental::Writer::new();
+    writer.push_field(&aperture);
+    writer.push_field(&focal);
+    let mut tiff = std::io::Cursor::new(Vec::new());
+    writer.write(&mut tiff, false).unwrap();
+    let path = std::env::temp_dir().join(format!("visto-lens-{}.tif", std::process::id()));
+    std::fs::write(&path, tiff.into_inner()).unwrap();
+
+    let data = super::extract_exif(&path);
+    let _ = std::fs::remove_file(&path);
+
+    assert_eq!(data.aperture.as_deref(), Some("f/1.8"));
+    assert_eq!(data.focal_length.as_deref(), Some("24 mm"));
+}
