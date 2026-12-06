@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const library = vi.hoisted(() => {
   const state = {
+    screen: "Library",
     activeAlbum: null as string | null,
     setActiveAlbum: (id: string | null) => {
       state.activeAlbum = id;
@@ -11,7 +12,10 @@ const library = vi.hoisted(() => {
 });
 
 vi.mock("../engine/stores", () => ({
-  useLibraryStore: { getState: () => library },
+  useLibraryStore: {
+    getState: () => library,
+    setState: (patch: { screen: string }) => Object.assign(library, patch),
+  },
 }));
 
 import { HISTORY_LIMIT, useNavigationStore } from "./useNavigationStore";
@@ -102,4 +106,9 @@ describe("navigation history", () => {
     }
     expect(nav().history).toHaveLength(HISTORY_LIMIT);
   });
+});
+
+it("keeps the library store's screen in step with navigation", () => {
+  useNavigationStore.getState().setScreen("Viewer");
+  expect(library.screen).toBe("Viewer");
 });

@@ -41,6 +41,23 @@ export function resolveInspectedItem(state: LibraryState, viewerItems: MediaItem
   return viewerItems[0] || null;
 }
 
+// What to inspect after items leave the catalog or the open list. In the viewer
+// that is the neighbor of a removed item; a null there would jump to the first.
+// Reads `viewerItems`, so call it before they are recomputed.
+export function nextInspected(state: LibraryState, removedIds: Iterable<string>) {
+  const { inspectedId, viewerItems } = state;
+  const removed = new Set(removedIds);
+  if (!inspectedId || !removed.has(inspectedId)) return inspectedId;
+  if (state.screen !== "Viewer") return null;
+  const index = viewerItems.findIndex((item) => item.id === inspectedId);
+  // Like the arrow keys, step over videos unless a video is what was removed.
+  const stays = (item: MediaItem) =>
+    !removed.has(item.id) && (item.kind !== "video" || viewerItems[index]?.kind === "video");
+  const neighbor =
+    viewerItems.slice(index + 1).find(stays) ?? viewerItems.slice(0, index).reverse().find(stays);
+  return neighbor?.id ?? null;
+}
+
 function computeInspectionDerived(state: LibraryState) {
   const viewerSelected = resolveInspectedItem(state, state.viewerItems);
   return {
@@ -62,6 +79,7 @@ let selectAllMatchingInFlight = false;
 type SelectionActions = Pick<
   LibraryState,
   | "inspectItem"
+  | "clearLostInspection"
   | "toggleSelection"
   | "addToSelection"
   | "navigatePhoto"
@@ -112,6 +130,15 @@ export const createSelectionActions: StateCreator<
       if (id !== null && !findKnownItem(state, id)) return;
       const next = { ...state, inspectedId: id };
       set({ inspectedId: id, ...computeInspectionDerived(next) });
+    },
+
+    // After a reload the neighbor of a removed item may sit beyond the first
+    // page; fall back to the first item rather than an empty viewer.
+    clearLostInspection: () => {
+      const state = get();
+      if (state.screen === "Viewer" && state.inspectedId && !state.viewerSelected) {
+        state.inspectItem(null);
+      }
     },
 
     toggleSelection: (id) => {
