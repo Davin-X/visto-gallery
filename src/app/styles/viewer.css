@@ -291,9 +291,8 @@
   min-width: 0;
   min-height: 0;
   opacity: 0;
-  transition:
-    opacity 180ms ease,
-    transform 180ms ease;
+  /* No opacity fade: the backdrop leaves on load, so a fade would dip to the dark stage. */
+  transition: transform 180ms ease;
 }
 
 .viewer-stage > .photo-viewer-image.is-loaded {
@@ -339,6 +338,14 @@
   min-height: 0;
 }
 
+/* Behind the loading photo, not a second grid row under it. */
+.viewer-compare-pane > .photo-viewer-backdrop {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 0;
+}
+
 .viewer-compare-badge {
   position: absolute;
   top: 12px;
@@ -360,7 +367,7 @@
 
 /* Dragging must track the cursor, so the easing only applies to zoom/rotate. */
 .viewer-stage > .photo-viewer-image.is-panning {
-  transition: opacity 180ms ease;
+  transition: none;
 }
 
 .photo-preview-state {
@@ -900,7 +907,6 @@
   border-color: var(--blue);
   box-shadow: 0 0 0 2px var(--blue-soft);
 }
-
 
 /* Says whether the viewer is showing a RAW/fallback preview, rendering the
    full image, or displaying the full-resolution render. */

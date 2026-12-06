@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Presets in Batch export**: apply a saved preset to every photo you export. Originals are not changed.
 
 ### Fixed
+- The viewer no longer flashes dark when a photo finishes loading, and RAW files keep their thumbnail on screen while the preview loads.
 - The **Unlock** button on the locked Hidden screen sits higher, where it is easier to reach.
 - Batch export carries **Edit metadata** changes (capture date, title, keywords and GPS) in an `.xmp` sidecar beside each export, unless **Strip metadata** is on. Existing sidecars are never overwritten.
 - Batch export no longer leaves a location you cleared or changed with **Edit metadata** inside the exported file. **Keep source** rewrites only the copy of a JPEG; other files that may still hold the old location are reported as not exported. Re-encoded exports also drop the leftover data of the old EXIF thumbnail.
