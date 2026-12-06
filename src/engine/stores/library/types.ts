@@ -155,6 +155,7 @@ export interface LibraryState {
 
   // Actions - Inspection & Selection (independent concepts)
   inspectItem: (id: string | null) => void;
+  clearLostInspection: () => void;
   toggleSelection: (id: string) => void;
   selectRange: (startId: string, endId: string) => void;
   clearSelection: () => void;

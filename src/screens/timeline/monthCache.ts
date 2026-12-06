@@ -25,6 +25,34 @@ export function scopedPages(state: LibraryState, hidden: boolean) {
     : undefined;
 }
 
+// The cache key embeds the item counts, so removing items would otherwise
+// orphan every loaded page and blank a viewer that is open on one of them.
+export function pruneTimelineCache(
+  state: LibraryState,
+  removed: Set<string>,
+  libraryRemoved: number,
+  hiddenRemoved: number,
+) {
+  const cache = state.timelineCache;
+  const hidden = cache?.view === timelineKey(state, true);
+  if (!cache || (!hidden && cache.view !== timelineKey(state, false))) return undefined;
+  const view = timelineKey(
+    {
+      ...state,
+      totalCount: Math.max(0, state.totalCount - libraryRemoved),
+      hiddenCount: Math.max(0, state.hiddenCount - hiddenRemoved),
+    },
+    hidden,
+  );
+  const pages = new Map(
+    [...cache.pages].map(([month, page]) => [
+      month,
+      { ...page, items: page.items.filter((item) => !removed.has(item.id)) },
+    ]),
+  );
+  return { view, pages };
+}
+
 export function groupLoaded(items: MediaItem[], pages?: Map<string, MonthPage>) {
   const groups = new Map<string, MediaItem[]>();
   for (const item of items) {

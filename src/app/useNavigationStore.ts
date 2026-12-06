@@ -130,3 +130,11 @@ export const useNavigationStore = create<NavigationState>()((set, get) => ({
 
 /** Stable setter for code outside React render (event handlers, hooks). */
 export const setScreen = (screen: Screen) => useNavigationStore.getState().setScreen(screen);
+
+// The library store reads `screen` (Viewer, Hidden) but nothing ever wrote it,
+// so it stayed "Library" in the real app. Keep it in step with navigation.
+useNavigationStore.subscribe((state) => {
+  if (useLibraryStore.getState().screen !== state.screen) {
+    useLibraryStore.setState({ screen: state.screen });
+  }
+});

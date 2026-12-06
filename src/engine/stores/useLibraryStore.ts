@@ -1,4 +1,4 @@
-import { timelineViewerItems } from "../../screens/timeline/monthCache";
+import { pruneTimelineCache, timelineViewerItems } from "../../screens/timeline/monthCache";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
@@ -11,7 +11,7 @@ import { debugLog } from "./useSettingsStore";
 import { currentLibraryFilter } from "./library/filters";
 import { createItemMetadataActions, mutationTargets } from "./library/itemMetadata";
 import { createPagingActions } from "./library/paging";
-import { createSelectionActions, resolveInspectedItem } from "./library/selection";
+import { createSelectionActions, nextInspected, resolveInspectedItem } from "./library/selection";
 import type { LibraryState } from "./library/types";
 import { mergeDuplicateGroups, sortSmartAlbums } from "./library/collections";
 
@@ -264,8 +264,7 @@ export const useLibraryStore = create<LibraryState>()(
         set((s) => ({
           items: s.items.filter((item) => !removedIds.has(item.id)),
           selectedIds: s.selectedIds.filter((id) => !removedIds.has(id)),
-          // Never leave inspection pointing at an item that no longer exists.
-          inspectedId: s.inspectedId && removedIds.has(s.inspectedId) ? null : s.inspectedId,
+          inspectedId: nextInspected(s, removedIds),
           folders: s.folders.filter((folder) => folder.path !== path),
           // Drop a source filter that pointed into the removed folder.
           activeSource:
@@ -528,7 +527,7 @@ export const useLibraryStore = create<LibraryState>()(
             // The items just moved between collections, so they cannot stay
             // selected or inspected in the view they came from.
             selectedIds: s.selectedIds.filter((id) => !idSet.has(id)),
-            inspectedId: s.inspectedId && idSet.has(s.inspectedId) ? null : s.inspectedId,
+            inspectedId: nextInspected(s, idSet),
             duplicates: s.duplicates.map((g) => ({
               ...g,
               items: g.items.map((i) => (idSet.has(i.id) ? { ...i, hidden } : i)),
@@ -537,8 +536,9 @@ export const useLibraryStore = create<LibraryState>()(
         });
         get().refreshDerived();
         // Reload both collections so Timeline counts follow the visibility change.
-        void get().loadHiddenItems();
-        void get().loadItemsPage();
+        void Promise.allSettled([get().loadHiddenItems(), get().loadItemsPage()]).then(() =>
+          get().clearLostInspection(),
+        );
       },
 
       toggleHidden: async (id) => {
@@ -595,7 +595,8 @@ export const useLibraryStore = create<LibraryState>()(
               hiddenCount: Math.max(0, s.hiddenCount - hiddenTrashed),
               selectedIds: s.selectedIds.filter((id) => !trashedIds.has(id)),
               totalCount: Math.max(0, s.totalCount - libraryTrashed),
-              inspectedId: s.inspectedId && trashedIds.has(s.inspectedId) ? null : s.inspectedId,
+              inspectedId: nextInspected(s, trashedIds),
+              timelineCache: pruneTimelineCache(s, trashedIds, libraryTrashed, hiddenTrashed),
               duplicates: s.duplicates
                 .map((g) => ({
                   ...g,
@@ -865,10 +866,7 @@ export const useLibraryStore = create<LibraryState>()(
             s.activeAlbum === albumId
               ? s.selectedIds.filter((id) => !removedIds.includes(id))
               : s.selectedIds,
-          inspectedId:
-            s.activeAlbum === albumId && s.inspectedId && removedIds.includes(s.inspectedId)
-              ? null
-              : s.inspectedId,
+          inspectedId: nextInspected(s, s.activeAlbum === albumId ? removedIds : []),
         }));
         get().refreshDerived();
         const albumName = current.albums.find((album) => album.id === albumId)?.name;
