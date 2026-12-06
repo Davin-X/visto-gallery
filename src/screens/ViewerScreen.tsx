@@ -659,7 +659,7 @@ function ViewerScreen(props: ViewerScreenProps) {
                   ? getPreviewBadge(selected.kind, shown, wantsFull)
                   : null;
               const cachedBackdropSrc =
-                !viaPreview && photoStatus !== "loaded" ? getCachedThumbnailUrl(selected.id) : null;
+                src && photoStatus !== "loaded" ? getCachedThumbnailUrl(selected.id) : null;
               const stillStyle = buildViewerImageStyle({
                 item: selected,
                 fitMode: props.fitMode,

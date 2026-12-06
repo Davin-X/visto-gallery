@@ -313,6 +313,52 @@ describe("photo viewer keyboard shortcuts", () => {
     vi.unstubAllGlobals();
   });
 
+  it("keeps the cached thumbnail behind a RAW preview until it loads", async () => {
+    getCachedThumbnailUrlMock.mockReturnValue("data:image/jpeg;base64,Y2FjaGU=");
+    const getDisplayPreview = vi
+      .spyOn(tauri.library, "getDisplayPreview")
+      .mockResolvedValue({ path: "/tmp/preview.jpg", dataUrl: null, full: false } as never);
+    const raw = makeMediaItem({ id: "raw-bd", name: "a.cr3", path: "/tmp/a.cr3", kind: "raw" });
+    const { container } = render(
+      <ViewerScreen
+        active
+        items={[raw]}
+        selected={raw}
+        zoom={100}
+        fitMode="fit"
+        rotation={0}
+        flipX={false}
+        onNavigate={vi.fn()}
+        onSetPhoto={vi.fn()}
+        onSetZoom={vi.fn()}
+        onZoomIn={vi.fn()}
+        onZoomOut={vi.fn()}
+        onResetZoom={vi.fn()}
+        onToggleFitMode={vi.fn()}
+        onRotate={vi.fn()}
+        onToggleFlip={vi.fn()}
+        onResetTransform={vi.fn()}
+        onToggleFullscreen={vi.fn()}
+        onClose={vi.fn()}
+        onToggleFavorite={vi.fn()}
+        onToggleHidden={vi.fn()}
+        onOpenEdit={vi.fn()}
+        onContextMenu={vi.fn()}
+        assetUrl={(path) => path}
+      />,
+    );
+    const main = await waitFor(() => {
+      const img = container.querySelector('img[src="/tmp/preview.jpg"]');
+      expect(img).not.toBeNull();
+      return img!;
+    });
+    expect(container.querySelector("img.photo-viewer-backdrop")).not.toBeNull();
+    fireEvent.load(main);
+    expect(container.querySelector("img.photo-viewer-backdrop")).toBeNull();
+    getDisplayPreview.mockRestore();
+    getCachedThumbnailUrlMock.mockReturnValue(null);
+  });
+
   it("shows the cached thumbnail backdrop while a photo loads and hides it on load", () => {
     getCachedThumbnailUrlMock.mockReturnValue("data:image/jpeg;base64,Y2FjaGU=");
     const { container } = renderPhotoViewer("photo", 1);

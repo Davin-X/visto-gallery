@@ -14,13 +14,14 @@ async function openViewer(page: Page) {
   await page.waitForSelector(".gallery-tile");
   await page.locator(".gallery-tile .tile-open-button").first().dblclick();
   await expect(page.locator(".viewer-screen")).toBeVisible();
-  await expect(page.locator(".photo-viewer-image")).toBeVisible();
+  await expect(page.locator(".photo-viewer-image:not(.photo-viewer-backdrop)")).toBeVisible();
 }
 
 const zoomLabel = (page: Page) => page.getByRole("button", { name: "Reset zoom" });
 const percent = async (page: Page) =>
   Number((await zoomLabel(page).textContent())?.replace("%", ""));
-const imageBox = async (page: Page) => (await page.locator(".photo-viewer-image").boundingBox())!;
+const imageBox = async (page: Page) =>
+  (await page.locator(".photo-viewer-image:not(.photo-viewer-backdrop)").boundingBox())!;
 
 test("pinch zoom keeps the point under the pointer fixed, and scrolling pans", async ({ page }) => {
   await openViewer(page);
