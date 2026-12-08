@@ -20,6 +20,12 @@ describe("useViewerStore loose files", () => {
     expect(useViewerStore.getState().looseIndex).toBe(1);
     expect(useLibraryStore.getState().inspectedId).toBe(inspectedBefore);
 
+    // Removing the shown file moves to the next one, wrapping at the end.
+    viewer.removeLoose("b");
+    expect(useViewerStore.getState()).toMatchObject({ looseIndex: 1 });
+    viewer.removeLoose("c");
+    expect(useViewerStore.getState()).toMatchObject({ looseIndex: 0 });
+
     viewer.close();
     expect(useViewerStore.getState().loose).toEqual([]);
   });

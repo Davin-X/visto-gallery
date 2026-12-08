@@ -448,6 +448,8 @@ pub fn run() {
             restore_trashed_items,
             reveal_in_finder,
             open_file,
+            copy_image,
+            trash_opened_file,
             open_with_player,
             external_video_players,
             prepare_playback,

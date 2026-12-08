@@ -977,7 +977,7 @@ export function AppDialogs(props: AppDialogsProps) {
     const request = itemPendingDeleteRef.current;
     const byId = new Map<string, string>();
     for (const item of [
-      ...(request.undoItems ?? []),
+      ...(request.undoItems ?? (request.looseItem ? [request.looseItem] : [])),
       ...props.library.items,
       ...props.library.hiddenItems,
       ...props.library.duplicates.flatMap((group) => group.items),

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Copy path** and, for photos, **Copy image** in the right-click menu.
+
+### Fixed
+- Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
+
 ## [0.7.4] - 2026-12-06
 
 ### Added

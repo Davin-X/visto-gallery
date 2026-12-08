@@ -612,7 +612,7 @@ function ViewerScreen(props: ViewerScreenProps) {
         ref={stageRef}
         className="viewer-stage"
         aria-busy={selected.kind === "photo" && photoStatus === "loading"}
-        onContextMenu={(event) => !props.loose && props.onContextMenu([selected], event)}
+        onContextMenu={(event) => props.onContextMenu([selected], event)}
         onMouseMove={() => flashHints()}
         onPointerDown={handleStagePointerDown}
         onPointerMove={handleStagePointerMove}
