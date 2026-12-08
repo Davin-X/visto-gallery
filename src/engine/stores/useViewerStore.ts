@@ -22,6 +22,7 @@ export interface ViewerState {
   openLoose: (items: MediaItem[]) => void;
   navigateLoose: (delta: number) => void;
   selectLoose: (id: string) => void;
+  removeLoose: (id: string) => void;
   close: () => void;
   navigate: (delta: number) => void;
   setZoom: (zoom: number) => void;
@@ -96,6 +97,21 @@ export const useViewerStore = create<ViewerState>()(
       selectLoose: (id) => {
         const index = get().loose.findIndex((item) => item.id === id);
         if (index >= 0) set({ looseIndex: index, rotation: 0, flipX: false });
+      },
+
+      // The next file takes the removed one's place, wrapping at the end.
+      removeLoose: (id) => {
+        const { loose, looseIndex } = get();
+        const index = loose.findIndex((item) => item.id === id);
+        if (index < 0) return;
+        const rest = loose.filter((item) => item.id !== id);
+        const kept = index < looseIndex ? looseIndex - 1 : looseIndex;
+        set({
+          loose: rest,
+          looseIndex: kept < rest.length ? kept : 0,
+          rotation: 0,
+          flipX: false,
+        });
       },
 
       close: () => set({ isOpen: false, zoom: 100, rotation: 0, flipX: false, loose: [] }),

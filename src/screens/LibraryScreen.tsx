@@ -1010,7 +1010,6 @@ function LibraryScreen(props: LibraryScreenProps) {
       masked(item) ? " hidden-obscured" : ""
     }`;
 
-  // Gallery and Viewer share the same item menu.
   const itemContextMenu = (item: MediaItem) =>
     buildItemContextMenu(item, {
       onOpen: (id) => props.onOpenViewer(id),
@@ -1029,6 +1028,7 @@ function LibraryScreen(props: LibraryScreenProps) {
       onSetColorLabel: (ids, label) => props.onSetColorLabelForIds?.(ids, label),
       onToggleHidden: (id) => props.onToggleHidden(id),
       onRequestDelete: (ids) => props.onRequestDeleteItems?.(ids),
+      onError: () => props.notice("Could not copy the image."),
     });
 
   // Batch actions live in the contextual selection bar, so resolve the

@@ -10,4 +10,6 @@ export interface DeleteRequest {
   ids: string[];
   summary?: string | null;
   undoItems?: MediaItem[];
+  /** Set for a file opened from outside the library, which has no catalog row. */
+  looseItem?: MediaItem;
 }

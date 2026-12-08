@@ -42,6 +42,26 @@ describe("buildItemContextMenu", () => {
     expect(onSetFavorite).toHaveBeenCalledWith(["c"], true);
   });
 
+  it("offers only path actions for a file outside the library", () => {
+    expect(buildItemContextMenu(a, {}).map((entry) => entry.label)).toEqual([
+      "Open in default app",
+      "Show in Finder",
+      "Copy path",
+      "Copy image",
+    ]);
+    const video = makeMediaItem({ id: "v", kind: "video" });
+    expect(find(buildItemContextMenu(video, {}), "Copy image")).toBeUndefined();
+  });
+
+  it("separates Trash from the path actions with a single divider", () => {
+    const menu = buildItemContextMenu(a, { onRequestDelete: vi.fn() });
+    expect(menu.slice(-3).map((entry) => entry.label ?? "-")).toEqual([
+      "Copy image",
+      "-",
+      "Move to Trash…",
+    ]);
+  });
+
   it("names the favorite state for a single item", () => {
     const onToggleFavorite = vi.fn();
     expect(find(buildItemContextMenu(b, { onToggleFavorite }), "Unfavorite")).toBeTruthy();

@@ -32,6 +32,7 @@ export interface ItemMenuActions {
   onSetColorLabel?: (ids: string[], colorLabel: string | null) => void | Promise<void>;
   onToggleHidden?: (id: string) => void | Promise<void>;
   onRequestDelete?: (ids: string[]) => void;
+  onError?: (error: unknown) => void;
 }
 
 const COLOR_LABELS = [
@@ -78,11 +79,24 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
     { label: "Open in default app", onClick: () => tauri.items.openFile(item.path) },
     { label: "Show in Finder", onClick: () => tauri.items.revealInFinder(item.path) },
     {
+      label: "Copy path",
+      onClick: () =>
+        void navigator.clipboard.writeText(targets.map((target) => target.path).join("\n")),
+    },
+  );
+  if (item.kind !== "video" && targets.length === 1) {
+    menu.push({
+      label: "Copy image",
+      onClick: () => void tauri.items.copyImage(item.path).catch(actions.onError),
+    });
+  }
+  if (actions.onCopyTagsToFinder) {
+    menu.push({
       label: "Copy tags to Finder",
       disabled: !targets.some((target) => (target.tags || []).length),
       onClick: () => actions.onCopyTagsToFinder?.(ids),
-    },
-  );
+    });
+  }
 
   const albumActions =
     actions.onOpenAlbumPicker ||
@@ -177,13 +191,16 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
   }
   if (actions.onRequestDelete) {
     // The destructive action sits apart from the toggles above it.
-    menu.push({ divider: true });
+    if (!menu[menu.length - 1]?.divider) menu.push({ divider: true });
     menu.push({
       label: "Move to Trash…",
       danger: true,
       onClick: () => actions.onRequestDelete?.(ids),
     });
   }
+
+  // A surface with no library actions would otherwise end on the divider.
+  if (menu[menu.length - 1]?.divider) menu.pop();
 
   return menu;
 }

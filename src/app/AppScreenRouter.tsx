@@ -175,12 +175,22 @@ export function AppScreenRouter({
     onSetRating: library.setRatingForIds,
     onSetColorLabel: library.setColorLabelForIds,
     onToggleHidden: library.toggleHidden,
+    onError: (error) => showErrorNotice(error, "Could not copy the image"),
     onRequestDelete: (ids) => {
       itemPendingDeleteRef.current = { ids };
       setItemPendingDeleteCount(ids.length);
       setItemPendingDeleteSummary(null);
     },
   };
+  // Loose files are not catalogued: only actions that work from a path apply.
+  const looseMenuActions = (item: MediaItem): ItemMenuActions => ({
+    onError: itemMenuActions.onError,
+    onRequestDelete: () => {
+      itemPendingDeleteRef.current = { ids: [item.id], looseItem: item };
+      setItemPendingDeleteCount(1);
+      setItemPendingDeleteSummary(null);
+    },
+  });
   return (
     <main id="main-content" className="main-content" tabIndex={-1} style={{ position: "relative" }}>
       {screen === "Map" && (
@@ -340,7 +350,9 @@ export function AppScreenRouter({
           onOpenEdit={openViewerEdit}
           onContextMenu={(items, event) => {
             const target = items[0];
-            if (target) openContextMenu(buildItemContextMenu(target, itemMenuActions), event);
+            if (!target) return;
+            const actions = viewer.loose.length ? looseMenuActions(target) : itemMenuActions;
+            openContextMenu(buildItemContextMenu(target, actions), event);
           }}
           assetUrl={assetUrl}
           hasMore={photoViewerHasMore}
@@ -361,11 +373,11 @@ export function AppScreenRouter({
         onNext={playNextVideo}
         queueHasMore={queueHasMore}
         onLoadMoreQueue={onLoadMoreQueue}
-        onContextMenu={
-          looseVideo
-            ? undefined
-            : (target, event) =>
-                openContextMenu(buildItemContextMenu(target, itemMenuActions), event)
+        onContextMenu={(target, event) =>
+          openContextMenu(
+            buildItemContextMenu(target, looseVideo ? looseMenuActions(target) : itemMenuActions),
+            event,
+          )
         }
         onToggleFavorite={looseVideo ? undefined : library.toggleFavorite}
       />

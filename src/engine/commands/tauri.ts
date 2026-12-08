@@ -175,6 +175,11 @@ export const tauri = {
 
     openFile: (path: string): Promise<void> => invoke("open_file", { path }),
 
+    copyImage: (path: string): Promise<void> => invoke("copy_image", { path }),
+
+    /** For a file opened from outside the library; library items use `moveToTrash`. */
+    trashOpenedFile: (path: string): Promise<void> => invoke("trash_opened_file", { path }),
+
     openWithPlayer: (path: string, player: string): Promise<void> =>
       invoke("open_with_player", { path, player }),
 

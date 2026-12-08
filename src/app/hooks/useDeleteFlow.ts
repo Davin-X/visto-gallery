@@ -72,6 +72,17 @@ export function useDeleteFlow({
     setItemPendingDeleteSummary(null);
     // Run delete in background
     void (async () => {
+      const loose = request.looseItem;
+      if (loose) {
+        try {
+          await tauri.items.trashOpenedFile(loose.path);
+          onItemsTrashed(ids);
+          showNotice(`Moved “${loose.name}” to Trash.`);
+        } catch (error) {
+          showErrorNotice(error, "Could not move to Trash");
+        }
+        return;
+      }
       try {
         const result = await useLibraryStore.getState().deleteItems(ids);
         const moved = result.status === "failed" ? 0 : result.trashed;

@@ -146,6 +146,14 @@ impl GrantedPaths {
         }
     }
 
+    /// True only when `path` itself was handed over, not merely a folder above it.
+    pub fn is_exact(&self, path: &Path) -> bool {
+        let Ok(canonical) = path.canonicalize() else {
+            return false;
+        };
+        self.0.lock().is_ok_and(|set| set.contains(&canonical))
+    }
+
     /// True when `path` is a granted path or sits inside a granted folder.
     pub fn covers(&self, path: &Path) -> bool {
         let Ok(canonical) = path.canonicalize() else {

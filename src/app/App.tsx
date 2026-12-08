@@ -403,6 +403,15 @@ function App() {
     showErrorNotice,
     refreshLibraryStats,
     onItemsTrashed: (ids) => {
+      const { loose, removeLoose } = useViewerStore.getState();
+      if (loose.length) {
+        ids.forEach(removeLoose);
+        // The last opened file is gone: the viewer has nothing left to show.
+        if (screen === "Viewer" && !useViewerStore.getState().loose.length) {
+          useViewerStore.getState().close();
+          setScreen(viewerOrigin || "Library");
+        }
+      }
       const ended = video.reconcilePlaybackAfterDelete(ids);
       // Nothing left to play: leave the player screen.
       if (ended && screen === "Video") setScreen(viewerOrigin || "Library");
