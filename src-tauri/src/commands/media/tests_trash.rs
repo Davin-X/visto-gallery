@@ -304,13 +304,18 @@ mod trash_restore_tests {
             &roots(&home),
             &[request(&target, Some(13))],
         );
-        assert_eq!(
-            result.restored.len(),
-            1,
-            "already-present file counts as restored"
-        );
+        assert!(result.restored.is_empty(), "a different file is a conflict");
+        assert_eq!(result.failed.len(), 1);
         assert_eq!(std::fs::read(&target).unwrap(), b"keep me");
         assert!(trashed.exists(), "the trash entry is left untouched");
+
+        // The same name and size means the file is already back: count it restored.
+        let result = restore_from_trash(
+            &|_: &Path| vec![trash.clone()],
+            &roots(&home),
+            &[request(&target, Some(7))],
+        );
+        assert_eq!(result.restored.len(), 1);
     }
 
     /// macOS keeps a trashed file on its own volume, in `.Trashes/<uid>`.

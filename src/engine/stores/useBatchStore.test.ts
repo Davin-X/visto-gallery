@@ -86,3 +86,21 @@ test("exporting a selection that spans unloaded pages fetches every selected ite
   expect(tauri.library.getItemsByIds).toHaveBeenCalledWith(["1", "2", "3"]);
   expect(vi.mocked(tauri.batch.export).mock.lastCall?.[0].items).toHaveLength(3);
 });
+
+test("a failed or short lookup blocks the export instead of exporting a subset", async () => {
+  library.selectedIds = new Set(["1", "2", "3"]);
+  library.items = [{ id: "1", path: "/photos/a.jpg" }];
+  useBatchStore.getState().setOutputFolder("/out");
+  vi.mocked(tauri.batch.export).mockClear();
+
+  vi.mocked(tauri.library.getItemsByIds).mockRejectedValue(new Error("db busy"));
+  await useBatchStore.getState().exportBatch();
+  expect(useBatchStore.getState().error).toMatch(/Could not load/);
+
+  vi.mocked(tauri.library.getItemsByIds).mockResolvedValue([
+    { id: "1", path: "/photos/a.jpg" },
+  ] as never);
+  await useBatchStore.getState().exportBatch();
+  expect(useBatchStore.getState().error).toMatch(/Only 1 of 3/);
+  expect(tauri.batch.export).not.toHaveBeenCalled();
+});

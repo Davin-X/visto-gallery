@@ -667,15 +667,11 @@ fn trash_dirs_for(target: &std::path::Path) -> Vec<PathBuf> {
     dirs
 }
 
-/// Move items out of the Trash back to the paths they were trashed from.
-/// This deliberately avoids Finder automation: a plain filesystem move works
-/// no matter which sink trashed the file (Finder script or NSFileManager
-/// fallback) and it is testable without driving Finder. The caller re-imports
-/// the restored paths into the catalog afterwards.
-///
-/// A target must sit inside a registered library source and carry the same
-/// file name as the item, so a restore can only put a library file back where
-/// it came from, never place a Trash entry anywhere else on disk.
+/// Move items out of the Trash back to the paths they were trashed from, with a
+/// plain filesystem move (no Finder automation), so it works for either trash
+/// sink and is testable. The caller re-imports the restored paths afterwards.
+/// A target must sit inside a library source and carry the item's file name, so
+/// a restore never places a Trash entry anywhere else on disk.
 fn restore_from_trash(
     trash_dirs_for: &dyn Fn(&std::path::Path) -> Vec<PathBuf>,
     registered_roots: &[String],
@@ -713,9 +709,12 @@ fn restore_from_trash(
             ));
             continue;
         }
-        if target.exists() {
-            // Nothing to restore — the file is already back in place.
-            restored.push(item.path.clone());
+        if let Ok(meta) = std::fs::metadata(&target) {
+            // Same size: already back. Another file must not inherit the trashed item's rows.
+            match item.size == Some(meta.len() as i64) {
+                true => restored.push(item.path.clone()),
+                false => failed.push(fail("Another file is already at this path.".into())),
+            }
             continue;
         }
         let mut found = None;
