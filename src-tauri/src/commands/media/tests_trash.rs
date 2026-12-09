@@ -432,6 +432,10 @@ mod trash_flow_tests {
         .execute(&db)
         .await
         .expect("create edit_backups");
+        sqlx::query(include_str!("../../../migrations/017_trash_journal.sql"))
+            .execute(&db)
+            .await
+            .expect("create trash_journal");
         db
     }
 
@@ -607,7 +611,7 @@ mod trash_flow_tests {
     }
 
     #[tokio::test]
-    async fn successful_trash_removes_rows_and_edit_backups() {
+    async fn successful_trash_removes_rows_and_keeps_edit_backups_for_undo() {
         let db = test_db().await;
         let dir = temp_dir("success");
         let a = dir.join("a.jpg");
@@ -661,8 +665,17 @@ mod trash_flow_tests {
         );
         // Only the trashed rows are gone; unrelated items survive.
         assert_eq!(catalog_ids(&db).await, vec!["keep"]);
-        // The journaled original was cleaned up.
-        assert!(!backup.exists(), "edit backup should be removed");
+        // The edit original stays for Undo, and the rows are journaled.
+        assert!(
+            backup.exists(),
+            "edit backup must survive until the journal expires"
+        );
+        let journaled: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM trash_journal WHERE media_id = 'a'")
+                .fetch_one(&db)
+                .await
+                .expect("count journal");
+        assert_eq!(journaled, 2, "media_items and edit_backups rows for 'a'");
     }
 
     /// Per-file failures are reported and leave failed rows in the catalog
@@ -799,10 +812,10 @@ mod trash_flow_tests {
         let a = dir.join("a.jpg");
         write_file(&a);
         insert_item(&db, "a", &a).await;
-        sqlx::query("DROP TABLE edit_backups")
+        sqlx::query("DROP TABLE trash_journal")
             .execute(&db)
             .await
-            .expect("drop edit_backups");
+            .expect("drop trash_journal");
 
         let sink: Arc<dyn TrashSink> = Arc::new(FakeTrash::default());
         let group = CancelGroup::default();
@@ -917,5 +930,126 @@ mod trash_flow_tests {
         assert!(!is_apple_events_denied(
             "execution error: Finder got an error: Can’t get POSIX file \"/tmp/gone.jpg\". (-1728)"
         ));
+    }
+}
+
+mod trash_journal_tests {
+    use super::{remove_trashed_rows, restore_journaled_rows};
+
+    async fn catalog() -> sqlx::SqlitePool {
+        let options = sqlx::sqlite::SqliteConnectOptions::new()
+            .in_memory(true)
+            .foreign_keys(true);
+        let db = sqlx::sqlite::SqlitePoolOptions::new()
+            .max_connections(1)
+            .connect_with(options)
+            .await
+            .expect("open catalog");
+        sqlx::migrate!("./migrations")
+            .run(&db)
+            .await
+            .expect("migrate");
+        db
+    }
+
+    async fn count(db: &sqlx::SqlitePool, sql: &str) -> i64 {
+        sqlx::query_scalar(sqlx::AssertSqlSafe(sql.to_string()))
+            .fetch_one(db)
+            .await
+            .expect("count")
+    }
+
+    /// Undo after Trash must bring back albums, tags, rating, edit recipe and
+    /// the edit original, not just the file.
+    #[tokio::test]
+    async fn undo_restores_catalog_state_of_a_trashed_item() {
+        let db = catalog().await;
+        for sql in [
+            "INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at, rating, favorite) VALUES ('m1', '/lib/a.jpg', 'a.jpg', 'jpg', 'photo', 4, 1, 1, 1, 4, 1)",
+            "INSERT INTO albums (id, name, created_at, updated_at) VALUES ('al1', 'Trip', 1, 1)",
+            "INSERT INTO album_items (album_id, media_id, added_at) VALUES ('al1', 'm1', 1)",
+            "INSERT INTO tags (id, name, created_at) VALUES ('t1', 'beach', 1)",
+            "INSERT INTO media_tags (media_id, tag_id) VALUES ('m1', 't1')",
+            "INSERT INTO edit_backups (media_id, original_path, backup_path, size, created_at) VALUES ('m1', '/lib/a.jpg', '/originals/m1.jpg', 4, 1)",
+        ] {
+            sqlx::query(sql).execute(&db).await.expect(sql);
+        }
+
+        let expired = remove_trashed_rows(&db, &["m1".to_string()])
+            .await
+            .expect("trash rows");
+        assert!(expired.is_empty(), "a fresh trash expires nothing");
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM media_items").await, 0);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM album_items").await, 0);
+
+        restore_journaled_rows(&db, &["/lib/a.jpg".to_string()])
+            .await
+            .expect("restore rows");
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM media_items WHERE id = 'm1' AND rating = 4 AND favorite = 1"
+            )
+            .await,
+            1
+        );
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM album_items WHERE media_id = 'm1'"
+            )
+            .await,
+            1
+        );
+        assert_eq!(
+            count(&db, "SELECT COUNT(*) FROM media_tags WHERE media_id = 'm1'").await,
+            1
+        );
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM edit_backups WHERE backup_path = '/originals/m1.jpg'"
+            )
+            .await,
+            1
+        );
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM trash_journal").await, 0);
+    }
+
+    /// If the file was re-imported under a new id before Undo, its albums
+    /// attach to that row; an album deleted meanwhile is skipped.
+    #[tokio::test]
+    async fn undo_attaches_state_to_a_reimported_row_and_skips_deleted_albums() {
+        let db = catalog().await;
+        for sql in [
+            "INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES ('m1', '/lib/a.jpg', 'a.jpg', 'jpg', 'photo', 4, 1, 1, 1)",
+            "INSERT INTO albums (id, name, created_at, updated_at) VALUES ('keep', 'Keep', 1, 1), ('gone', 'Gone', 1, 1)",
+            "INSERT INTO album_items (album_id, media_id, added_at) VALUES ('keep', 'm1', 1), ('gone', 'm1', 1)",
+        ] {
+            sqlx::query(sql).execute(&db).await.expect(sql);
+        }
+        remove_trashed_rows(&db, &["m1".to_string()])
+            .await
+            .expect("trash rows");
+        for sql in [
+            "DELETE FROM albums WHERE id = 'gone'",
+            "INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES ('m2', '/lib/a.jpg', 'a.jpg', 'jpg', 'photo', 4, 1, 1, 1)",
+        ] {
+            sqlx::query(sql).execute(&db).await.expect(sql);
+        }
+
+        restore_journaled_rows(&db, &["/lib/a.jpg".to_string()])
+            .await
+            .expect("restore rows");
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM media_items").await, 1);
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM album_items WHERE media_id = 'm2' AND album_id = 'keep'"
+            )
+            .await,
+            1
+        );
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM album_items").await, 1);
     }
 }

@@ -602,9 +602,10 @@ export function AppScreenRouter({
             // Gather what the confirmation needs to say *what* is going
             // away, and what an undo would need to put the files back.
             const idSet = new Set(ids);
-            const groups = (library.duplicates ?? []) as Array<{
-              items?: MediaItem[];
-            }>;
+            // Use the scan on screen: burst picks are not in the exact-duplicate groups.
+            const groups = (
+              duplicatesMode === "bursts" ? library.burstGroups : (library.duplicates ?? [])
+            ) as Array<{ items?: MediaItem[] }>;
             const itemById = new Map<string, MediaItem>();
             for (const group of groups) {
               for (const item of group.items ?? []) itemById.set(item.id, item);
@@ -612,15 +613,15 @@ export function AppScreenRouter({
             const undoItems = ids
               .map((id) => itemById.get(id))
               .filter((item): item is MediaItem => item != null);
-            const reclaimable = undoItems.reduce((total, item) => total + (item.size || 0), 0);
+            const movedBytes = undoItems.reduce((total, item) => total + (item.size || 0), 0);
             const affectedGroups = groups.filter((group) =>
               (group.items ?? []).some((item) => idSet.has(item.id)),
             ).length;
             const summary = `${affectedGroups} group${
               affectedGroups === 1 ? "" : "s"
             } · ${ids.length} file${ids.length === 1 ? "" : "s"} · ${formatBytesSimple(
-              reclaimable,
-            )} reclaimable`;
+              movedBytes,
+            )} to Trash`;
             itemPendingDeleteRef.current = { ids, undoItems, summary };
             setItemPendingDeleteCount(ids.length);
             setItemPendingDeleteSummary(summary);
