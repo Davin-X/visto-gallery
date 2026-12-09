@@ -1,0 +1,60 @@
+// @vitest-environment jsdom
+import { fireEvent, renderHook } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { tauri } from "../../engine/commands/tauri";
+import { useViewerStore } from "../../engine/stores";
+import type { MediaItem } from "../../engine/types/media";
+import { type AppShortcutContext, useAppShortcuts } from "./useAppShortcuts";
+
+const photo = { id: "a", path: "/tmp/a.jpg", kind: "photo" } as MediaItem;
+
+function setup(overrides: Partial<AppShortcutContext> = {}) {
+  const context = {
+    screen: "Viewer",
+    modalOpen: false,
+    requestLooseDelete: vi.fn(),
+    showErrorNotice: vi.fn(),
+    ...overrides,
+  } as unknown as AppShortcutContext;
+  renderHook(() => useAppShortcuts(context));
+  return context;
+}
+
+describe("open item shortcuts", () => {
+  const copyImage = vi.spyOn(tauri.items, "copyImage").mockResolvedValue(undefined);
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { value: { writeText } });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    useViewerStore.setState({ loose: [], looseIndex: 0 });
+  });
+
+  it("copies the photo, its path, and asks before trashing", () => {
+    useViewerStore.setState({ loose: [photo], looseIndex: 0 });
+    const context = setup();
+    fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true });
+    fireEvent.keyDown(window, { key: "ç", code: "KeyC", metaKey: true, altKey: true });
+    fireEvent.keyDown(window, { key: "Backspace", metaKey: true });
+    expect(copyImage).toHaveBeenCalledExactlyOnceWith(photo.path);
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(photo.path);
+    expect(context.requestLooseDelete).toHaveBeenCalledExactlyOnceWith(photo);
+  });
+
+  it("never trashes a library item or copies a video as an image", () => {
+    const context = setup({ screen: "Video", playbackItem: { ...photo, kind: "video" } });
+    fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true });
+    fireEvent.keyDown(window, { key: "Backspace", metaKey: true });
+    expect(copyImage).not.toHaveBeenCalled();
+    expect(context.requestLooseDelete).not.toHaveBeenCalled();
+  });
+
+  it("does nothing behind a dialog or outside the viewer", () => {
+    useViewerStore.setState({ loose: [photo], looseIndex: 0 });
+    const behind = setup({ modalOpen: true });
+    const elsewhere = setup({ screen: "Library" });
+    fireEvent.keyDown(window, { key: "Backspace", metaKey: true });
+    expect(behind.requestLooseDelete).not.toHaveBeenCalled();
+    expect(elsewhere.requestLooseDelete).not.toHaveBeenCalled();
+  });
+});

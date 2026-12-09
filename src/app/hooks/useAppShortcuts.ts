@@ -1,8 +1,11 @@
 import type { RefObject } from "react";
+import { tauri } from "../../engine/commands/tauri";
 import { useKeyboard } from "../../engine/hooks/useKeyboard";
 import { useLibraryStore, useSlideshowStore, useViewerStore } from "../../engine/stores";
+import type { MediaItem } from "../../engine/types/media";
 import type { Screen } from "../screen";
 import { isExportShortcut } from "../shortcuts";
+import type { ShowErrorNotice } from "../types";
 import { setScreen, useNavigationStore } from "../useNavigationStore";
 
 export interface AppShortcutContext {
@@ -17,6 +20,10 @@ export interface AppShortcutContext {
   exportToBatch: () => void;
   navigateViewer: (delta: number) => void;
   openViewer: (id: string) => void;
+  playbackItem: MediaItem | null;
+  looseVideo: boolean;
+  requestLooseDelete: (item: MediaItem) => void;
+  showErrorNotice: ShowErrorNotice;
 }
 
 function isEditableTarget(target: HTMLElement) {
@@ -34,6 +41,38 @@ function isEditableTarget(target: HTMLElement) {
  */
 export function useAppShortcuts(context: AppShortcutContext) {
   useKeyboard([(e) => handleAppShortcut(e, context)]);
+}
+
+/** ⌘C, ⌥⌘C and ⌘⌫ for the photo or video on screen. True when handled. */
+function handleOpenItemShortcut(e: KeyboardEvent, context: AppShortcutContext) {
+  const { screen } = context;
+  if (screen !== "Viewer" && screen !== "Video") return false;
+  if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.repeat) return false;
+  if (isEditableTarget(e.target as HTMLElement)) return false;
+  const viewer = useViewerStore.getState();
+  const loose = screen === "Video" ? context.looseVideo : viewer.loose.length > 0;
+  const item =
+    screen === "Video"
+      ? context.playbackItem
+      : loose
+        ? viewer.loose[viewer.looseIndex]
+        : useLibraryStore.getState().viewerSelected;
+  if (!item) return false;
+  const failed = (error: unknown) => context.showErrorNotice(error, "Could not copy");
+  // `code`, not `key`: Option turns C into "ç" on a Mac.
+  if (e.code === "KeyC" && e.altKey) {
+    void navigator.clipboard.writeText(item.path).catch(failed);
+  } else if (e.key.toLowerCase() === "c" && !e.altKey) {
+    // Selected text (file name, details) keeps the normal Copy.
+    if (item.kind === "video" || window.getSelection()?.toString()) return false;
+    void tauri.items.copyImage(item.path).catch(failed);
+  } else if (e.key === "Backspace" && !e.altKey && loose) {
+    context.requestLooseDelete(item);
+  } else {
+    return false;
+  }
+  e.preventDefault();
+  return true;
 }
 
 function handleAppShortcut(e: KeyboardEvent, context: AppShortcutContext) {
@@ -57,6 +96,8 @@ function handleAppShortcut(e: KeyboardEvent, context: AppShortcutContext) {
   // While a modal is open, every key belongs to it (the dialogs own Enter
   // and Escape) instead of the global shortcut map.
   if (modalOpen) return;
+
+  if (handleOpenItemShortcut(e, context)) return;
 
   // ⌘[ / ⌘] walk Back and Forward, as in Finder and Safari.
   if (mod && (e.key === "[" || e.key === "]") && !isEditableTarget(e.target as HTMLElement)) {

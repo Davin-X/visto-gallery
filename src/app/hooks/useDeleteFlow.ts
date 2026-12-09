@@ -62,6 +62,13 @@ export function useDeleteFlow({
     [refreshLibraryStats, showErrorNotice, showNotice],
   );
 
+  // A file opened from outside the library has no catalog row to summarize.
+  const requestLooseDelete = (item: MediaItem) => {
+    itemPendingDeleteRef.current = { ids: [item.id], looseItem: item };
+    setItemPendingDeleteCount(1);
+    setItemPendingDeleteSummary(null);
+  };
+
   const confirmDeleteItem = () => {
     if (itemPendingDeleteCount === 0 || !itemPendingDeleteRef.current) return;
     const request = itemPendingDeleteRef.current;
@@ -144,5 +151,6 @@ export function useDeleteFlow({
     itemPendingDeleteRef,
     deleteItemDialogRef,
     confirmDeleteItem,
+    requestLooseDelete,
   };
 }
