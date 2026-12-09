@@ -82,7 +82,8 @@ export function AdvancedPanel(props: {
         </h2>
         <p className="settings-section-desc">
           Back up albums, tags, ratings, Smart Albums, and library settings in one versioned SQLite
-          snapshot. Original media files are never copied or modified.
+          snapshot. Original media files are never copied or modified, and neither are the
+          originals saved by <b>Replace original</b>: back up the app data folder to keep those.
         </p>
         <div className="settings-row">
           <div className="settings-row-label">
