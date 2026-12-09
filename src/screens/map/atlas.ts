@@ -1,5 +1,6 @@
 import countries from "./countries.json";
 import { mapScale, type MapSize, type MapView } from "./geometry";
+import { labelsInView } from "./places";
 
 // Natural Earth 1:50m Admin 0 countries, v5.1.2, public domain.
 // Rebuilt by scripts/build-atlas.mjs: rounded to two decimals and simplified to about 2 km.
@@ -32,6 +33,7 @@ export function drawAtlas(canvas: HTMLCanvasElement, view: MapView, size: MapSiz
   context.scale(ratio, ratio);
 
   const css = getComputedStyle(canvas);
+  context.save();
   context.translate(
     size.width / 2 - view.longitude * scale,
     size.height / 2 + view.latitude * scale,
@@ -43,4 +45,46 @@ export function drawAtlas(canvas: HTMLCanvasElement, view: MapView, size: MapSiz
   context.fill(shapes, "evenodd");
   context.strokeStyle = css.getPropertyValue("--map-coast").trim();
   context.stroke(shapes);
+  context.restore();
+  drawLabels(context, css, view, size);
+}
+
+function drawLabels(
+  context: CanvasRenderingContext2D,
+  css: CSSStyleDeclaration,
+  view: MapView,
+  size: MapSize,
+) {
+  const family = css.fontFamily || "system-ui, sans-serif";
+  const font = (kind: "country" | "city") =>
+    kind === "country" ? `600 10px ${family}` : `500 11px ${family}`;
+  const labels = labelsInView(view, size, (text, kind) => {
+    context.font = font(kind);
+    return context.measureText(kind === "country" ? text.toUpperCase() : text).width;
+  });
+  const ink = css.getPropertyValue("--map-label").trim();
+  const halo = css.getPropertyValue("--map-land").trim();
+  context.textBaseline = "middle";
+  context.lineJoin = "round";
+  context.lineWidth = 3;
+  context.strokeStyle = halo;
+  for (const { text, x, y, kind } of labels) {
+    context.font = font(kind);
+    context.fillStyle = ink;
+    if (kind === "country") {
+      context.globalAlpha = 0.7;
+      context.textAlign = "center";
+      const label = text.toUpperCase();
+      context.strokeText(label, x, y);
+      context.fillText(label, x, y);
+      context.globalAlpha = 1;
+    } else {
+      context.textAlign = "left";
+      context.beginPath();
+      context.arc(x, y, 2, 0, Math.PI * 2);
+      context.fill();
+      context.strokeText(text, x + 5, y);
+      context.fillText(text, x + 5, y);
+    }
+  }
 }

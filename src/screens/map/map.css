@@ -30,6 +30,7 @@
 
 .photo-map-atlas {
   --map-land: color-mix(in srgb, var(--ink) 9%, var(--surface));
+  --map-label: color-mix(in srgb, var(--ink) 78%, var(--surface));
   --map-coast: color-mix(in srgb, var(--muted) 60%, var(--surface));
   position: relative;
   isolation: isolate;

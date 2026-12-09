@@ -9,6 +9,7 @@ import type { MediaItem } from "../engine/types/media";
 import { formatItemDate } from "../engine/utils/mediaDate";
 import { drawAtlas } from "./map/atlas";
 import { dateRange } from "./map/dates";
+import { nearestPlace } from "./map/places";
 import {
   clustersInView,
   fitView,
@@ -45,6 +46,8 @@ export default function MapScreen({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ x: number; y: number; view: typeof view } | null>(null);
   const dragFrame = useRef<number | null>(null);
+  const motionFrame = useRef<number | null>(null);
+  const flick = useRef({ x: 0, y: 0, time: 0, vx: 0, vy: 0 });
   const dragPoint = useRef<{ x: number; y: number } | null>(null);
   const fitted = useRef(false);
 
@@ -104,6 +107,7 @@ export default function MapScreen({
     return () => {
       observer.disconnect();
       if (dragFrame.current !== null) cancelAnimationFrame(dragFrame.current);
+      if (motionFrame.current !== null) cancelAnimationFrame(motionFrame.current);
     };
   }, []);
 
@@ -138,6 +142,7 @@ export default function MapScreen({
       // Pinch arrives as ctrl+wheel with small deltas.
       const factor = Math.exp(-event.deltaY * lines * (event.ctrlKey ? 0.01 : 0.002));
       const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      stopMotion();
       setView((current) => zoomAt(current, factor, point, size));
     };
     canvas.addEventListener("wheel", onWheel, { passive: false });
@@ -151,17 +156,80 @@ export default function MapScreen({
     return photos.filter((photo) => ids.has(photo.id));
   }, [photos, group, clusters]);
   const selected = photos.find((photo) => photo.id === selectedId);
+  // Name the area by the middle of the listed photos' bounding box.
+  const groupPlace = useMemo(() => {
+    if (!groupPhotos.length) return null;
+    // A loop, not Math.min(...), which fails on very large libraries.
+    let [south, north, west, east] = [90, -90, 180, -180];
+    for (const { latitude, longitude } of groupPhotos) {
+      [south, north] = [Math.min(south, latitude), Math.max(north, latitude)];
+      [west, east] = [Math.min(west, longitude), Math.max(east, longitude)];
+    }
+    // Photos spread over more than a few degrees have no single place to name.
+    if (north - south > 4 || east - west > 4) return null;
+    return nearestPlace((south + north) / 2, (west + east) / 2);
+  }, [groupPhotos]);
 
   const showAll = () => {
+    stopMotion();
     setGroup(null);
     setLimit(PAGE_SIZE);
     setView(fitView(photos, size));
   };
 
-  const zoomBy = (factor: number) =>
-    setView((current) => zoomAt(current, factor, { x: size.width / 2, y: size.height / 2 }, size));
+  const stopMotion = () => {
+    if (motionFrame.current !== null) cancelAnimationFrame(motionFrame.current);
+    motionFrame.current = null;
+  };
+
+  // Ease a zoom over ~200 ms, or jump when the system asks for reduced motion.
+  const animateZoom = (factor: number, point: { x: number; y: number }) => {
+    stopMotion();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setView((current) => zoomAt(current, factor, point, size));
+      return;
+    }
+    const start = performance.now();
+    let done = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - start) / 200);
+      const eased = 1 - (1 - t) ** 3;
+      const part = factor ** (eased - done);
+      done = eased;
+      setView((current) => zoomAt(current, part, point, size));
+      motionFrame.current = t < 1 ? requestAnimationFrame(step) : null;
+    };
+    motionFrame.current = requestAnimationFrame(step);
+  };
+
+  // Keep drifting after a flick, slowing down like a rolling map.
+  const coast = (vx: number, vy: number) => {
+    stopMotion();
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = Math.min(48, now - last);
+      last = now;
+      [vx, vy] = [vx * 0.94 ** (dt / 16), vy * 0.94 ** (dt / 16)];
+      setView((current) => {
+        const scale = mapScale(size, current.zoom);
+        return scale
+          ? moveMap(
+              current,
+              current.latitude + (vy * dt) / scale,
+              current.longitude - (vx * dt) / scale,
+              size,
+            )
+          : current;
+      });
+      motionFrame.current = Math.hypot(vx, vy) > 0.02 ? requestAnimationFrame(step) : null;
+    };
+    motionFrame.current = requestAnimationFrame(step);
+  };
+
+  const zoomBy = (factor: number) => animateZoom(factor, { x: size.width / 2, y: size.height / 2 });
 
   const selectPhoto = (photo: PhotoLocation) => {
+    stopMotion();
     // Keep the list put while the map moves to the photo.
     if (!group) setGroup(new Set(groupPhotos.map((item) => item.id)));
     setSelectedId(photo.id);
@@ -232,17 +300,33 @@ export default function MapScreen({
             onDoubleClick={(event) => {
               const rect = event.currentTarget.getBoundingClientRect();
               const point = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-              setView((current) => zoomAt(current, event.shiftKey ? 0.5 : 2, point, size));
+              animateZoom(event.shiftKey ? 0.5 : 2, point);
             }}
             onPointerDown={(event) => {
               if (event.button !== 0 || view.zoom === 1) return;
+              stopMotion();
               event.currentTarget.setPointerCapture(event.pointerId);
               drag.current = { x: event.clientX, y: event.clientY, view };
+              flick.current = {
+                x: event.clientX,
+                y: event.clientY,
+                time: event.timeStamp,
+                vx: 0,
+                vy: 0,
+              };
             }}
             onPointerMove={(event) => {
               const origin = drag.current;
               if (!origin) return;
               dragPoint.current = { x: event.clientX, y: event.clientY };
+              const f = flick.current;
+              const dt = event.timeStamp - f.time;
+              if (dt > 0) {
+                // Smoothed pointer speed in pixels per millisecond.
+                f.vx = 0.7 * f.vx + (0.3 * (event.clientX - f.x)) / dt;
+                f.vy = 0.7 * f.vy + (0.3 * (event.clientY - f.y)) / dt;
+                [f.x, f.y, f.time] = [event.clientX, event.clientY, event.timeStamp];
+              }
               if (dragFrame.current !== null) return;
               dragFrame.current = requestAnimationFrame(() => {
                 dragFrame.current = null;
@@ -259,6 +343,16 @@ export default function MapScreen({
                   ),
                 );
               });
+            }}
+            onPointerUp={(event) => {
+              const f = flick.current;
+              const moving = drag.current && event.timeStamp - f.time < 80;
+              if (moving && Math.hypot(f.vx, f.vy) > 0.1) {
+                if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                  // Same direction as a drag: the map follows the pointer.
+                  coast(f.vx, f.vy);
+                }
+              }
             }}
             onLostPointerCapture={() => {
               drag.current = null;
@@ -384,7 +478,11 @@ export default function MapScreen({
                   <h2>
                     {countLabel(groupPhotos)} {group ? "here" : "in view"}
                   </h2>
-                  {groupPhotos.length > 0 && <small>{dateRange(groupPhotos)}</small>}
+                  {groupPhotos.length > 0 && (
+                    <small>
+                      {[groupPlace, dateRange(groupPhotos)].filter(Boolean).join(" · ")}
+                    </small>
+                  )}
                 </div>
                 {(group || groupPhotos.length < photos.length) && (
                   <button type="button" className="quiet-button" onClick={showAll}>
