@@ -17,7 +17,7 @@ export interface MapLabel {
 }
 
 /** Natural Earth's label zoom, which is the web-map zoom level where the world is 256 * 2^z pixels wide. */
-export function labelZoom(view: MapView, size: MapSize): number {
+function labelZoom(view: MapView, size: MapSize): number {
   const scale = mapScale(size, view.zoom);
   return scale ? Math.log2((360 * scale) / 256) : 0;
 }
@@ -47,6 +47,21 @@ export function nearestPlace(latitude: number, longitude: number): string | null
  * Labels worth drawing at this view: countries first, then cities, skipping any
  * that would overlap one already placed. `width` measures a label in pixels.
  */
+type Box = { left: number; right: number; top: number; bottom: number };
+
+/** The screen rectangle a label takes. City labels sit right of their dot; country labels are centered. */
+export function labelBox(
+  label: MapLabel,
+  width: (text: string, kind: MapLabel["kind"]) => number,
+): Box {
+  const w = width(label.text, label.kind);
+  const left = label.kind === "city" ? label.x - 4 : label.x - w / 2;
+  return { left, right: left + w + 8, top: label.y - 8, bottom: label.y + 8 };
+}
+
+export const boxesOverlap = (a: Box, b: Box) =>
+  a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
 export function labelsInView(
   view: MapView,
   size: MapSize,
@@ -65,18 +80,11 @@ export function labelsInView(
   for (const [name, , latitude, longitude, min] of places) {
     if (zoom >= min) add(name, "city", latitude, longitude);
   }
-  const placed: Array<{ left: number; right: number; top: number; bottom: number }> = [];
+  const placed: Box[] = [];
   const labels: MapLabel[] = [];
   for (const label of candidates) {
-    const half = width(label.text, label.kind) / 2;
-    // City labels sit right of their dot; country labels are centered.
-    const left = label.kind === "city" ? label.x - 4 : label.x - half;
-    const box = { left, right: left + half * 2 + 8, top: label.y - 8, bottom: label.y + 8 };
-    if (
-      placed.some(
-        (p) => box.left < p.right && box.right > p.left && box.top < p.bottom && box.bottom > p.top,
-      )
-    ) {
+    const box = labelBox(label, width);
+    if (placed.some((p) => boxesOverlap(box, p))) {
       continue;
     }
     placed.push(box);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WORLD_VIEW } from "./geometry";
-import { labelsInView, nearestPlace } from "./places";
+import { boxesOverlap, labelBox, labelsInView, nearestPlace } from "./places";
 
 const size = { width: 900, height: 500 };
 const width = (text: string) => text.length * 6;
@@ -21,7 +21,7 @@ describe("labelsInView", () => {
     expect(europe.filter((label) => label.kind === "city").length).toBeGreaterThan(5);
     for (const [i, a] of europe.entries()) {
       for (const b of europe.slice(i + 1)) {
-        expect(Math.abs(a.x - b.x) < 4 && Math.abs(a.y - b.y) < 4).toBe(false);
+        expect(boxesOverlap(labelBox(a, width), labelBox(b, width))).toBe(false);
       }
     }
   });

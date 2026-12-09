@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CachedThumbnail } from "../design/components/CachedThumbnail";
 import { KindBadge } from "../design/components/KindBadge";
 import { MapPinIcon, MinusIcon, PlusIcon } from "../design/components/icons";
@@ -14,6 +14,7 @@ import {
   clustersInView,
   fitView,
   mapScale,
+  type MapSize,
   moveMap,
   MAX_ZOOM,
   WORLD_VIEW,
@@ -47,7 +48,23 @@ export default function MapScreen({
   const drag = useRef<{ x: number; y: number; view: typeof view } | null>(null);
   const dragFrame = useRef<number | null>(null);
   const motionFrame = useRef<number | null>(null);
+  const zoomLeft = useRef<{
+    factor: number;
+    point: { x: number; y: number };
+    size: MapSize;
+    done: number;
+  } | null>(null);
   const flick = useRef({ x: 0, y: 0, time: 0, vx: 0, vy: 0 });
+
+  // Stopping mid-zoom applies the rest at once, so quick repeated zooms add up.
+  const stopMotion = useCallback(() => {
+    if (motionFrame.current !== null) cancelAnimationFrame(motionFrame.current);
+    motionFrame.current = null;
+    const left = zoomLeft.current;
+    zoomLeft.current = null;
+    if (left)
+      setView((current) => zoomAt(current, left.factor ** (1 - left.done), left.point, left.size));
+  }, []);
   const dragPoint = useRef<{ x: number; y: number } | null>(null);
   const fitted = useRef(false);
 
@@ -147,7 +164,7 @@ export default function MapScreen({
     };
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => canvas.removeEventListener("wheel", onWheel);
-  }, [size]);
+  }, [size, stopMotion]);
 
   const clusters = useMemo(() => clustersInView(photos, view, size), [photos, view, size]);
   // The rail follows the map: a clicked cluster, else whatever is in view.
@@ -177,11 +194,6 @@ export default function MapScreen({
     setView(fitView(photos, size));
   };
 
-  const stopMotion = () => {
-    if (motionFrame.current !== null) cancelAnimationFrame(motionFrame.current);
-    motionFrame.current = null;
-  };
-
   // Ease a zoom over ~200 ms, or jump when the system asks for reduced motion.
   const animateZoom = (factor: number, point: { x: number; y: number }) => {
     stopMotion();
@@ -190,14 +202,16 @@ export default function MapScreen({
       return;
     }
     const start = performance.now();
-    let done = 0;
+    const run = { factor, point, size, done: 0 };
+    zoomLeft.current = run;
     const step = (now: number) => {
       const t = Math.min(1, (now - start) / 200);
       const eased = 1 - (1 - t) ** 3;
-      const part = factor ** (eased - done);
-      done = eased;
+      const part = factor ** (eased - run.done);
+      run.done = eased;
       setView((current) => zoomAt(current, part, point, size));
-      motionFrame.current = t < 1 ? requestAnimationFrame(step) : null;
+      if (t < 1) motionFrame.current = requestAnimationFrame(step);
+      else motionFrame.current = zoomLeft.current = null;
     };
     motionFrame.current = requestAnimationFrame(step);
   };
