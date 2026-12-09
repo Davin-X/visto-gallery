@@ -1669,6 +1669,7 @@ function LibraryScreen(props: LibraryScreenProps) {
                           type="checkbox"
                           checked={selectedIdSet.has(item.id)}
                           onChange={() => props.onToggleSelect(item.id)}
+                          aria-label={`Select ${item.name}`}
                           title={
                             selectedIdSet.has(item.id)
                               ? "Remove from selection"
@@ -1921,6 +1922,7 @@ function LibraryScreen(props: LibraryScreenProps) {
                                       type="checkbox"
                                       checked={selectedIdSet.has(item.id)}
                                       onChange={() => props.onToggleSelect(item.id)}
+                                      aria-label={`Select ${item.name}`}
                                       title={
                                         selectedIdSet.has(item.id)
                                           ? "Remove from selection"
@@ -2108,6 +2110,7 @@ function LibraryScreen(props: LibraryScreenProps) {
                         type="checkbox"
                         checked={selectedIdSet.has(item.id)}
                         onChange={() => props.onToggleSelect(item.id)}
+                        aria-label={`Select ${item.name}`}
                         title={
                           selectedIdSet.has(item.id) ? "Remove from selection" : "Add to selection"
                         }
