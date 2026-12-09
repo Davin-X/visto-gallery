@@ -41,6 +41,8 @@ import {
   calculateVirtualGridWindow,
   computeVirtualGridLayout,
   restoreScrollOffset,
+  rememberedScroll,
+  rememberScroll,
 } from "./library/scrollRestore";
 export { calculateVirtualGridWindow };
 import { toDateInputValue } from "../engine/utils/dateRange";
@@ -80,32 +82,6 @@ import { buildItemContextMenu } from "../engine/utils/itemContextMenu";
 import { LibraryInspector } from "./library/LibraryInspector";
 import type { LibraryScreenProps } from "./library/types";
 const GALLERY_PAGE_SIZE = 180;
-/**
- * Scroll offsets remembered per view.
- *
- * Switching a type tab, album, source or screen used to send the user back to
- * the top of the grid. The map lives at module scope so it survives the
- * Library screen unmounting during navigation. Only the most recent views are
- * kept; older entries fall off so the map cannot grow without bound.
- */
-interface RememberedScroll {
-  scrollTop: number;
-  /** Items loaded when the offset was taken, used to refill the same depth. */
-  itemCount: number;
-  /** Progressive-render limit for the non-virtual layouts. */
-  renderLimit: number;
-}
-const rememberedScroll = new Map<string, RememberedScroll>();
-const MAX_REMEMBERED_SCROLL_VIEWS = 40;
-function rememberScroll(key: string, value: RememberedScroll) {
-  rememberedScroll.delete(key);
-  rememberedScroll.set(key, value);
-  while (rememberedScroll.size > MAX_REMEMBERED_SCROLL_VIEWS) {
-    const oldest = rememberedScroll.keys().next().value;
-    if (oldest === undefined) break;
-    rememberedScroll.delete(oldest);
-  }
-}
 /**
  * The heading above the grid.
  *
@@ -1067,13 +1043,19 @@ function LibraryScreen(props: LibraryScreenProps) {
   const selectionSummary = hasCompletePhotoSelection
     ? `${selectionCount} ${props.selectedIds.length === 1 ? "photo" : "photos"} selected`
     : `${selectionCount} selected`;
-  // Select-all now lives in the selection bar and is scoped to the items the
-  // screen is actually showing (including the Hidden and album views).
+  // Select all covers every item matching the view (album, source, search),
+  // including pages not loaded yet; the screen's toggle fetches those ids.
+  const moreToLoad = props.hiddenView ? library.hiddenHasMore : library.hasMore;
+  const matchingCount = moreToLoad
+    ? props.hiddenView
+      ? library.hiddenCount
+      : library.totalCount
+    : props.items.length;
   const allVisibleSelected =
-    props.items.length > 0 && props.items.every((item) => selectedIdSet.has(item.id));
-  const toggleSelectAllVisible = () => {
-    props.onSetSelection?.(allVisibleSelected ? [] : props.items.map((item) => item.id));
-  };
+    props.items.length > 0 &&
+    props.items.every((item) => selectedIdSet.has(item.id)) &&
+    (!moreToLoad || props.selectedIds.length >= matchingCount);
+  const toggleSelectAllVisible = () => props.onToggleSelectAll?.();
 
   const searchInHeading = !inAlbum && !props.hiddenView;
   const searchField = (
@@ -1522,10 +1504,16 @@ function LibraryScreen(props: LibraryScreenProps) {
                   type="button"
                   className="selection-bar-action"
                   onClick={toggleSelectAllVisible}
-                  title={allVisibleSelected ? "Deselect all shown items" : "Select all shown items"}
+                  title={
+                    allVisibleSelected
+                      ? "Deselect all matching items"
+                      : `Select all ${matchingCount.toLocaleString()} matching items`
+                  }
                 >
                   <CheckIcon size={12} />
-                  {allVisibleSelected ? "Deselect all" : "Select all"}
+                  {allVisibleSelected
+                    ? "Deselect all"
+                    : `Select all ${matchingCount.toLocaleString()}`}
                 </button>
                 <SplitButton
                   label="View"
@@ -1657,6 +1645,7 @@ function LibraryScreen(props: LibraryScreenProps) {
                           type="checkbox"
                           checked={selectedIdSet.has(item.id)}
                           onChange={() => props.onToggleSelect(item.id)}
+                          aria-label={`Select ${item.name}`}
                           title={
                             selectedIdSet.has(item.id)
                               ? "Remove from selection"
@@ -1909,6 +1898,7 @@ function LibraryScreen(props: LibraryScreenProps) {
                                       type="checkbox"
                                       checked={selectedIdSet.has(item.id)}
                                       onChange={() => props.onToggleSelect(item.id)}
+                                      aria-label={`Select ${item.name}`}
                                       title={
                                         selectedIdSet.has(item.id)
                                           ? "Remove from selection"
@@ -2096,6 +2086,7 @@ function LibraryScreen(props: LibraryScreenProps) {
                         type="checkbox"
                         checked={selectedIdSet.has(item.id)}
                         onChange={() => props.onToggleSelect(item.id)}
+                        aria-label={`Select ${item.name}`}
                         title={
                           selectedIdSet.has(item.id) ? "Remove from selection" : "Add to selection"
                         }

@@ -80,7 +80,22 @@ export const useBatchStore = create<BatchState>()(
       exportBatch: async () => {
         const library = useLibraryStore.getState();
         const selected = new Set(library.selectedIds);
-        const items = library.items.filter((item) => selected.has(item.id));
+        const loaded = library.items.filter((item) => selected.has(item.id));
+        // Select all can pick items on pages that were never loaded; fetch those by id.
+        const items =
+          loaded.length === selected.size
+            ? loaded
+            : await tauri.library.getItemsByIds([...selected]).catch(() => null);
+        // Never export a silent subset: a failed or short lookup blocks the export.
+        if (!items || items.length !== selected.size) {
+          set({
+            error: items
+              ? `Only ${items.length} of ${selected.size} selected items are still in the library. Reselect and try again.`
+              : "Could not load the selected items. Try exporting again.",
+            result: null,
+          });
+          return;
+        }
         const { outputFolder, pattern, format, quality, stripMetadata, removeLocation } = get();
         const { maxDimension, preset } = get();
 

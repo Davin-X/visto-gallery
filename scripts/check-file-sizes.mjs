@@ -9,9 +9,9 @@ const PATTERNS = ["src/*.ts", "src/*.tsx", "src-tauri/src/*.rs", "scripts/*.mjs"
 // Lower a number (or delete the entry) when you split a file. Never raise one.
 const OVERSIZED = {
   "src-tauri/src/commands/library.rs": 1757,
-  "src-tauri/src/commands/media.rs": 1740,
+  "src-tauri/src/commands/media.rs": 1723,
   "src-tauri/src/commands/junk.rs": 1881,
-  "src/screens/LibraryScreen.tsx": 2288,
+  "src/screens/LibraryScreen.tsx": 2279,
   "src/engine/stores/useLibraryStore.ts": 1218,
   "src/screens/DuplicatesScreen.tsx": 1566,
   "src/screens/EditScreen.tsx": 1278,
@@ -23,7 +23,6 @@ const OVERSIZED = {
   "src/screens/ViewerScreen.tsx": 1051,
   "src/screens/CleanupScreen.tsx": 1148,
   "src/app/AppDialogs.tsx": 1095,
-  "src-tauri/src/commands/edit_recipes.rs": 1101,
 };
 
 const files = execFileSync("git", ["ls-files", ...PATTERNS], { encoding: "utf8" })

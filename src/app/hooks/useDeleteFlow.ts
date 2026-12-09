@@ -31,8 +31,8 @@ export function useDeleteFlow({
   const itemPendingDeleteRef = useRef<DeleteRequest | null>(null);
   const deleteItemDialogRef = useRef<HTMLDivElement | null>(null);
 
-  // Put trashed duplicates back where they were and re-import them so the
-  // catalog matches disk. Best effort — entries that cannot be found in the
+  // Put trashed duplicates back where they were and re-import them; the
+  // backend also restores their albums, tags, ratings and edit history. Best effort — entries that cannot be found in the
   // Trash are reported rather than silently skipped.
   const restoreTrashedItems = useCallback(
     async (items: MediaItem[]) => {
@@ -114,13 +114,11 @@ export function useDeleteFlow({
           const warning = result.catalogWarning
             ? " The catalog could not be updated; rescan to refresh the library."
             : "";
-          // Lead with the space that is actually gone from the disk, which is
-          // the number people care about after a duplicate cleanup.
-          const reclaimed =
-            result.bytes > 0 ? ` — ${formatBytesSimple(result.bytes)} reclaimed` : "";
+          // The space is freed only when the Trash is emptied, so say "moved", not "reclaimed".
+          const size = result.bytes > 0 ? ` (${formatBytesSimple(result.bytes)})` : "";
           const message = `Moved ${moved.toLocaleString()} item${
             moved === 1 ? "" : "s"
-          } to Trash${reclaimed}.${suffix}${warning}`;
+          }${size} to Trash.${suffix}${warning}`;
           // Duplicate cleanup passes the full items so the notice can offer an
           // undo; everything else keeps the plain confirmation.
           if (request.undoItems?.length) {

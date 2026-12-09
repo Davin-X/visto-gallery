@@ -11,6 +11,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - In the viewer and video player: ⌘C copies the photo, ⌥⌘C copies the path, and ⌘⌫ moves a file opened from outside the library to Trash.
 
 ### Fixed
+- **Select all** in the Library and Hidden views now selects every matching item, not just the first 250 loaded, and Batch export and metadata editing receive all of them. The button shows how many items it will select.
+- Selection checkboxes on tiles now name their file for VoiceOver (“Select IMG_0042.jpg”) instead of repeating “Add to selection”.
+- The video seek bar speaks the playback position as time (“1:05 of 3:20”) instead of a raw number of seconds.
+- **Undo** after moving duplicates or burst shots to Trash now brings back their albums, tags, ratings and edit history, not just the file. Saved edit originals are kept for 30 days after a file goes to Trash.
+- Clicking **Replace original** again, or **Restore original**, while a replace is still saving no longer risks overwriting the saved original with half-edited bytes.
+- Settings → Catalog backup now says that originals saved by Replace original are not in the backup.
+- Burst cleanup now shows the right group count and offers Undo; it used to count only exact duplicates.
+- The Trash notice says how much was moved rather than “reclaimed”: the space is freed only when the Trash is emptied.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
 
 ## [0.7.4] - 2026-12-06

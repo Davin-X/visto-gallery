@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import { tauri } from "../engine/commands/tauri";
 import { clearEditDraft } from "../engine/stores";
@@ -25,6 +25,7 @@ import type { LayoutMode, MediaItem } from "../engine/types/media";
 import type { DeleteRequest } from "../engine/types/deleteRequest";
 import { formatBytesSimple } from "../engine/utils/mediaTypes";
 import type { Screen } from "./screen";
+import { useItemsByIds } from "../screens/useItemsByIds";
 import { buildItemContextMenu, type ItemMenuActions } from "../engine/utils/itemContextMenu";
 
 const MapScreen = lazy(() => import("../screens/MapScreen"));
@@ -94,6 +95,8 @@ interface AppScreenRouterProps {
   playVideoInBackground: (id?: string, scope?: "library" | "hidden") => void;
 }
 
+const NO_IDS: string[] = [];
+
 export function AppScreenRouter({
   screen,
   library,
@@ -158,6 +161,13 @@ export function AppScreenRouter({
   playVideoInBackground,
 }: AppScreenRouterProps) {
   const [duplicatesMode, setDuplicatesMode] = useState<ScanMode>("media");
+  // A second Replace while the first is writing would back up half-edited bytes.
+  const replacingRef = useRef(false);
+  // Only resolve the selection while Batch is open; elsewhere it would refetch on every click.
+  const batchItems = useItemsByIds(
+    screen === "Batch" ? library.selectedIds : NO_IDS,
+    library.items,
+  );
   const openViewerEdit = async (item: MediaItem) => {
     await edit.saveDraft();
     await edit.open(item);
@@ -416,6 +426,8 @@ export function AppScreenRouter({
                 showNotice("Replace original supports JPEG, PNG, and WebP. Save a copy instead.");
                 return;
               }
+              if (replacingRef.current) return;
+              replacingRef.current = true;
             }
             try {
               const v = edit.values || {};
@@ -487,6 +499,8 @@ export function AppScreenRouter({
               } else {
                 showErrorNotice(e, "Export failed");
               }
+            } finally {
+              if (inPlace) replacingRef.current = false;
             }
           }}
           onClearDraft={edit.clearDraft}
@@ -504,7 +518,7 @@ export function AppScreenRouter({
 
       {screen === "Batch" && (
         <BatchScreen
-          items={library.items.filter((i) => library.selectedIds.includes(i.id))}
+          items={batchItems}
           selectedIds={library.selectedIds}
           state={batch}
           onSetPattern={batch.setPattern}
@@ -597,9 +611,10 @@ export function AppScreenRouter({
             // Gather what the confirmation needs to say *what* is going
             // away, and what an undo would need to put the files back.
             const idSet = new Set(ids);
-            const groups = (library.duplicates ?? []) as Array<{
-              items?: MediaItem[];
-            }>;
+            // Use the scan on screen: burst picks are not in the exact-duplicate groups.
+            const groups = (
+              duplicatesMode === "bursts" ? library.burstGroups : (library.duplicates ?? [])
+            ) as Array<{ items?: MediaItem[] }>;
             const itemById = new Map<string, MediaItem>();
             for (const group of groups) {
               for (const item of group.items ?? []) itemById.set(item.id, item);
@@ -607,15 +622,15 @@ export function AppScreenRouter({
             const undoItems = ids
               .map((id) => itemById.get(id))
               .filter((item): item is MediaItem => item != null);
-            const reclaimable = undoItems.reduce((total, item) => total + (item.size || 0), 0);
+            const movedBytes = undoItems.reduce((total, item) => total + (item.size || 0), 0);
             const affectedGroups = groups.filter((group) =>
               (group.items ?? []).some((item) => idSet.has(item.id)),
             ).length;
             const summary = `${affectedGroups} group${
               affectedGroups === 1 ? "" : "s"
             } · ${ids.length} file${ids.length === 1 ? "" : "s"} · ${formatBytesSimple(
-              reclaimable,
-            )} reclaimable`;
+              movedBytes,
+            )} to Trash`;
             itemPendingDeleteRef.current = { ids, undoItems, summary };
             setItemPendingDeleteCount(ids.length);
             setItemPendingDeleteSummary(summary);

@@ -48,7 +48,7 @@ Not supported: Windows, Linux, iPad, and web browsers other than the bundled app
 - **No formal WCAG conformance claim.** The interface follows the practices above, but no audit against WCAG 2.2 AA has been done, so contrast and target sizes are best effort rather than certified.
 - **No app-level text scaling.** Font sizes follow the system web view; there is no "large text" setting, and increasing display zoom is untested.
 - **Increase Contrast and Reduce Transparency** are honoured only where the system web view passes them through. The custom surfaces (viewer chrome, video transport, slideshow) have not been checked with them on.
-- **The video player and slideshow** use custom controls. Keyboard shortcuts work, but the timeline is not a native slider and scrubbing with VoiceOver is not implemented.
+- **The video player and slideshow** use custom controls. The video timeline is a native slider that speaks the position ("1:05 of 3:20") and responds to arrow keys, but it has not been checked with VoiceOver yet.
 - **Drag and drop** (files onto the window, photos onto an album) has button alternatives on both paths, but the drop targets themselves are not keyboard operable.
 - **Editing** (crop, rotate, exposure) is pointer-driven. Values can be typed or reset with the keyboard, but the canvas itself cannot be dragged or fine-tuned without a pointer.
 - **Motion in the viewer** (zoom and pan) is not reduced by Reduce Motion; only decorative transitions are.

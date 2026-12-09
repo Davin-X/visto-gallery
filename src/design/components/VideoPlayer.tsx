@@ -1162,12 +1162,12 @@ function VideoPlayer({
             </span>
             <input
               type="range"
-              min={0}
               max={duration || 0}
               step={0.05}
               value={time}
               onChange={(e) => seek(Number(e.target.value))}
               aria-label="Seek"
+              aria-valuetext={`${formatDuration(duration > 0 ? Math.min(time, duration) : time)} of ${formatDuration(duration)}`}
             />
             <span className="video-time">{formatDuration(duration)}</span>
             <button

@@ -366,42 +366,6 @@ where
     })
 }
 
-/// Delete the catalog rows for `trashed` ids in one transaction, returning the
-/// journaled edit originals that were attached to them.
-pub(crate) async fn remove_trashed_rows(
-    db: &sqlx::SqlitePool,
-    trashed: &[String],
-) -> Result<Vec<String>, CommandError> {
-    let mut transaction = db
-        .begin()
-        .await
-        .map_err(|e| CommandError::database(format!("could not update the catalog: {}", e)))?;
-    let mut backup_files = Vec::new();
-    for id in trashed {
-        // Collect journaled originals before the FK cascade removes their rows,
-        // so the files do not linger in app data forever.
-        let backups: Vec<String> =
-            sqlx::query_scalar("SELECT backup_path FROM edit_backups WHERE media_id = ?")
-                .bind(id)
-                .fetch_all(&mut *transaction)
-                .await
-                .map_err(|e| {
-                    CommandError::database(format!("could not read edit backups: {}", e))
-                })?;
-        backup_files.extend(backups);
-
-        sqlx::query("DELETE FROM media_items WHERE id = ?")
-            .bind(id)
-            .execute(&mut *transaction)
-            .await
-            .map_err(|e| CommandError::database(format!("could not delete catalog row: {}", e)))?;
-    }
-    transaction.commit().await.map_err(|e| {
-        CommandError::database(format!("could not commit the catalog update: {}", e))
-    })?;
-    Ok(backup_files)
-}
-
 #[tauri::command]
 pub async fn move_to_trash(
     ids: Vec<String>,
@@ -703,15 +667,11 @@ fn trash_dirs_for(target: &std::path::Path) -> Vec<PathBuf> {
     dirs
 }
 
-/// Move items out of the Trash back to the paths they were trashed from.
-/// This deliberately avoids Finder automation: a plain filesystem move works
-/// no matter which sink trashed the file (Finder script or NSFileManager
-/// fallback) and it is testable without driving Finder. The caller re-imports
-/// the restored paths into the catalog afterwards.
-///
-/// A target must sit inside a registered library source and carry the same
-/// file name as the item, so a restore can only put a library file back where
-/// it came from, never place a Trash entry anywhere else on disk.
+/// Move items out of the Trash back to the paths they were trashed from, with a
+/// plain filesystem move (no Finder automation), so it works for either trash
+/// sink and is testable. The caller re-imports the restored paths afterwards.
+/// A target must sit inside a library source and carry the item's file name, so
+/// a restore never places a Trash entry anywhere else on disk.
 fn restore_from_trash(
     trash_dirs_for: &dyn Fn(&std::path::Path) -> Vec<PathBuf>,
     registered_roots: &[String],
@@ -749,9 +709,12 @@ fn restore_from_trash(
             ));
             continue;
         }
-        if target.exists() {
-            // Nothing to restore — the file is already back in place.
-            restored.push(item.path.clone());
+        if let Ok(meta) = std::fs::metadata(&target) {
+            // Same size: already back. Another file must not inherit the trashed item's rows.
+            match item.size == Some(meta.len() as i64) {
+                true => restored.push(item.path.clone()),
+                false => failed.push(fail("Another file is already at this path.".into())),
+            }
             continue;
         }
         let mut found = None;
@@ -787,7 +750,16 @@ pub async fn restore_trashed_items(
     let registered: Vec<String> = sqlx::query_scalar("SELECT path FROM library_folders")
         .fetch_all(&db)
         .await?;
-    Ok(restore_from_trash(&trash_dirs_for, &registered, &items))
+    let result = restore_from_trash(&trash_dirs_for, &registered, &items);
+    // The files are back either way; a catalog failure only costs their
+    // albums, tags and edits, and the caller's re-import still catalogs them.
+    if let Err(error) = restore_journaled_rows(&db, &result.restored).await {
+        eprintln!(
+            "Could not restore catalog rows after Undo: {}",
+            error.message
+        );
+    }
+    Ok(result)
 }
 
 /// Compute the SHA-256 digest of a file's contents as a hex string.
@@ -932,6 +904,10 @@ async fn ensure_edit_backup_in_dir(
     Ok(backup_path)
 }
 
+/// Held across backup, render and revert so overlapping in-place edits can't
+/// copy a half-written file over the journaled original.
+pub(crate) static IN_PLACE_EDIT_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// Folder (under app data) that holds the original bytes of in-place edits.
 pub(crate) const EDIT_ORIGINALS_DIR: &str = "edit-originals";
 
@@ -981,6 +957,11 @@ pub async fn render_edited(
     super::validate_path_under_registered_roots(&request.source_path, &registered)?;
 
     let in_place = request.output_format == "in_place";
+    let _edit_guard = if in_place {
+        Some(IN_PLACE_EDIT_LOCK.lock().await)
+    } else {
+        None
+    };
     let backup_path = if in_place {
         validate_in_place_format(&request.source_path)?;
         let media_id = request
@@ -1736,5 +1717,7 @@ pub use folder::*;
 
 #[cfg(test)]
 mod tests;
+mod trash_journal;
+pub(crate) use trash_journal::{remove_trashed_rows, restore_journaled_rows};
 #[cfg(test)]
 mod tests_trash;

@@ -304,13 +304,18 @@ mod trash_restore_tests {
             &roots(&home),
             &[request(&target, Some(13))],
         );
-        assert_eq!(
-            result.restored.len(),
-            1,
-            "already-present file counts as restored"
-        );
+        assert!(result.restored.is_empty(), "a different file is a conflict");
+        assert_eq!(result.failed.len(), 1);
         assert_eq!(std::fs::read(&target).unwrap(), b"keep me");
         assert!(trashed.exists(), "the trash entry is left untouched");
+
+        // The same name and size means the file is already back: count it restored.
+        let result = restore_from_trash(
+            &|_: &Path| vec![trash.clone()],
+            &roots(&home),
+            &[request(&target, Some(7))],
+        );
+        assert_eq!(result.restored.len(), 1);
     }
 
     /// macOS keeps a trashed file on its own volume, in `.Trashes/<uid>`.
@@ -432,6 +437,10 @@ mod trash_flow_tests {
         .execute(&db)
         .await
         .expect("create edit_backups");
+        sqlx::query(include_str!("../../../migrations/017_trash_journal.sql"))
+            .execute(&db)
+            .await
+            .expect("create trash_journal");
         db
     }
 
@@ -607,7 +616,7 @@ mod trash_flow_tests {
     }
 
     #[tokio::test]
-    async fn successful_trash_removes_rows_and_edit_backups() {
+    async fn successful_trash_removes_rows_and_keeps_edit_backups_for_undo() {
         let db = test_db().await;
         let dir = temp_dir("success");
         let a = dir.join("a.jpg");
@@ -661,8 +670,17 @@ mod trash_flow_tests {
         );
         // Only the trashed rows are gone; unrelated items survive.
         assert_eq!(catalog_ids(&db).await, vec!["keep"]);
-        // The journaled original was cleaned up.
-        assert!(!backup.exists(), "edit backup should be removed");
+        // The edit original stays for Undo, and the rows are journaled.
+        assert!(
+            backup.exists(),
+            "edit backup must survive until the journal expires"
+        );
+        let journaled: i64 =
+            sqlx::query_scalar("SELECT COUNT(*) FROM trash_journal WHERE media_id = 'a'")
+                .fetch_one(&db)
+                .await
+                .expect("count journal");
+        assert_eq!(journaled, 2, "media_items and edit_backups rows for 'a'");
     }
 
     /// Per-file failures are reported and leave failed rows in the catalog
@@ -799,10 +817,10 @@ mod trash_flow_tests {
         let a = dir.join("a.jpg");
         write_file(&a);
         insert_item(&db, "a", &a).await;
-        sqlx::query("DROP TABLE edit_backups")
+        sqlx::query("DROP TABLE trash_journal")
             .execute(&db)
             .await
-            .expect("drop edit_backups");
+            .expect("drop trash_journal");
 
         let sink: Arc<dyn TrashSink> = Arc::new(FakeTrash::default());
         let group = CancelGroup::default();

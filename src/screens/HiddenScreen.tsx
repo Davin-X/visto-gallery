@@ -6,6 +6,7 @@ import { useLibraryStore } from "../engine/stores/useLibraryStore";
 import { isHiddenLocked, useHiddenLockStore } from "../engine/stores/useHiddenLockStore";
 import { LockIcon } from "../design/components/icons";
 import { tauri } from "../engine/commands/tauri";
+import { hiddenPageFilter } from "../engine/stores/library/filters";
 import { useShallow } from "zustand/react/shallow";
 import type { MediaItem } from "../engine/types/media";
 import type { Screen } from "../app/screen";
@@ -41,6 +42,7 @@ function HiddenScreen(props: HiddenScreenProps) {
       dateTo: s.dateTo,
       deleteItems: s.deleteItems,
       hiddenCount: s.hiddenCount,
+      hiddenHasMore: s.hiddenHasMore,
       hiddenFilter: s.hiddenFilter,
       hiddenQuery: s.hiddenQuery,
       hiddenItems: s.hiddenItems,
@@ -65,6 +67,7 @@ function HiddenScreen(props: HiddenScreenProps) {
       setSelectedIds: s.setSelectedIds,
       showInspector: s.showInspector,
       showNotice: s.showNotice,
+      showErrorNotice: s.showErrorNotice,
       toggleFavorite: s.toggleFavorite,
       toggleHidden: s.toggleHidden,
       toggleInspector: s.toggleInspector,
@@ -222,20 +225,23 @@ function HiddenScreen(props: HiddenScreenProps) {
 
   const mergeUnique = (base: string[], extra: string[]) => [...new Set([...base, ...extra])];
 
-  const toggleSelectAll = () => {
-    const allSelected =
-      items.length > 0 && items.every((item) => library.selectedIds.includes(item.id));
-    if (allSelected) {
-      const visible = new Set(items.map((item) => item.id));
-      library.setSelectedIds(library.selectedIds.filter((id) => !visible.has(id)));
-    } else {
-      library.setSelectedIds(
-        mergeUnique(
-          library.selectedIds,
-          items.map((item) => item.id),
-        ),
-      );
+  const toggleSelectAll = async () => {
+    let ids = items.map((item) => item.id);
+    // More hidden pages exist on the server: select every matching id, not just the loaded ones.
+    if (library.hiddenHasMore) {
+      try {
+        ids = await tauri.library.getMatchingIds(hiddenPageFilter(useLibraryStore.getState()));
+      } catch (error) {
+        library.showErrorNotice(error, "Could not select all matching items");
+        return;
+      }
     }
+    const selected = useLibraryStore.getState().selectedIds;
+    const matching = new Set(ids);
+    const allSelected = ids.length > 0 && ids.every((id) => selected.includes(id));
+    library.setSelectedIds(
+      allSelected ? selected.filter((id) => !matching.has(id)) : mergeUnique(selected, ids),
+    );
   };
 
   const selectRange = (startId: string, endId: string) => {

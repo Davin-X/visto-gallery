@@ -25,7 +25,7 @@ test("open album header is compact and still navigates back", async ({ page }) =
   await firstTile.getByTitle("Add to selection").check();
   const selection = page.getByRole("toolbar", { name: "Selection actions" });
   await expect(selection).toContainText("1 photo selected");
-  await selection.getByRole("button", { name: "Select all", exact: true }).click();
+  await selection.getByRole("button", { name: "Select all 4", exact: true }).click();
   await expect(selection.getByRole("button", { name: "Clear selection" })).toHaveCount(0);
   await expect(selection.getByRole("button", { name: "Move to Trash" })).toBeVisible();
   await selection.getByRole("button", { name: "More selection actions" }).click();
