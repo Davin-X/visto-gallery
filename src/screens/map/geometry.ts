@@ -106,8 +106,8 @@ export function zoomAt(
   );
 }
 
-// Country-level detail is the most the 1:110m atlas can show.
-const FIT_MAX_ZOOM = 8;
+// Regional detail is the most the 1:50m atlas can show.
+const FIT_MAX_ZOOM = 16;
 const FIT_MARGIN = 60;
 
 export function fitView(photos: PhotoLocation[], size: MapSize): MapView {

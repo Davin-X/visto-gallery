@@ -1,8 +1,8 @@
 import countries from "./countries.json";
 import { mapScale, type MapSize, type MapView } from "./geometry";
 
-// Natural Earth 1:110m Admin 0 countries, v5.1.2, public domain.
-// Country polygon rings retain their geometry, rounded to three decimal places.
+// Natural Earth 1:50m Admin 0 countries, v5.1.2, public domain.
+// Rebuilt by scripts/build-atlas.mjs: rounded to two decimals and simplified to about 2 km.
 // https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson
 let land: Path2D | undefined;
 
