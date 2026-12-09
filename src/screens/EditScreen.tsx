@@ -58,8 +58,6 @@ interface CropDrag {
 function EditScreen(props: EditScreenProps) {
   const [showOriginalPreview, setShowOriginalPreview] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
-  // A second Replace while the first is writing would back up half-edited bytes.
-  const [replacing, setReplacing] = useState(false);
   const [confirmRevert, setConfirmRevert] = useState(false);
   const confirmReplaceDialogRef = useRef<HTMLDivElement | null>(null);
   const confirmRevertDialogRef = useRef<HTMLDivElement | null>(null);
@@ -1177,7 +1175,7 @@ function EditScreen(props: EditScreenProps) {
             hasAdjustments={hasAdjustments}
             setCropRatio={setCropRatio}
             onAdjust={() => setShowOriginalPreview(false)}
-            onConfirmReplace={() => !replacing && setConfirmReplace(true)}
+            onConfirmReplace={() => setConfirmReplace(true)}
             onConfirmRevert={() => setConfirmRevert(true)}
             actions={props}
           />
@@ -1217,15 +1215,9 @@ function EditScreen(props: EditScreenProps) {
               <button
                 className="danger-button"
                 type="button"
-                disabled={replacing}
-                onClick={async () => {
+                onClick={() => {
                   setConfirmReplace(false);
-                  setReplacing(true);
-                  try {
-                    await props.onExport(true);
-                  } finally {
-                    setReplacing(false);
-                  }
+                  props.onExport(true);
                 }}
               >
                 Replace original
