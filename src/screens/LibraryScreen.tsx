@@ -41,6 +41,8 @@ import {
   calculateVirtualGridWindow,
   computeVirtualGridLayout,
   restoreScrollOffset,
+  rememberedScroll,
+  rememberScroll,
 } from "./library/scrollRestore";
 export { calculateVirtualGridWindow };
 import { toDateInputValue } from "../engine/utils/dateRange";
@@ -80,32 +82,6 @@ import { buildItemContextMenu } from "../engine/utils/itemContextMenu";
 import { LibraryInspector } from "./library/LibraryInspector";
 import type { LibraryScreenProps } from "./library/types";
 const GALLERY_PAGE_SIZE = 180;
-/**
- * Scroll offsets remembered per view.
- *
- * Switching a type tab, album, source or screen used to send the user back to
- * the top of the grid. The map lives at module scope so it survives the
- * Library screen unmounting during navigation. Only the most recent views are
- * kept; older entries fall off so the map cannot grow without bound.
- */
-interface RememberedScroll {
-  scrollTop: number;
-  /** Items loaded when the offset was taken, used to refill the same depth. */
-  itemCount: number;
-  /** Progressive-render limit for the non-virtual layouts. */
-  renderLimit: number;
-}
-const rememberedScroll = new Map<string, RememberedScroll>();
-const MAX_REMEMBERED_SCROLL_VIEWS = 40;
-function rememberScroll(key: string, value: RememberedScroll) {
-  rememberedScroll.delete(key);
-  rememberedScroll.set(key, value);
-  while (rememberedScroll.size > MAX_REMEMBERED_SCROLL_VIEWS) {
-    const oldest = rememberedScroll.keys().next().value;
-    if (oldest === undefined) break;
-    rememberedScroll.delete(oldest);
-  }
-}
 /**
  * The heading above the grid.
  *

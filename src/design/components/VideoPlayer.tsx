@@ -1162,7 +1162,6 @@ function VideoPlayer({
             </span>
             <input
               type="range"
-              min={0}
               max={duration || 0}
               step={0.05}
               value={time}

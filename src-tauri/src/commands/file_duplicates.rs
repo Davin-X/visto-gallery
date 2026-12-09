@@ -966,14 +966,13 @@ mod tests {
             .execute(&db)
             .await
             .expect("create media table");
-        sqlx::query("CREATE TABLE edit_backups (media_id TEXT, backup_path TEXT)")
-            .execute(&db)
-            .await
-            .expect("create edit backups table");
-        sqlx::query(include_str!("../../migrations/017_trash_journal.sql"))
-            .execute(&db)
-            .await
-            .expect("create trash journal");
+        sqlx::raw_sql(concat!(
+            "CREATE TABLE edit_backups (media_id TEXT, backup_path TEXT);",
+            include_str!("../../migrations/017_trash_journal.sql")
+        ))
+        .execute(&db)
+        .await
+        .expect("create edit backups and trash journal");
         for (id, path) in [
             ("a", "/shoot/a.jpg"),
             ("b", "/shoot/b.jpg"),

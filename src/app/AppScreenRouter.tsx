@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import type { MutableRefObject, RefObject } from "react";
 import { tauri } from "../engine/commands/tauri";
 import { clearEditDraft } from "../engine/stores";
@@ -161,6 +161,8 @@ export function AppScreenRouter({
   playVideoInBackground,
 }: AppScreenRouterProps) {
   const [duplicatesMode, setDuplicatesMode] = useState<ScanMode>("media");
+  // A second Replace while the first is writing would back up half-edited bytes.
+  const replacingRef = useRef(false);
   // Only resolve the selection while Batch is open; elsewhere it would refetch on every click.
   const batchItems = useItemsByIds(
     screen === "Batch" ? library.selectedIds : NO_IDS,
@@ -424,6 +426,8 @@ export function AppScreenRouter({
                 showNotice("Replace original supports JPEG, PNG, and WebP. Save a copy instead.");
                 return;
               }
+              if (replacingRef.current) return;
+              replacingRef.current = true;
             }
             try {
               const v = edit.values || {};
@@ -495,6 +499,8 @@ export function AppScreenRouter({
               } else {
                 showErrorNotice(e, "Export failed");
               }
+            } finally {
+              if (inPlace) replacingRef.current = false;
             }
           }}
           onClearDraft={edit.clearDraft}
