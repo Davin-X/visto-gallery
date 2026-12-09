@@ -28,8 +28,9 @@
     },
     "mountedTiles": {
       "min": 20,
+      "max": 300,
       "unit": "count",
-      "meaning": "sanity: grid rendered tiles"
+      "meaning": "grid rendered tiles: at least a screenful, at most a virtualized window (50k items must not all mount)"
     },
     "albumCards": {
       "min": 20,

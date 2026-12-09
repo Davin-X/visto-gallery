@@ -15,6 +15,7 @@ on:
       - "src/design/components/Albums*"
       - "src/design/styles/**"
       - "src/app/**"
+      - "src/screens/**"
       - "src-tauri/src/commands/**"
       - "src-tauri/src/scanner*"
       - "src-tauri/src/lib.rs"
