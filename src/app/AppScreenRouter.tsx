@@ -48,6 +48,7 @@ interface AppScreenRouterProps {
   itemPendingDeleteRef: MutableRefObject<DeleteRequest | null>;
   setItemPendingDeleteCount: (count: number) => void;
   setItemPendingDeleteSummary: (summary: string | null) => void;
+  requestLooseDelete: (item: MediaItem) => void;
   setFolderPendingRemove: (folder: LibraryFolder | null) => void;
   setRemoveAllSourcesDialogOpen: (open: boolean) => void;
   rescanSources: () => Promise<void>;
@@ -111,6 +112,7 @@ export function AppScreenRouter({
   itemPendingDeleteRef,
   setItemPendingDeleteCount,
   setItemPendingDeleteSummary,
+  requestLooseDelete,
   setFolderPendingRemove,
   setRemoveAllSourcesDialogOpen,
   rescanSources,
@@ -185,11 +187,7 @@ export function AppScreenRouter({
   // Loose files are not catalogued: only actions that work from a path apply.
   const looseMenuActions = (item: MediaItem): ItemMenuActions => ({
     onError: itemMenuActions.onError,
-    onRequestDelete: () => {
-      itemPendingDeleteRef.current = { ids: [item.id], looseItem: item };
-      setItemPendingDeleteCount(1);
-      setItemPendingDeleteSummary(null);
-    },
+    onRequestDelete: () => requestLooseDelete(item),
   });
   return (
     <main id="main-content" className="main-content" tabIndex={-1} style={{ position: "relative" }}>

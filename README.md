@@ -269,6 +269,9 @@ VistoGallery can remux or convert many videos that WebKit cannot play directly. 
 | <kbd>C</kbd> / <kbd>&#92;</kbd> | Pin or exit comparison / flip A and B |
 | <kbd>Space</kbd> | Play or pause a video |
 | <kbd>Esc</kbd> | Close the viewer, inspector or dialog |
+| <kbd>⌘</kbd> <kbd>C</kbd> | Copy the photo in the viewer |
+| <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>C</kbd> | Copy the path of the open photo or video |
+| <kbd>⌘</kbd> <kbd>⌫</kbd> | Move a file opened from outside the library to Trash |
 | <kbd>⌘</kbd> <kbd>/</kbd> | Show all shortcuts |
 
 ## Privacy

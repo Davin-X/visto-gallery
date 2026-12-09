@@ -559,6 +559,10 @@ function App() {
     exportToBatch,
     navigateViewer,
     openViewer: (id) => openViewer(id),
+    playbackItem: video.playbackItem,
+    looseVideo: video.looseSession,
+    requestLooseDelete: deletion.requestLooseDelete,
+    showErrorNotice,
   });
   // "Lock Hidden when VistoGallery goes to the background". The system
   // unlock prompt also takes focus, but Hidden is still locked while it is
@@ -837,6 +841,7 @@ function App() {
         photoViewerHasMore={photoViewerHasMore}
         photoViewerLoadingMore={library.loadingNextPage}
         onLoadMorePhotos={loadMorePhotos}
+        requestLooseDelete={deletion.requestLooseDelete}
         playbackItem={video.playbackItem}
         looseVideo={video.looseSession}
         videoQueue={video.videoQueue}

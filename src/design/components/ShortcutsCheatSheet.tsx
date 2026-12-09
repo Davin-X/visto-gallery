@@ -34,6 +34,9 @@ export function ShortcutsCheatSheet({ open, onClose }: { open: boolean; onClose:
         { key: "X", label: "Flip horizontally" },
         { key: "L", label: "Favorite the current item" },
         { key: "F", label: "Toggle full screen" },
+        { key: "⌘/Ctrl + C", label: "Copy image" },
+        { key: "⌘/Ctrl + Alt + C", label: "Copy path (viewer and video)" },
+        { key: "⌘/Ctrl + ⌫", label: "Move an opened file to Trash (viewer and video)" },
       ],
     },
     {
