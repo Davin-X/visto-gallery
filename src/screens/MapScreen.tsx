@@ -390,6 +390,7 @@ export default function MapScreen({
                 event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0;
               if (!latitude && !longitude) return;
               event.preventDefault();
+              stopMotion();
               setView(moveMap(view, view.latitude + latitude, view.longitude + longitude, size));
             }}
           />
@@ -413,6 +414,7 @@ export default function MapScreen({
                     setSelectedId(first.id);
                     setLimit(PAGE_SIZE);
                     // Zoom in so the cluster's photos spread out.
+                    stopMotion();
                     if (cluster.length > 1)
                       setView((current) => {
                         const next = fitView(cluster, size);
@@ -453,7 +455,10 @@ export default function MapScreen({
               type="button"
               className="quiet-button"
               disabled={view.zoom === 1}
-              onClick={() => setView(WORLD_VIEW)}
+              onClick={() => {
+                stopMotion();
+                setView(WORLD_VIEW);
+              }}
             >
               World view
             </button>
