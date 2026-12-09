@@ -4,7 +4,10 @@ import { vi } from "vitest";
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn() }));
 vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn() }));
 vi.mock("../commands/tauri", () => ({
-  tauri: { batch: { export: vi.fn(), cancel: vi.fn() } },
+  tauri: {
+    batch: { export: vi.fn(), cancel: vi.fn() },
+    library: { getItemsByIds: vi.fn() },
+  },
   events: { onBatchProgress: vi.fn().mockResolvedValue(() => {}) },
 }));
 const library = vi.hoisted(() => ({
@@ -67,4 +70,19 @@ test("a chosen preset is sent as a complete look without rotation or flip", asyn
     rotation: 0,
     flip: false,
   });
+});
+
+test("exporting a selection that spans unloaded pages fetches every selected item", async () => {
+  library.selectedIds = new Set(["1", "2", "3"]);
+  library.items = [{ id: "1", path: "/photos/a.jpg" }];
+  vi.mocked(tauri.library.getItemsByIds).mockResolvedValue([
+    { id: "1", path: "/photos/a.jpg" },
+    { id: "2", path: "/photos/b.jpg" },
+    { id: "3", path: "/photos/c.jpg" },
+  ] as never);
+  useBatchStore.getState().setOutputFolder("/out");
+
+  await useBatchStore.getState().exportBatch();
+  expect(tauri.library.getItemsByIds).toHaveBeenCalledWith(["1", "2", "3"]);
+  expect(vi.mocked(tauri.batch.export).mock.lastCall?.[0].items).toHaveLength(3);
 });

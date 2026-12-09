@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - In the viewer and video player: ⌘C copies the photo, ⌥⌘C copies the path, and ⌘⌫ moves a file opened from outside the library to Trash.
 
 ### Fixed
+- **Select all** in the Library and Hidden views now selects every matching item, not just the first 250 loaded, and Batch export and metadata editing receive all of them. The button shows how many items it will select.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
 
 ## [0.7.4] - 2026-12-06

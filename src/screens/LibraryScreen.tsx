@@ -1067,13 +1067,19 @@ function LibraryScreen(props: LibraryScreenProps) {
   const selectionSummary = hasCompletePhotoSelection
     ? `${selectionCount} ${props.selectedIds.length === 1 ? "photo" : "photos"} selected`
     : `${selectionCount} selected`;
-  // Select-all now lives in the selection bar and is scoped to the items the
-  // screen is actually showing (including the Hidden and album views).
+  // Select all covers every item matching the view (album, source, search),
+  // including pages not loaded yet; the screen's toggle fetches those ids.
+  const moreToLoad = props.hiddenView ? library.hiddenHasMore : library.hasMore;
+  const matchingCount = moreToLoad
+    ? props.hiddenView
+      ? library.hiddenCount
+      : library.totalCount
+    : props.items.length;
   const allVisibleSelected =
-    props.items.length > 0 && props.items.every((item) => selectedIdSet.has(item.id));
-  const toggleSelectAllVisible = () => {
-    props.onSetSelection?.(allVisibleSelected ? [] : props.items.map((item) => item.id));
-  };
+    props.items.length > 0 &&
+    props.items.every((item) => selectedIdSet.has(item.id)) &&
+    (!moreToLoad || props.selectedIds.length >= matchingCount);
+  const toggleSelectAllVisible = () => props.onToggleSelectAll?.();
 
   const searchInHeading = !inAlbum && !props.hiddenView;
   const searchField = (
@@ -1522,10 +1528,16 @@ function LibraryScreen(props: LibraryScreenProps) {
                   type="button"
                   className="selection-bar-action"
                   onClick={toggleSelectAllVisible}
-                  title={allVisibleSelected ? "Deselect all shown items" : "Select all shown items"}
+                  title={
+                    allVisibleSelected
+                      ? "Deselect all matching items"
+                      : `Select all ${matchingCount.toLocaleString()} matching items`
+                  }
                 >
                   <CheckIcon size={12} />
-                  {allVisibleSelected ? "Deselect all" : "Select all"}
+                  {allVisibleSelected
+                    ? "Deselect all"
+                    : `Select all ${matchingCount.toLocaleString()}`}
                 </button>
                 <SplitButton
                   label="View"

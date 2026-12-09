@@ -25,6 +25,7 @@ import type { LayoutMode, MediaItem } from "../engine/types/media";
 import type { DeleteRequest } from "../engine/types/deleteRequest";
 import { formatBytesSimple } from "../engine/utils/mediaTypes";
 import type { Screen } from "./screen";
+import { useItemsByIds } from "../screens/useItemsByIds";
 import { buildItemContextMenu, type ItemMenuActions } from "../engine/utils/itemContextMenu";
 
 const MapScreen = lazy(() => import("../screens/MapScreen"));
@@ -94,6 +95,8 @@ interface AppScreenRouterProps {
   playVideoInBackground: (id?: string, scope?: "library" | "hidden") => void;
 }
 
+const NO_IDS: string[] = [];
+
 export function AppScreenRouter({
   screen,
   library,
@@ -158,6 +161,8 @@ export function AppScreenRouter({
   playVideoInBackground,
 }: AppScreenRouterProps) {
   const [duplicatesMode, setDuplicatesMode] = useState<ScanMode>("media");
+  // Only resolve the selection while Batch is open; elsewhere it would refetch on every click.
+  const batchItems = useItemsByIds(screen === "Batch" ? library.selectedIds : NO_IDS, library.items);
   const openViewerEdit = async (item: MediaItem) => {
     await edit.saveDraft();
     await edit.open(item);
@@ -504,7 +509,7 @@ export function AppScreenRouter({
 
       {screen === "Batch" && (
         <BatchScreen
-          items={library.items.filter((i) => library.selectedIds.includes(i.id))}
+          items={batchItems}
           selectedIds={library.selectedIds}
           state={batch}
           onSetPattern={batch.setPattern}

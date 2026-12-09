@@ -80,7 +80,12 @@ export const useBatchStore = create<BatchState>()(
       exportBatch: async () => {
         const library = useLibraryStore.getState();
         const selected = new Set(library.selectedIds);
-        const items = library.items.filter((item) => selected.has(item.id));
+        const loaded = library.items.filter((item) => selected.has(item.id));
+        // Select all can pick items on pages that were never loaded; fetch those by id.
+        const items =
+          loaded.length === selected.size
+            ? loaded
+            : await tauri.library.getItemsByIds([...selected]).catch(() => loaded);
         const { outputFolder, pattern, format, quality, stripMetadata, removeLocation } = get();
         const { maxDimension, preset } = get();
 
