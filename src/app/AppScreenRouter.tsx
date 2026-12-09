@@ -162,7 +162,10 @@ export function AppScreenRouter({
 }: AppScreenRouterProps) {
   const [duplicatesMode, setDuplicatesMode] = useState<ScanMode>("media");
   // Only resolve the selection while Batch is open; elsewhere it would refetch on every click.
-  const batchItems = useItemsByIds(screen === "Batch" ? library.selectedIds : NO_IDS, library.items);
+  const batchItems = useItemsByIds(
+    screen === "Batch" ? library.selectedIds : NO_IDS,
+    library.items,
+  );
   const openViewerEdit = async (item: MediaItem) => {
     await edit.saveDraft();
     await edit.open(item);
