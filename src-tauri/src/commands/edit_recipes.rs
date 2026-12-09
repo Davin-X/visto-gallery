@@ -134,6 +134,7 @@ pub async fn revert_edit_recipe(
 }
 
 async fn revert_edit_recipe_inner(db: &SqlitePool, media_id: &str) -> Result<bool, CommandError> {
+    let _edit_guard = super::media::IN_PLACE_EDIT_LOCK.lock().await;
     let row = sqlx::query("SELECT path FROM media_items WHERE id = ?")
         .bind(media_id)
         .fetch_optional(db)
@@ -865,6 +866,28 @@ mod tests {
         assert!(revert_edit_recipe_inner(&db, "item-4").await.unwrap());
         assert_eq!(std::fs::read(&source).unwrap(), b"original-bytes");
         assert!(!backup.exists());
+    }
+
+    #[tokio::test]
+    async fn revert_waits_for_an_in_place_edit_in_progress() {
+        let db = test_db().await;
+        let dir = temp_dir("revert-waits");
+        let source = dir.join("photo.jpg");
+        std::fs::write(&source, b"original-bytes").unwrap();
+        insert_media(&db, "item-lock", &source).await;
+
+        let edit = crate::commands::media::IN_PLACE_EDIT_LOCK.lock().await;
+        let revert = tokio::spawn({
+            let db = db.clone();
+            async move { revert_edit_recipe_inner(&db, "item-lock").await }
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        assert!(
+            !revert.is_finished(),
+            "revert must not run while an edit holds the file"
+        );
+        drop(edit);
+        assert!(!revert.await.unwrap().unwrap());
     }
 
     #[tokio::test]

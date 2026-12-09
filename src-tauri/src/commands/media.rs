@@ -1096,6 +1096,10 @@ async fn ensure_edit_backup_in_dir(
     Ok(backup_path)
 }
 
+/// Held across backup, render and revert so overlapping in-place edits can't
+/// copy a half-written file over the journaled original.
+pub(crate) static IN_PLACE_EDIT_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// Folder (under app data) that holds the original bytes of in-place edits.
 pub(crate) const EDIT_ORIGINALS_DIR: &str = "edit-originals";
 
@@ -1145,6 +1149,11 @@ pub async fn render_edited(
     super::validate_path_under_registered_roots(&request.source_path, &registered)?;
 
     let in_place = request.output_format == "in_place";
+    let _edit_guard = if in_place {
+        Some(IN_PLACE_EDIT_LOCK.lock().await)
+    } else {
+        None
+    };
     let backup_path = if in_place {
         validate_in_place_format(&request.source_path)?;
         let media_id = request
