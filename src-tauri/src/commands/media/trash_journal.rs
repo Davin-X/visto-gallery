@@ -126,6 +126,29 @@ pub(crate) async fn remove_trashed_rows(
     Ok(expired)
 }
 
+/// The file modified time each of `paths` had when it was trashed, so Undo can
+/// tell the trashed file from a different one now sitting at the same path.
+pub(crate) async fn journaled_mtimes(
+    db: &sqlx::SqlitePool,
+    paths: &[String],
+) -> Result<std::collections::HashMap<String, i64>, CommandError> {
+    let mut mtimes = std::collections::HashMap::new();
+    for path in paths {
+        let mtime: Option<i64> = sqlx::query_scalar(
+            "SELECT json_extract(row_json, '$.modified_at') FROM trash_journal
+             WHERE tbl = 'media_items' AND path = ?",
+        )
+        .bind(path)
+        .fetch_optional(db)
+        .await?
+        .flatten();
+        if let Some(mtime) = mtime {
+            mtimes.insert(path.clone(), mtime);
+        }
+    }
+    Ok(mtimes)
+}
+
 /// Put back the journaled catalog rows for files Undo returned to `paths`.
 /// If the file was re-imported meanwhile, its albums, tags and edits attach to
 /// that row. Rows whose album or tag was deleted since are skipped.

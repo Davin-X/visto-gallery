@@ -168,6 +168,7 @@ mod trash_restore_tests {
         list_trash_entries, restore_from_trash, select_trash_match, trash_dirs_for,
         TrashRestoreItem,
     };
+    use std::collections::HashMap;
     use std::path::{Path, PathBuf};
 
     fn temp_dir(label: &str) -> PathBuf {
@@ -265,6 +266,7 @@ mod trash_restore_tests {
             &|_: &Path| vec![trash.clone()],
             &roots(&home),
             &[request(&target, Some(11))],
+            &HashMap::new(),
         );
         assert_eq!(result.restored, vec![target.to_string_lossy().into_owned()]);
         assert!(result.failed.is_empty());
@@ -285,6 +287,7 @@ mod trash_restore_tests {
             &|_: &Path| vec![trash.clone()],
             &roots(&home),
             &[request(&target, None)],
+            &HashMap::new(),
         );
         assert!(result.restored.is_empty());
         assert_eq!(result.failed.len(), 1);
@@ -303,6 +306,7 @@ mod trash_restore_tests {
             &|_: &Path| vec![trash.clone()],
             &roots(&home),
             &[request(&target, Some(13))],
+            &HashMap::new(),
         );
         assert!(result.restored.is_empty(), "a different file is a conflict");
         assert_eq!(result.failed.len(), 1);
@@ -314,8 +318,20 @@ mod trash_restore_tests {
             &|_: &Path| vec![trash.clone()],
             &roots(&home),
             &[request(&target, Some(7))],
+            &HashMap::new(),
         );
         assert_eq!(result.restored.len(), 1);
+
+        // Same name and size but a different mtime than when trashed: another file.
+        let key = target.to_string_lossy().into_owned();
+        let result = restore_from_trash(
+            &|_: &Path| vec![trash.clone()],
+            &roots(&home),
+            &[request(&target, Some(7))],
+            &HashMap::from([(key, 1)]),
+        );
+        assert!(result.restored.is_empty());
+        assert_eq!(result.failed.len(), 1);
     }
 
     /// macOS keeps a trashed file on its own volume, in `.Trashes/<uid>`.
@@ -333,6 +349,7 @@ mod trash_restore_tests {
             &|_: &Path| vec![user_trash.clone(), volume_trash.clone()],
             &roots(&home),
             &[request(&target, Some(9))],
+            &HashMap::new(),
         );
         assert_eq!(result.restored, vec![target.to_string_lossy().into_owned()]);
         assert_eq!(std::fs::read(&target).unwrap(), b"usb bytes");
@@ -351,6 +368,7 @@ mod trash_restore_tests {
             &|_: &Path| vec![trash.clone()],
             &roots(&home),
             &[request(&target, None)],
+            &HashMap::new(),
         );
         assert!(result.restored.is_empty());
         assert_eq!(result.failed.len(), 1);
@@ -373,6 +391,7 @@ mod trash_restore_tests {
                 name: "photo.jpg".to_string(),
                 size: None,
             }],
+            &HashMap::new(),
         );
         assert!(result.restored.is_empty());
         assert!(!target.exists());
@@ -402,6 +421,7 @@ mod trash_restore_tests {
                 name: "../photo.jpg".to_string(),
                 size: None,
             }],
+            &HashMap::new(),
         );
         assert!(result.restored.is_empty());
         assert_eq!(result.failed.len(), 1);
