@@ -340,6 +340,17 @@ VistoGallery is a [Tauri 2](https://tauri.app/) app: a React and TypeScript inte
 
 Contributions are welcome. See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, checks and pull request guidelines, [SECURITY.md](./SECURITY.md) to report a vulnerability privately, and [SUPPORT.md](./SUPPORT.md) for questions and bug reports. [ACCESSIBILITY.md](./ACCESSIBILITY.md) describes keyboard and screen reader support and how to report a barrier.
 
+## More Mac apps by me
+
+| | App | What it does |
+|:-:|---|---|
+| <a href="https://davin-x.github.io/project-purge/"><img src="https://davin-x.github.io/icons/project-purge.png" width="40" alt=""></a> | [**Project Purge**](https://davin-x.github.io/project-purge/) | See what's eating your developer disk, and clean it safely |
+| <a href="https://davin-x.github.io/dockmission/"><img src="https://davin-x.github.io/icons/dockmission.png" width="40" alt=""></a> | [**Dockmission**](https://davin-x.github.io/dockmission/) | Window switcher where every window keeps its seat |
+| <a href="https://davin-x.github.io/mergefolders/"><img src="https://davin-x.github.io/icons/mergefolders.png" width="40" alt=""></a> | [**Merge Folders**](https://davin-x.github.io/mergefolders/) | Merge folders from Finder or Terminal without overwriting files |
+| <a href="https://github.com/Davin-X/nymbra"><img src="https://davin-x.github.io/icons/nymbra.png" width="40" alt=""></a> | [**Nymbra**](https://github.com/Davin-X/nymbra) | A native terminal emulator written from scratch |
+
+All of them: [davin-x.github.io](https://davin-x.github.io/)
+
 ## License
 
 [MIT](./LICENSE)
