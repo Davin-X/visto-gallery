@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.58.2]
+
+- [`8aa6a5c`](https://github.com/tauri-apps/wry/commit/8aa6a5c4c75a0a2296f9ba81e88c9f86265000c3) ([#1966](https://github.com/tauri-apps/wry/pull/1966) by [@Legend-Master](https://github.com/tauri-apps/wry/../../Legend-Master)) Fix Android code merge conflict in last version (v0.58.1)
+- [`69dfb2a`](https://github.com/tauri-apps/wry/commit/69dfb2ac9d56fac699bbfdbfcfb8cee2d728381b) ([#1962](https://github.com/tauri-apps/wry/pull/1962) by [@lucasfernog](https://github.com/tauri-apps/wry/../../lucasfernog)) On Linux, fix a window opened by allowing a new window request losing its webview when the same webview opened or closed another one.
+- [`d503291`](https://github.com/tauri-apps/wry/commit/d503291b2216b34b9c148dbaa441b8c661e4b199) ([#1960](https://github.com/tauri-apps/wry/pull/1960) by [@Tunglies](https://github.com/tauri-apps/wry/../../Tunglies)) Fixed macOS/iOS memory leaks of custom URL scheme handlers and their `webview_id` strings, of the IPC handler on a `WKUserContentController` shared between webviews, of proxy configuration objects and of custom protocol task entries.
+- [`5b52b41`](https://github.com/tauri-apps/wry/commit/5b52b415dc187356a0a18b2333a378dc0bd3e646) ([#1963](https://github.com/tauri-apps/wry/pull/1963) by [@lucasfernog](https://github.com/tauri-apps/wry/../../lucasfernog)) On Linux (X11), fix dropping a webview created with `WebViewBuilder::build` destroying the window it was created for.
+
+## [0.58.1]
+
+### feat
+
+- [`22f3949`](https://github.com/tauri-apps/wry/commit/22f394992776d225d545d75de3e22b26843cbafe) ([#1879](https://github.com/tauri-apps/wry/pull/1879) by [@VityaSchel](https://github.com/tauri-apps/wry/../../VityaSchel)) On Android, add `WebViewBuilderExtAndroid::with_custom_protocol_host` to serve a custom protocol from `https://<host>` instead of `http(s)://<protocol>.localhost`.
+
+## [0.58.0]
+
+- [`86b1127`](https://github.com/tauri-apps/wry/commit/86b11273c142bdfd69472d4b7dd9cf679a697123) ([#1843](https://github.com/tauri-apps/wry/pull/1843) by [@Legend-Master](https://github.com/tauri-apps/wry/../../Legend-Master)) **Breaking change:** On Linux, updated `gtk` and `gdkx11` to 0.19, `webkit2gtk` and `webkit2gtk-sys` to 3, `javascriptcore-rs` to 2 and `soup3` to 0.9. These types are part of wry's Linux API, so `tao` and any other GTK crates you use must be updated to the matching versions.
+- [`12c3bc8`](https://github.com/tauri-apps/wry/commit/12c3bc83d63373d73d6d61f579c20c03686901e8) ([#1930](https://github.com/tauri-apps/wry/pull/1930)) On Linux, a container that is a type derived from `gtk::Box` gets the same treatment as `gtk::Box` itself in `WebViewBuilderExtUnix::build_gtk`, `WebViewExtUnix::new_gtk` and `WebViewExtUnix::reparent`. Only a container of the exact type `gtk::Box` did before.
+- [`12c3bc8`](https://github.com/tauri-apps/wry/commit/12c3bc83d63373d73d6d61f579c20c03686901e8) ([#1930](https://github.com/tauri-apps/wry/pull/1930)) On Linux, a webview in a `gtk::Fixed` keeps the position and size that `WebView::set_bounds` gave it. A layout pass of the `gtk::Fixed` no longer undoes them, and the position is relative to the `gtk::Fixed`. `WebView::bounds` returns the position and size. This is also true for a webview that `WebView::reparent` moves into a `gtk::Fixed`.
+- [`12c3bc8`](https://github.com/tauri-apps/wry/commit/12c3bc83d63373d73d6d61f579c20c03686901e8) ([#1930](https://github.com/tauri-apps/wry/pull/1930)) On Linux, `WebView::reparent` keeps the position of a webview that moves from one `gtk::Fixed` to another. It put the webview at `(0, 0)` before.
+- [`12c3bc8`](https://github.com/tauri-apps/wry/commit/12c3bc83d63373d73d6d61f579c20c03686901e8) ([#1930](https://github.com/tauri-apps/wry/pull/1930)) On Linux, a container that is a type derived from `gtk::Fixed` gets the same treatment as `gtk::Fixed` itself in `WebViewBuilderExtUnix::build_gtk`, `WebViewExtUnix::new_gtk` and `WebViewExtUnix::reparent`. Only a container of the exact type `gtk::Fixed` did before.
+- [`12c3bc8`](https://github.com/tauri-apps/wry/commit/12c3bc83d63373d73d6d61f579c20c03686901e8) ([#1930](https://github.com/tauri-apps/wry/pull/1930)) On Linux, a webview in a `gtk::Fixed` shows at the size requested while it was hidden.
+- [`12c3bc8`](https://github.com/tauri-apps/wry/commit/12c3bc83d63373d73d6d61f579c20c03686901e8) ([#1930](https://github.com/tauri-apps/wry/pull/1930)) On Linux, a webview that `WebView::reparent` moves from a `gtk::Fixed` into another container can shrink below the size it had in the `gtk::Fixed`. That size was kept as its minimum size before.
+- [`86b1127`](https://github.com/tauri-apps/wry/commit/86b11273c142bdfd69472d4b7dd9cf679a697123) ([#1843](https://github.com/tauri-apps/wry/pull/1843) by [@Legend-Master](https://github.com/tauri-apps/wry/../../Legend-Master)) Bumped MSRV to 1.92.
+
 ## [0.57.4]
 
 - [`259b096`](https://github.com/tauri-apps/wry/commit/259b0969f367b69ee2a54dbdaef033e24719afdd) ([#1942](https://github.com/tauri-apps/wry/pull/1942) by [@renovate](https://github.com/tauri-apps/wry/../../renovate)) Updated dependency `dom_query` to 0.30

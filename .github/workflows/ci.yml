@@ -103,6 +103,9 @@ jobs:
         with:
           name: ffmpeg-sidecars
           path: src-tauri/binaries
+      - name: vendored patches are in use
+        # A dependency bump past a vendored crate's version silently drops its patch.
+        run: "! grep -q 'patch.unused' src-tauri/Cargo.lock"
       - name: cargo fmt
         run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
       - name: cargo clippy

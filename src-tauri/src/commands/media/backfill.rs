@@ -54,3 +54,20 @@ pub(super) async fn run_backfill_metadata(db: &sqlx::SqlitePool) -> Result<i64, 
     }
     Ok(updated)
 }
+
+/// Compute the SHA-256 digest of a file's contents as a hex string.
+/// Used during backfill to populate `sha256` for items that lack it.
+pub(crate) fn compute_sha256(path: &std::path::Path) -> Option<String> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path).ok()?;
+    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut buf = [0u8; 1024 * 1024]; // 1 MiB buffer
+    loop {
+        let n = file.read(&mut buf).ok()?;
+        if n == 0 {
+            break;
+        }
+        ctx.update(&buf[..n]);
+    }
+    Some(hex::encode(ctx.finish()))
+}

@@ -36,6 +36,7 @@ pub async fn get_item_thumbnail(
     request: ThumbnailRequest,
     app: AppHandle,
     catalog: State<'_, crate::Catalog>,
+    state: State<'_, crate::AppState>,
 ) -> Result<ThumbnailResponse, CommandError> {
     if !matches!(request.size, 64 | 128 | 256 | 512 | 1024) {
         return Err(CommandError::invalid(
@@ -51,6 +52,11 @@ pub async fn get_item_thumbnail(
         .bind(&request.item_id)
         .fetch_optional(&db)
         .await?
+        .or_else(|| {
+            let item = state.loose_files.get(&request.item_id)?;
+            let kind = item.kind.as_str().to_string();
+            Some((item.path, kind, item.modified_at, item.size, 0))
+        })
         .ok_or_else(|| "Item not found in library".to_string())?;
     let item = (path, kind, modified_at, size);
 

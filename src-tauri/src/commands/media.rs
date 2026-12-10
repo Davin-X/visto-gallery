@@ -676,6 +676,7 @@ fn restore_from_trash(
     trash_dirs_for: &dyn Fn(&std::path::Path) -> Vec<PathBuf>,
     registered_roots: &[String],
     items: &[TrashRestoreItem],
+    trashed_mtimes: &HashMap<String, i64>,
 ) -> TrashRestoreResult {
     let mut listed: HashMap<PathBuf, Vec<TrashEntry>> = HashMap::new();
     let mut restored = Vec::new();
@@ -710,8 +711,11 @@ fn restore_from_trash(
             continue;
         }
         if let Ok(meta) = std::fs::metadata(&target) {
-            // Same size: already back. Another file must not inherit the trashed item's rows.
-            match item.size == Some(meta.len() as i64) {
+            // Same size and mtime: already back. Another file must not inherit the trashed item's rows.
+            let mtime = super::import_pipeline::file_modified_at(&meta);
+            match item.size == Some(meta.len() as i64)
+                && trashed_mtimes.get(&item.path).is_none_or(|&m| m == mtime)
+            {
                 true => restored.push(item.path.clone()),
                 false => failed.push(fail("Another file is already at this path.".into())),
             }
@@ -750,7 +754,9 @@ pub async fn restore_trashed_items(
     let registered: Vec<String> = sqlx::query_scalar("SELECT path FROM library_folders")
         .fetch_all(&db)
         .await?;
-    let result = restore_from_trash(&trash_dirs_for, &registered, &items);
+    let paths: Vec<String> = items.iter().map(|item| item.path.clone()).collect();
+    let mtimes = trash_journal::journaled_mtimes(&db, &paths).await?;
+    let result = restore_from_trash(&trash_dirs_for, &registered, &items, &mtimes);
     // The files are back either way; a catalog failure only costs their
     // albums, tags and edits, and the caller's re-import still catalogs them.
     if let Err(error) = restore_journaled_rows(&db, &result.restored).await {
@@ -760,23 +766,6 @@ pub async fn restore_trashed_items(
         );
     }
     Ok(result)
-}
-
-/// Compute the SHA-256 digest of a file's contents as a hex string.
-/// Used during backfill to populate `sha256` for items that lack it.
-pub(crate) fn compute_sha256(path: &std::path::Path) -> Option<String> {
-    use std::io::Read;
-    let mut file = std::fs::File::open(path).ok()?;
-    let mut ctx = ring::digest::Context::new(&ring::digest::SHA256);
-    let mut buf = [0u8; 1024 * 1024]; // 1 MiB buffer
-    loop {
-        let n = file.read(&mut buf).ok()?;
-        if n == 0 {
-            break;
-        }
-        ctx.update(&buf[..n]);
-    }
-    Some(hex::encode(ctx.finish()))
 }
 
 #[tauri::command]
@@ -1708,6 +1697,7 @@ pub async fn backfill_metadata(catalog: State<'_, crate::Catalog>) -> Result<i64
 }
 
 mod backfill;
+pub(crate) use backfill::compute_sha256;
 mod exif_read;
 mod finder;
 mod folder;
