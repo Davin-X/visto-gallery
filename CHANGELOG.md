@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - On macOS 27 the app no longer goes blank on launch or crashes on large previews after the Tauri 2.13 update (the WebKit workaround applies to the new wry again).
 - Undo from Trash no longer gives a trashed photo's tags, albums or saved original to a different file that now has the same name and size.
+- Files opened from outside the library now show thumbnails, and RAW or other formats the viewer can’t decode show a preview.
 - **Select all** in the Library and Hidden views now selects every matching item, not just the first 250 loaded, and Batch export and metadata editing receive all of them. The button shows how many items it will select.
 - Selection checkboxes on tiles now name their file for VoiceOver (“Select IMG_0042.jpg”) instead of repeating “Add to selection”.
 - The video seek bar speaks the playback position as time (“1:05 of 3:20”) instead of a raw number of seconds.
