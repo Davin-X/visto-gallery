@@ -60,6 +60,7 @@ pub async fn get_display_preview(
     full: Option<bool>,
     app: AppHandle,
     catalog: State<'_, crate::Catalog>,
+    state: State<'_, crate::AppState>,
 ) -> Result<DisplayPreview, CommandError> {
     let db = super::get_db(&catalog)?;
     type Row = (String, String, i64, i64, i64, Option<i64>, Option<i64>);
@@ -69,6 +70,18 @@ pub async fn get_display_preview(
     .bind(&item_id)
     .fetch_optional(&db)
     .await?
+    .or_else(|| {
+        let item = state.loose_files.get(&item_id)?;
+        Some((
+            item.path,
+            item.kind.as_str().to_string(),
+            item.modified_at,
+            item.size,
+            0,
+            item.width.map(i64::from),
+            item.height.map(i64::from),
+        ))
+    })
     .ok_or_else(|| CommandError::not_found("Item not found in library"))?;
     if kind != "photo" && kind != "raw" {
         return Err(CommandError::invalid("Only photos have viewer previews."));

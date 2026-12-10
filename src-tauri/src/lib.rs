@@ -70,6 +70,7 @@ pub(crate) struct AppState {
     /// webview can listen, drained once on mount, and drained again whenever
     /// `open-paths-pending` fires.
     pub(crate) pending_open_paths: Mutex<Vec<commands::OpenPath>>,
+    pub(crate) loose_files: commands::LooseFiles,
 }
 
 impl Default for AppState {
@@ -84,6 +85,7 @@ impl Default for AppState {
             similar_cancel: commands::CancelGroup::default(),
             file_duplicates: Mutex::new(commands::FileDuplicateSession::default()),
             pending_open_paths: Mutex::new(Vec::new()),
+            loose_files: commands::LooseFiles::default(),
         }
     }
 }
