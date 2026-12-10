@@ -652,7 +652,7 @@ async fn real_library_scan_benchmark() {
 }
 
 mod inspect_open_files_tests {
-    use super::super::{inspect_granted_files, GrantedPaths};
+    use super::super::{inspect_granted_files, GrantedPaths, LooseFiles};
     use std::fs;
 
     #[tokio::test]
@@ -664,17 +664,21 @@ mod inspect_open_files_tests {
         let path = photo.to_string_lossy().to_string();
 
         let grants = GrantedPaths::default();
-        assert!(inspect_granted_files(vec![path.clone()], &grants)
+        let loose = LooseFiles::default();
+        assert!(inspect_granted_files(vec![path.clone()], &grants, &loose)
             .await
             .is_err());
 
         grants.grant([&photo]);
-        let items = inspect_granted_files(vec![path.clone()], &grants)
+        let items = inspect_granted_files(vec![path.clone()], &grants, &loose)
             .await
             .unwrap();
         assert_eq!(items.len(), 1);
         assert_eq!(items[0].path, path);
         assert_eq!(items[0].name, "IMG-20240101-WA0001.jpg");
+        // Previews find it by id; an id never opened stays unknown.
+        assert_eq!(loose.get(&items[0].id).unwrap().path, path);
+        assert!(loose.get("never-opened").is_none());
         let _ = fs::remove_dir_all(&root);
     }
 }
