@@ -55,3 +55,13 @@ test("the map explains an empty catalog of geotagged photos", async ({ page }) =
   await expect(page.getByRole("heading", { name: "No geotagged photos or videos" })).toBeVisible();
   await expect(page.locator(".photo-map-marker")).toHaveCount(0);
 });
+
+test("zooming is immediate when the system asks for reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/harness.html?benchmark=500&gps=1");
+  await page.getByRole("button", { name: "Map", exact: true }).click();
+  const atlas = page.locator(".photo-map-atlas");
+  await atlas.getByRole("button", { name: "Zoom in" }).click();
+  // Immediate: the zoom-out button is live on the very next check, with no easing frames.
+  await expect(atlas.getByRole("button", { name: "Zoom out" })).toBeEnabled({ timeout: 100 });
+});

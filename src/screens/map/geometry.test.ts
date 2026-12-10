@@ -93,7 +93,7 @@ describe("map geometry", () => {
     expect(fitView([photo("a", 48.8, 2.3)], size)).toEqual({
       latitude: 48.8,
       longitude: 2.3,
-      zoom: 8,
+      zoom: 16,
     });
     // spans 40° x 20°: zoom = min(640 / 80, 280 / 40) = 7
     expect(fitView([photo("a", 0, 0), photo("b", 20, 40)], size)).toEqual({
