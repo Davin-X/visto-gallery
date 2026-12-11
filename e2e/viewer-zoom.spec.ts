@@ -14,7 +14,10 @@ async function openViewer(page: Page, side = 900) {
   await page.waitForSelector(".gallery-tile");
   await page.locator(".gallery-tile .tile-open-button").first().dblclick();
   await expect(page.locator(".viewer-screen")).toBeVisible();
-  await expect(page.locator(".photo-viewer-image:not(.photo-viewer-backdrop)")).toBeVisible();
+  // Wait for the decode: until then Fit is capped by the harness's 1x1 catalog size.
+  await expect(
+    page.locator(".photo-viewer-image.is-loaded:not(.photo-viewer-backdrop)"),
+  ).toBeVisible();
 }
 
 const zoomLabel = (page: Page) => page.getByRole("button", { name: "Reset zoom" });
@@ -41,7 +44,7 @@ test("pinch zoom keeps the point under the pointer fixed, and scrolling pans", a
   for (let i = 0; i < 6; i += 1) await page.mouse.wheel(0, -40);
   await page.keyboard.up("Control");
 
-  await expect.poll(() => percent(page)).toBeGreaterThan(200);
+  await expect.poll(async () => (await imageBox(page)).height).toBeGreaterThan(before.height * 2);
   await expect
     .poll(async () => {
       const now = fraction(await imageBox(page));
