@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Undo** after moving duplicates or burst shots to Trash now brings back their albums, tags, ratings and edit history, not just the file. Saved edit originals are kept for 30 days after a file goes to Trash.
 - Clicking **Replace original** again, or **Restore original**, while a replace is still saving no longer risks overwriting the saved original with half-edited bytes.
 - Settings → Catalog backup now says that originals saved by Replace original are not in the backup.
+- The details panel labels the containing folder **Folder** instead of “Location”, which was easy to mistake for GPS, and the full modified date shows on hover when it is cut off.
 - Burst cleanup now shows the right group count and offers Undo; it used to count only exact duplicates.
 - The Trash notice says how much was moved rather than “reclaimed”: the space is freed only when the Trash is emptied.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
