@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Burst cleanup now shows the right group count and offers Undo; it used to count only exact duplicates.
 - The Trash notice says how much was moved rather than “reclaimed”: the space is freed only when the Trash is emptied.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
+- Map place names no longer hide under photo markers or get cut off at the edge of the map.
 
 ## [0.7.4] - 2026-12-06
 
