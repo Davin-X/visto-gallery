@@ -943,7 +943,7 @@ mod thumbnail_bytes_tests {
 
 #[cfg(test)]
 mod gif_cover_tests {
-    use super::gif_cover_frame;
+    use super::{gif_cover_frame, thumbnail_cache_key};
     use image::codecs::gif::GifEncoder;
     use image::{Frame, Rgba, RgbaImage};
 
@@ -974,5 +974,13 @@ mod gif_cover_tests {
         let path = gif_with_frames(&[0, 0]);
         assert!(gif_cover_frame(path.to_str().unwrap()).is_none());
         let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn gif_thumbnails_get_their_own_cache_version() {
+        let gif = thumbnail_cache_key("item-1", "/a/Loop.GIF", 100, 2_000, 128, "photo", 78);
+        let jpeg = thumbnail_cache_key("item-1", "/a/b.jpg", 100, 2_000, 128, "photo", 78);
+        assert!(gif.contains(":v2"));
+        assert!(jpeg.contains(":v1"));
     }
 }
