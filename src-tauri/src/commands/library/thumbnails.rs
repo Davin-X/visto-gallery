@@ -70,6 +70,7 @@ pub async fn get_item_thumbnail(
     tokio::fs::create_dir_all(&cache_root).await?;
     let cache_key = thumbnail_cache_key(
         &request.item_id,
+        &item.0,
         item.2,
         item.3,
         request.size,
@@ -171,6 +172,7 @@ fn render_uncached_thumbnail(
 /// distinct files.
 pub(crate) fn thumbnail_cache_key(
     item_id: &str,
+    source: &str,
     modified_at: i64,
     source_size: i64,
     thumbnail_size: u32,
@@ -179,7 +181,13 @@ pub(crate) fn thumbnail_cache_key(
 ) -> String {
     // Bumping the video version invalidates the cached "No preview" placeholder
     // written for containers QuickLook could not open.
-    let version = if kind == "video" { "v3" } else { "v1" };
+    // GIFs are v2 since the tile skips black opening frames (`gif_cover_frame`).
+    let is_gif = source.to_ascii_lowercase().ends_with(".gif");
+    let version = match kind {
+        "video" => "v3",
+        _ if is_gif => "v2",
+        _ => "v1",
+    };
     format!("{item_id}:{modified_at}:{source_size}:{thumbnail_size}:{version}:q{quality}")
 }
 
@@ -396,6 +404,7 @@ pub(crate) fn generate_cached_thumbnail(
                 format!("Could not identify photo format: {error}"),
             )
         })?;
+    let is_gif = reader.format() == Some(image::ImageFormat::Gif);
     let mut decoder = match reader.into_decoder() {
         Ok(decoder) => decoder,
         Err(error) => {
@@ -414,6 +423,11 @@ pub(crate) fn generate_cached_thumbnail(
         }
     };
     image.apply_orientation(orientation);
+    if is_gif {
+        if let Some(cover) = gif_cover_frame(source) {
+            image = cover;
+        }
+    }
     let thumbnail = image.thumbnail(size, size).to_rgb8();
     let (width, height) = (thumbnail.width(), thumbnail.height());
     let mut bytes = Vec::new();
@@ -425,6 +439,33 @@ pub(crate) fn generate_cached_thumbnail(
     std::fs::write(&temporary, &bytes)?;
     commit_thumbnail_file(&temporary, destination)?;
     Ok((bytes, width, height))
+}
+
+/// How many opening GIF frames to look through for the cover.
+const GIF_COVER_FRAMES: usize = 24;
+/// Frames are composited to the full canvas; skip the scan for very large ones.
+const GIF_COVER_MAX_PIXELS: u64 = 40_000_000;
+
+/// The brightest of a GIF's opening frames, so a loop that fades in from black
+/// doesn't make a black tile. `None` (keep frame 0) when every frame is black.
+fn gif_cover_frame(source: &str) -> Option<DynamicImage> {
+    use image::{AnimationDecoder, ImageDecoder};
+    let file = std::io::BufReader::new(std::fs::File::open(source).ok()?);
+    let decoder = image::codecs::gif::GifDecoder::new(file).ok()?;
+    let (width, height) = decoder.dimensions();
+    if u64::from(width) * u64::from(height) > GIF_COVER_MAX_PIXELS {
+        return None;
+    }
+    let mut best: Option<(u32, DynamicImage)> = None;
+    for frame in decoder.into_frames().take(GIF_COVER_FRAMES) {
+        let image = DynamicImage::ImageRgba8(frame.ok()?.into_buffer());
+        let luma = image.thumbnail(16, 16).to_luma8();
+        let mean = luma.pixels().map(|p| u32::from(p.0[0])).sum::<u32>() / luma.len().max(1) as u32;
+        if mean > best.as_ref().map_or(16, |(lit, _)| *lit) {
+            best = Some((mean, image));
+        }
+    }
+    best.map(|(_, image)| image)
 }
 
 /// Generate a placeholder thumbnail for RAW/video files that cannot be decoded
@@ -897,5 +938,41 @@ mod thumbnail_bytes_tests {
     #[test]
     fn rejects_corrupt_bytes() {
         assert_eq!(jpeg_dimensions(b"not an image"), None);
+    }
+}
+
+#[cfg(test)]
+mod gif_cover_tests {
+    use super::gif_cover_frame;
+    use image::codecs::gif::GifEncoder;
+    use image::{Frame, Rgba, RgbaImage};
+
+    fn gif_with_frames(shades: &[u8]) -> std::path::PathBuf {
+        let path = std::env::temp_dir().join(format!("visto-cover-{}.gif", uuid::Uuid::new_v4()));
+        let mut encoder = GifEncoder::new(std::fs::File::create(&path).unwrap());
+        for &shade in shades {
+            let image = RgbaImage::from_pixel(8, 8, Rgba([shade, shade, shade, 255]));
+            encoder.encode_frame(Frame::new(image)).unwrap();
+        }
+        drop(encoder);
+        path
+    }
+
+    #[test]
+    fn picks_the_brightest_opening_frame() {
+        let path = gif_with_frames(&[0, 0, 120, 200, 90]);
+        let cover = gif_cover_frame(path.to_str().unwrap()).expect("a lit frame");
+        assert!(
+            cover.to_luma8().get_pixel(4, 4).0[0] > 150,
+            "picks the brightest"
+        );
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn all_black_gif_keeps_frame_zero() {
+        let path = gif_with_frames(&[0, 0]);
+        assert!(gif_cover_frame(path.to_str().unwrap()).is_none());
+        let _ = std::fs::remove_file(path);
     }
 }
