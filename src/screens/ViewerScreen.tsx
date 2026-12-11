@@ -34,7 +34,8 @@ import { formatBytesSimple } from "../engine/utils/mediaTypes";
 import { formatDuration } from "../engine/utils/time";
 import type { MediaItem } from "../engine/types/media";
 import { formatItemDate } from "../engine/utils/mediaDate";
-import { clampPan, fittedSize, oneToOneZoom, stepZoom } from "../engine/utils/zoom";
+import { clampPan, fittedPhotoSize, oneToOneZoom } from "../engine/utils/zoom";
+import { useDisplayZoom } from "./viewer/useDisplayZoom";
 
 interface ViewerScreenProps {
   active: boolean;
@@ -249,19 +250,18 @@ function ViewerScreen(props: ViewerScreenProps) {
   }, [photoItems, selected?.id]);
   const shortcutHints = buildShortcuts(selected?.kind);
 
+  const decoded = photoLoadState?.id === selected?.id ? photoLoadState : null;
+  const zoomView = useDisplayZoom(stageRef, selected, decoded, imageRotation, props);
+  const { shownSize, pixelRatio, stepViewerZoom } = zoomView;
+
   const toggleOneToOne = useCallback(() => {
     if (!selected || (selected.kind !== "photo" && selected.kind !== "raw")) return;
-    const w =
-      selected.width ?? (photoLoadState?.id === selected.id ? photoLoadState.width : undefined);
-    const h =
-      selected.height ?? (photoLoadState?.id === selected.id ? photoLoadState.height : undefined);
     const stage = stageRef.current?.getBoundingClientRect();
-    if (!w || !h || !stage || stage.width <= 0 || stage.height <= 0) {
+    if (!shownSize || !stage || stage.width <= 0 || stage.height <= 0) {
       props.onSetZoom(props.zoom >= 199 ? 100 : 200);
       return;
     }
-    const rotated = imageRotation % 180 ? { width: h, height: w } : { width: w, height: h };
-    const target = oneToOneZoom(stage, rotated, window.devicePixelRatio || 1);
+    const target = oneToOneZoom(stage, shownSize, window.devicePixelRatio || 1);
     if (props.fitMode === "fit" && Math.abs(props.zoom - target) < 1) {
       setOneToOneId(null);
       props.onResetZoom();
@@ -270,7 +270,7 @@ function ViewerScreen(props: ViewerScreenProps) {
     setOneToOneId(selected.id);
     if (props.fitMode !== "fit") props.onResetZoom();
     props.onSetZoom(target);
-  }, [selected, photoLoadState, imageRotation, props]);
+  }, [selected, shownSize, props]);
 
   // Hints show on open and on stage movement, then fade via the shared timer.
   const flashHints = useCallback(() => {
@@ -284,29 +284,25 @@ function ViewerScreen(props: ViewerScreenProps) {
     setOneToOneId(null);
   }, [selected?.id]);
 
-  // The photo's displayed aspect (after rotation) when it is fitted, so pan
-  // limits follow the photo rather than the letterboxed stage box. "Actual"
-  // and "fill" sizes are not letterboxed by the same rule; they use the box.
-  const fittedAspect =
-    props.fitMode === "fit" && selected?.width && selected?.height
-      ? imageRotation % 180
-        ? selected.height / selected.width
-        : selected.width / selected.height
-      : null;
-  const fittedAspectRef = useRef(fittedAspect);
-  fittedAspectRef.current = fittedAspect;
+  // The photo's displayed size when it is fitted, so pan limits follow the
+  // photo rather than the letterboxed stage box. "Actual" and "fill" sizes are
+  // not letterboxed by the same rule; they use the box.
+  const fittedShown = props.fitMode === "fit" ? shownSize : null;
+  const fittedShownRef = useRef(fittedShown);
+  fittedShownRef.current = fittedShown;
   const clampPanTo = useCallback((next: { x: number; y: number }, zoom: number) => {
     const stage = stageRef.current;
     if (!stage) return next;
     const rect = stage.getBoundingClientRect();
-    return clampPan(next, zoom, rect, fittedSize(rect, fittedAspectRef.current));
+    const content = fittedPhotoSize(rect, fittedShownRef.current, window.devicePixelRatio || 1);
+    return clampPan(next, zoom, rect, content);
   }, []);
 
   // Whenever zoom changes, clamp the current pan back inside the new image
   // box so the photo never gets stranded off-stage.
   useEffect(() => {
     setPan((current) => clampPanTo(current, props.zoom));
-  }, [props.zoom, props.fitMode, fittedAspect, clampPanTo]);
+  }, [props.zoom, props.fitMode, fittedShown, clampPanTo]);
 
   const zoomable = selected?.kind === "photo" || selected?.kind === "raw";
   useStageZoomGestures({
@@ -382,13 +378,13 @@ function ViewerScreen(props: ViewerScreenProps) {
         case "ArrowUp":
           if (selected.kind === "photo" || selected.kind === "raw") {
             e.preventDefault();
-            props.onSetZoom(stepZoom(props.zoom, 1));
+            stepViewerZoom(1);
           }
           break;
         case "ArrowDown":
           if (selected.kind === "photo" || selected.kind === "raw") {
             e.preventDefault();
-            props.onSetZoom(stepZoom(props.zoom, -1));
+            stepViewerZoom(-1);
           }
           break;
         case "r":
@@ -458,7 +454,7 @@ function ViewerScreen(props: ViewerScreenProps) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selected, actionTarget, props, toggleOneToOne, compare, setFilmstripOpen]);
+  }, [selected, actionTarget, props, toggleOneToOne, stepViewerZoom, compare, setFilmstripOpen]);
 
   if (!selected)
     return (
@@ -842,7 +838,7 @@ function ViewerScreen(props: ViewerScreenProps) {
                     between the two controls that change it. */}
                 <button
                   type="button"
-                  onClick={() => props.onSetZoom(stepZoom(props.zoom, -1))}
+                  onClick={() => stepViewerZoom(-1)}
                   aria-label="Zoom out"
                   title="Zoom out (↓)"
                 >
@@ -858,11 +854,11 @@ function ViewerScreen(props: ViewerScreenProps) {
                   aria-label="Reset zoom"
                   title="Reset zoom"
                 >
-                  {Math.round(props.zoom)}%
+                  {Math.round(props.zoom * (pixelRatio ?? 1))}%
                 </button>
                 <button
                   type="button"
-                  onClick={() => props.onSetZoom(stepZoom(props.zoom, 1))}
+                  onClick={() => stepViewerZoom(1)}
                   aria-label="Zoom in"
                   title="Zoom in (↑)"
                 >

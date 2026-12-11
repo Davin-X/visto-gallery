@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Clicking **Replace original** again, or **Restore original**, while a replace is still saving no longer risks overwriting the saved original with half-edited bytes.
 - Settings → Catalog backup now says that originals saved by Replace original are not in the backup.
 - Burst cleanup now shows the right group count and offers Undo; it used to count only exact duplicates.
+- The viewer no longer blows small photos up to fill the screen: Fit stops at 1:1. The zoom value now counts real pixels, so 100% means 1:1 and a large photo fitted to the window shows how far it is scaled down.
 - The Trash notice says how much was moved rather than “reclaimed”: the space is freed only when the Trash is emptied.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
 
