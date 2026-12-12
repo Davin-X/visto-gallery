@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **View → Zoom In** and **Zoom Out** now use the same steps as the viewer's zoom buttons and keys.
 - The sidebar, back and forward buttons in the top bar now have their icons centered, and in narrow windows the bottom of the sidebar is no longer cut off.
 - Selection checkboxes on tiles now name their file for VoiceOver (“Select IMG_0042.jpg”) instead of repeating “Add to selection”.
+- In Batch, **View all files** and the file names under it are readable in the dark theme; they were dark text on a dark background.
 - The Map's sea stays blue whatever accent color is chosen; with an orange or green accent it looked like land.
 - The video seek bar speaks the playback position as time (“1:05 of 3:20”) instead of a raw number of seconds.
 - The video player's controls sit on one line when there is room, the time is no longer shown twice, and the **Keys** button (also in the photo viewer) is now **Shortcuts** with a keyboard icon.
