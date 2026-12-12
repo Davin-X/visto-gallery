@@ -186,8 +186,10 @@ pub(crate) fn apply_setting(settings: &mut AppSettings, key: &str, value: &str) 
         "pair_raw_jpeg" => settings.pair_raw_jpeg = value.parse().unwrap_or(true),
         "stack_bursts" => settings.stack_bursts = value.parse().unwrap_or(true),
         "stack_live_photos" => settings.stack_live_photos = value.parse().unwrap_or(true),
-        "check_for_updates_on_launch" => {
-            settings.check_for_updates_on_launch = value.parse().unwrap_or(false)
+        // Not "check_for_updates_on_launch": every save wrote that key while the
+        // default was off, so reading it would keep old installs silent.
+        "update_check_on_launch" => {
+            settings.check_for_updates_on_launch = value.parse().unwrap_or(true)
         }
         "require_hidden_unlock" => settings.require_hidden_unlock = value.parse().unwrap_or(true),
         "hidden_auto_lock_minutes" => {

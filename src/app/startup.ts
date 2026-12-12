@@ -1,5 +1,5 @@
 /**
- * Automatic update checks are opt-in. Manual Help > Check for Updates works
+ * Launch checks are on by default and can be turned off. The menu check works
  * regardless, so a false result here only suppresses the launch request.
  */
 export function shouldCheckForUpdatesOnLaunch(settings: {

@@ -404,9 +404,9 @@ stackBursts: boolean,
  */
 stackLivePhotos: boolean, 
 /**
- * Contact GitHub for public release metadata once after launch. Defaults
- * to false to preserve the local-first promise; Help > Check for Updates
- * always works regardless of this preference.
+ * Contact GitHub for public release metadata at launch, then daily. On by
+ * default so people hear about new releases; Check for Updates in the menu
+ * works regardless of this preference.
  */
 checkForUpdatesOnLaunch: boolean, 
 /**
@@ -456,9 +456,9 @@ stackBursts?: boolean,
  */
 stackLivePhotos?: boolean, 
 /**
- * Contact GitHub for public release metadata once after launch. Defaults
- * to false to preserve the local-first promise; Help > Check for Updates
- * always works regardless of this preference.
+ * Contact GitHub for public release metadata at launch, then daily. On by
+ * default so people hear about new releases; Check for Updates in the menu
+ * works regardless of this preference.
  */
 checkForUpdatesOnLaunch?: boolean, 
 /**

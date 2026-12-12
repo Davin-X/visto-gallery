@@ -42,7 +42,7 @@ VistoGallery points at the folders you already have. Browsing leaves your files 
 
 ## Features
 
-- **Private by default.** No account, no cloud, no telemetry. Update checks are off unless you turn them on.
+- **Private by default.** No account, no cloud, no telemetry. The app checks GitHub for a new release at launch and once a day; you can turn that off in Settings.
 - **Your folders, in place.** Add folders as sources; files are read where they are. Adding a folder automatically registers its immediate subfolders as independent removable sources. Moved or renamed files keep their favorites, tags and albums.
 - **Browse your way.** Grid, Details, Timeline, Filmstrip and Overview layouts, sorted by capture date, name, size or type. Timeline jumps straight to any month.
 - **Find anything.** Search names, tags, camera and lens. Filter by capture date, rating, color label, camera, lens, source and type (photos, videos, RAW, animations).
@@ -262,7 +262,7 @@ VistoGallery can remux or convert many videos that WebKit cannot play directly. 
 
 VistoGallery is local-first. It never uploads photos, metadata or usage data, and it only reads folders and files you choose in a macOS dialog or drop onto the window. The catalog lives in `~/Library/Application Support/com.vistogallery.desktop/`.
 
-Hidden items are hidden inside the app only; the files stay where they are on disk. The only network request the app can make is the optional update check against GitHub Releases.
+Hidden items are hidden inside the app only; the files stay where they are on disk. The only network request the app can make is the update check against GitHub Releases, which you can turn off.
 
 ## Build from source
 

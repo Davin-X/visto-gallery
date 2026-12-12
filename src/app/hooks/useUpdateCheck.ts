@@ -14,7 +14,7 @@ interface UseUpdateCheckOptions {
 
 /**
  * App version, the update prompt's state, and the update check itself —
- * both the explicit menu check and the opt-in check on launch.
+ * both the explicit menu check and the check on launch.
  */
 export function useUpdateCheck({
   settingsHydrated,
@@ -39,6 +39,10 @@ export function useUpdateCheck({
     };
   }, []);
 
+  // When the answer last prompted for was fetched: the hourly tick reads the
+  // same cached answer all day, and "Later" must not reopen it every hour.
+  const promptedAt = useRef<number | null>(null);
+
   const checkForUpdates = useCallback(
     async (manual = false) => {
       if (manual) setUpdateChecking(true);
@@ -53,7 +57,8 @@ export function useUpdateCheck({
         // Skipping a version silences the launch prompt only; an explicit
         // menu check should always surface it again.
         const skipped = localStorage.getItem(`update:skip:${result.latestVersion}`);
-        if (!manual && skipped === "1") return;
+        if (!manual && (skipped === "1" || promptedAt.current === result.checkedAt)) return;
+        promptedAt.current = result.checkedAt;
         setUpdateInfo(result);
         setAboutOpen(false);
         setUpdateDialogOpen(true);
@@ -68,20 +73,21 @@ export function useUpdateCheck({
     [showErrorNotice, showNotice, setAboutOpen],
   );
 
-  // Automatic launch checks are opt-in and default off. The explicit menu
-  // action bypasses this gate and always works.
+  // Launch checks are on by default. The explicit menu action bypasses this
+  // gate and always works.
   const checkForUpdatesOnLaunch = useSettingsStore((s) => s.checkForUpdatesOnLaunch);
-  const didScheduleLaunchUpdate = useRef(false);
   useEffect(() => {
-    if (!settingsHydrated || didScheduleLaunchUpdate.current) return;
-    didScheduleLaunchUpdate.current = true;
+    if (!settingsHydrated) return;
     if (!shouldCheckForUpdatesOnLaunch({ checkForUpdatesOnLaunch })) return;
-    // The backend caches the answer for 24 hours, so this stays well inside
-    // GitHub's unauthenticated limit.
-    const timer = window.setTimeout(() => {
-      void checkForUpdates(false);
-    }, 4000);
-    return () => window.clearTimeout(timer);
+    // Hourly, because a sleeping Mac pauses timers; the backend's 24-hour
+    // cache keeps the GitHub request to once a day.
+    const check = () => void checkForUpdates(false);
+    const launch = window.setTimeout(check, 4000);
+    const recheck = window.setInterval(check, 60 * 60 * 1000);
+    return () => {
+      window.clearTimeout(launch);
+      window.clearInterval(recheck);
+    };
   }, [settingsHydrated, checkForUpdatesOnLaunch, checkForUpdates]);
 
   return {

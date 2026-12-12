@@ -490,10 +490,10 @@ define_settings! {
     /// catalog stacking is not, and the Settings toggle stays unavailable, but
     /// the persisted value is kept so an upgrade never drops a user preference.
     stack_live_photos: bool = true,
-    /// Contact GitHub for public release metadata once after launch. Defaults
-    /// to false to preserve the local-first promise; Help > Check for Updates
-    /// always works regardless of this preference.
-    check_for_updates_on_launch: bool = false,
+    /// Contact GitHub for public release metadata at launch, then daily. On by
+    /// default so people hear about new releases; Check for Updates in the menu
+    /// works regardless of this preference.
+    check_for_updates_on_launch: bool = true,
     /// Ask for Touch ID or the Mac password before showing Hidden.
     require_hidden_unlock: bool = true,
     /// Minutes an unlock of Hidden lasts after you leave it: 0 locks as soon
