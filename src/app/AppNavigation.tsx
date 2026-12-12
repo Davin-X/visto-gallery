@@ -524,7 +524,7 @@ export function AppSidebar({
             })}
             <button
               type="button"
-              className="nav-item"
+              className="nav-item nav-sources"
               onClick={onOpenSources}
               title="Manage library sources"
               aria-label={`Sources, ${folderCount === 0 ? "none yet" : `${folderCount.toLocaleString()} folder${folderCount === 1 ? "" : "s"}`}`}

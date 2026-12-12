@@ -271,9 +271,33 @@
 }
 
 .nav-count {
-  color: var(--muted);
-  font-size: 12px;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Sources is where the photos come from, not a screen: a line sets it apart. */
+.nav-sources {
+  position: relative;
+  margin-top: 17px;
+}
+.nav-sources .nav-icon {
+  color: var(--accent-text);
+}
+.nav-sources::before {
+  content: "";
+  position: absolute;
+  top: -11px;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--line);
 }
 
 .sidebar-section-label {
