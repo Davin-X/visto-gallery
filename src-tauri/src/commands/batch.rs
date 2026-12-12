@@ -95,9 +95,9 @@ mod thumbnail_cache_tests {
 
         assert_ne!(photo, video);
         assert!(photo.contains(":v1"));
-        // v3 also invalidates the "No preview" placeholder cached for
-        // containers QuickLook could not open (VP9/AV1 in MP4).
-        assert!(video.contains(":v3"));
+        // v3 dropped "No preview" placeholders cached for VP9/AV1 in MP4;
+        // v4 redraws posters that were a blank opening frame.
+        assert!(video.contains(":v4"));
     }
 
     #[cfg(target_os = "macos")]
