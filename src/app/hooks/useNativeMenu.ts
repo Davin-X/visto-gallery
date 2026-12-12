@@ -14,6 +14,9 @@ const NATIVE_MENU_EVENTS: NativeMenuEvent[] = [
   "menu-lock-hidden",
   "menu-zoom-in",
   "menu-zoom-out",
+  "menu-go-back",
+  "menu-go-forward",
+  "menu-photo",
   "menu-about",
   "menu-check-updates",
   "menu-settings",
@@ -42,6 +45,9 @@ export function useNativeMenu(handlers: NativeMenuHandlers) {
       lockHidden: () => handlersRef.current.lockHidden(),
       zoomIn: () => handlersRef.current.zoomIn(),
       zoomOut: () => handlersRef.current.zoomOut(),
+      goBack: () => handlersRef.current.goBack(),
+      goForward: () => handlersRef.current.goForward(),
+      photo: (action) => handlersRef.current.photo(action),
       showAbout: () => handlersRef.current.showAbout(),
       checkUpdates: () => handlersRef.current.checkUpdates(),
       showSettings: () => handlersRef.current.showSettings(),
@@ -51,7 +57,9 @@ export function useNativeMenu(handlers: NativeMenuHandlers) {
     void (async () => {
       const { listen } = await import("@tauri-apps/api/event");
       for (const event of NATIVE_MENU_EVENTS) {
-        const unlisten = await listen(event, () => dispatchNativeMenuEvent(event, latest));
+        const unlisten = await listen<string>(event, ({ payload }) =>
+          dispatchNativeMenuEvent(event, latest, payload),
+        );
         if (cancelled) unlisten();
         else unlisteners.push(unlisten);
       }

@@ -61,8 +61,8 @@ Use VoiceOver on the native app and record the exact output where it differs fro
 ## Native integration
 
 - [ ] Fresh/default profile does not contact GitHub for updates until user opts in.
-- [ ] `Help > Check for Updates…` works manually.
-- [ ] `Help > Check for Updates…` announces result visually and to VoiceOver.
+- [ ] `VistoGallery > Check for Updates…` works manually.
+- [ ] `VistoGallery > Check for Updates…` announces result visually and to VoiceOver.
 - [ ] Watcher starts after app restart for registered sources.
 - [ ] Copying a new supported file into a watched source appears without manual rescan when auto-import is on.
 - [ ] Same file does not appear twice after a burst of rename/modify/create events.

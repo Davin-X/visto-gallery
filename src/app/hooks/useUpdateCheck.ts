@@ -14,7 +14,7 @@ interface UseUpdateCheckOptions {
 
 /**
  * App version, the update prompt's state, and the update check itself —
- * both the explicit Help menu check and the opt-in check on launch.
+ * both the explicit menu check and the opt-in check on launch.
  */
 export function useUpdateCheck({
   settingsHydrated,
@@ -68,7 +68,7 @@ export function useUpdateCheck({
     [showErrorNotice, showNotice, setAboutOpen],
   );
 
-  // Automatic launch checks are opt-in and default off. The explicit Help menu
+  // Automatic launch checks are opt-in and default off. The explicit menu
   // action bypasses this gate and always works.
   const checkForUpdatesOnLaunch = useSettingsStore((s) => s.checkForUpdatesOnLaunch);
   const didScheduleLaunchUpdate = useRef(false);

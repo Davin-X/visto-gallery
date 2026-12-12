@@ -14,6 +14,9 @@ export type NativeMenuEvent =
   | "menu-lock-hidden"
   | "menu-zoom-in"
   | "menu-zoom-out"
+  | "menu-go-back"
+  | "menu-go-forward"
+  | "menu-photo"
   | "menu-about"
   | "menu-check-updates"
   | "menu-settings"
@@ -28,6 +31,10 @@ export interface NativeMenuHandlers {
   lockHidden: () => void;
   zoomIn: () => void;
   zoomOut: () => void;
+  goBack: () => void;
+  goForward: () => void;
+  /** A Photo menu item; `action` names it, such as "favorite" or "rate-3". */
+  photo: (action: string) => void;
   showAbout: () => void;
   checkUpdates: () => void;
   showSettings: () => void;
@@ -38,7 +45,11 @@ export interface NativeMenuHandlers {
  * Route a native menu event to its app action. Returns false for unknown
  * events so callers can ignore forward-compatible additions.
  */
-export function dispatchNativeMenuEvent(event: string, handlers: NativeMenuHandlers): boolean {
+export function dispatchNativeMenuEvent(
+  event: string,
+  handlers: NativeMenuHandlers,
+  action = "",
+): boolean {
   switch (event) {
     case "menu-open-folder":
       handlers.importFolder();
@@ -63,6 +74,15 @@ export function dispatchNativeMenuEvent(event: string, handlers: NativeMenuHandl
       return true;
     case "menu-zoom-out":
       handlers.zoomOut();
+      return true;
+    case "menu-go-back":
+      handlers.goBack();
+      return true;
+    case "menu-go-forward":
+      handlers.goForward();
+      return true;
+    case "menu-photo":
+      handlers.photo(action);
       return true;
     case "menu-about":
       handlers.showAbout();
