@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Map:** sharper offline coastlines (Natural Earth 1:50m), country and city labels, place names beside the photo list ("Lisbon, Portugal"), clearer land and coast colors, and flick-to-coast panning with eased zoom (both skipped under Reduce Motion).
 - **Copy path** and, for photos, **Copy image** in the right-click menu.
 - **Photo** and **Go** menus in the menu bar: favorite, rate, rotate, hide and move to Trash for the open photo or the Library selection, plus Back and Forward.
+- **Help → Ask a Question…** and **Report a Problem…** open the project’s GitHub pages in the browser. Nothing about you or your library is sent.
 - The inspector also opens in the viewer, so you can see and change tags, rating and color label while looking at a photo.
 - In the viewer and video player: ⌘C copies the photo, ⌥⌘C copies the path, and ⌘⌫ moves a file opened from outside the library to Trash.
 
