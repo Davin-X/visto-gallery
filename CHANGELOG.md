@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Copy path** and, for photos, **Copy image** in the right-click menu.
 - **Photo** and **Go** menus in the menu bar: favorite, rate, rotate, hide and move to Trash for the open photo or the Library selection, plus Back and Forward.
 - **Help → Ask a Question…** and **Report a Problem…** open the project’s GitHub pages in the browser. Nothing about you or your library is sent.
+- A calmer sidebar: **Sources** is now a row in the list with its folder count, and the library stats are one line at the bottom that opens the full numbers.
 - The inspector also opens in the viewer, so you can see and change tags, rating and color label while looking at a photo.
 - In the viewer and video player: ⌘C copies the photo, ⌥⌘C copies the path, and ⌘⌫ moves a file opened from outside the library to Trash.
 
@@ -21,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Select all** in the Library and Hidden views now selects every matching item, not just the first 250 loaded, and Batch export and metadata editing receive all of them. The button shows how many items it will select.
 - After **Select all**, Favorite, Rating and Hide now change every selected item; items the grid had not loaded yet were skipped without a message. Large selections are also saved in one step instead of one item at a time.
 - **View → Zoom In** and **Zoom Out** now use the same steps as the viewer's zoom buttons and keys.
+- The sidebar, back and forward buttons in the top bar now have their icons centered, and in narrow windows the bottom of the sidebar is no longer cut off.
 - Selection checkboxes on tiles now name their file for VoiceOver (“Select IMG_0042.jpg”) instead of repeating “Add to selection”.
 - The Map's sea stays blue whatever accent color is chosen; with an orange or green accent it looked like land.
 - The video seek bar speaks the playback position as time (“1:05 of 3:20”) instead of a raw number of seconds.

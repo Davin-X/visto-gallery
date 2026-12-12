@@ -26,6 +26,8 @@
     left: 0;
     top: 56px;
     bottom: 0;
+    /* Or height: 100% pushes the footer below the window. */
+    height: auto;
     width: 260px;
     z-index: 20;
     transform: translateX(-100%);
