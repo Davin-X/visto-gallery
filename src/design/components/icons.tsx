@@ -636,6 +636,15 @@ export function InfoIcon({ size = 16, className = "", strokeWidth = 1.8 }: IconP
   );
 }
 
+export function KeyboardIcon({ size = 16, className = "", strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Svg size={size} className={className} strokeWidth={strokeWidth}>
+      <rect x="2" y="5" width="20" height="14" rx="2.5" fill="none" />
+      <path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M18 9.5h.01M7.5 14.5h9" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
 export function CheckIcon({ size = 14, className = "", strokeWidth = 2.2 }: IconProps) {
   return (
     <Svg size={size} className={className} strokeWidth={strokeWidth}>

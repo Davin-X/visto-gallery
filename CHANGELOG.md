@@ -26,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Selection checkboxes on tiles now name their file for VoiceOver (“Select IMG_0042.jpg”) instead of repeating “Add to selection”.
 - The Map's sea stays blue whatever accent color is chosen; with an orange or green accent it looked like land.
 - The video seek bar speaks the playback position as time (“1:05 of 3:20”) instead of a raw number of seconds.
+- The video player's controls sit on one line when there is room, the time is no longer shown twice, and the **Keys** button (also in the photo viewer) is now **Shortcuts** with a keyboard icon.
+- MKV, WebM and other videos QuickLook can't open no longer get a black or blank thumbnail when their first moments are empty. Existing video thumbnails are redrawn once.
 - Animated GIFs that open on a black frame no longer show as black tiles: the thumbnail uses the brightest of the opening frames. Existing GIF thumbnails are redrawn once.
 - **Undo** after moving duplicates or burst shots to Trash now brings back their albums, tags, ratings and edit history, not just the file. Saved edit originals are kept for 30 days after a file goes to Trash.
 - Clicking **Replace original** again, or **Restore original**, while a replace is still saving no longer risks overwriting the saved original with half-edited bytes.
@@ -37,7 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - While the Map loads, its title shows in place instead of a bare “Loading map…” line in the corner.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
 - Map place names no longer hide under photo markers or get cut off at the edge of the map.
-- The viewer's bottom bar no longer loses buttons in medium-sized windows; its text labels hide when there is no room. The player's timeline has its own row, so it stays usable in narrow windows and with extra audio or subtitle tracks.
+- The viewer's bottom bar no longer loses buttons in medium-sized windows; its text labels hide when there is no room. The player's timeline moves to its own row in narrow windows, so it stays usable with extra audio or subtitle tracks.
 - Player keys keep working after you click the timeline, Space presses the focused button, and ⌘ shortcuts such as ⌘M no longer trigger player actions.
 - ← and → in the player skip 10 seconds, the same as the buttons. Player tooltips show their shortcuts.
 - The viewer counts all matching photos (“5 of 460”) instead of “250+”, and the Fit button switches between Fit and Fill; 1:1 has its own button.

@@ -13,7 +13,7 @@ import {
   PauseIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  InfoIcon,
+  KeyboardIcon,
 } from "./icons";
 import { tauri } from "../../engine/commands/tauri";
 import type {
@@ -1270,8 +1270,8 @@ function VideoPlayer({
                 className="media-keys-button"
                 onClick={() => setHelpOpen((value) => !value)}
               >
-                <InfoIcon size={14} />
-                <span className="media-keys-label">Keys</span>
+                <KeyboardIcon size={14} />
+                <span className="media-keys-label">Shortcuts</span>
               </button>
               {helpOpen && (
                 <div

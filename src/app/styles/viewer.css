@@ -243,7 +243,7 @@
 }
 
 /* Wide enough for the buttons, both track menus and a usable timeline. */
-@container (min-width: 1030px) {
+@container (min-width: 1070px) {
   .video-timeline {
     order: 0;
     flex: 1 1 140px;
@@ -617,14 +617,14 @@
    which hid the more menu opening out of it), so it tightens, then drops its
    labels. Icons keep every control; title and aria-label still name them. This
    asks the stage, not the window: the sidebar takes its share of the window
-   first. The labelled row needs about 1010px, or 950px tightened. */
+   first. The labelled row needs about 1065px, or 1055px tightened. */
 @container (max-width: 1080px) {
   .viewer-screen .viewer-overlay-bottom button {
     padding: 0 8px;
   }
 }
 
-@container (max-width: 1000px) {
+@container (max-width: 1060px) {
   .viewer-bar-label {
     display: none;
   }
