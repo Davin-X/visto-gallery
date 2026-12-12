@@ -43,11 +43,7 @@ export function nearestPlace(latitude: number, longitude: number): string | null
   return `${bestKm > 60 ? "Near " : ""}${best[0]}, ${best[1]}`;
 }
 
-/**
- * Labels worth drawing at this view: countries first, then cities, skipping any
- * that would overlap one already placed. `width` measures a label in pixels.
- */
-type Box = { left: number; right: number; top: number; bottom: number };
+export type Box = { left: number; right: number; top: number; bottom: number };
 
 /** The screen rectangle a label takes. City labels sit right of their dot; country labels are centered. */
 export function labelBox(
@@ -62,10 +58,16 @@ export function labelBox(
 export const boxesOverlap = (a: Box, b: Box) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
+/**
+ * Labels worth drawing at this view: countries first, then cities, skipping any
+ * that would run off the map or overlap a `taken` box (photo markers) or a label
+ * already placed. `width` measures a label in pixels.
+ */
 export function labelsInView(
   view: MapView,
   size: MapSize,
   width: (text: string, kind: MapLabel["kind"]) => number,
+  taken: Box[] = [],
 ): MapLabel[] {
   const zoom = labelZoom(view, size);
   const candidates: MapLabel[] = [];
@@ -80,11 +82,13 @@ export function labelsInView(
   for (const [name, , latitude, longitude, min] of places) {
     if (zoom >= min) add(name, "city", latitude, longitude);
   }
-  const placed: Box[] = [];
+  const placed: Box[] = [...taken];
   const labels: MapLabel[] = [];
   for (const label of candidates) {
     const box = labelBox(label, width);
-    if (placed.some((p) => boxesOverlap(box, p))) {
+    const clipped =
+      box.left < 0 || box.top < 0 || box.right > size.width || box.bottom > size.height;
+    if (clipped || placed.some((p) => boxesOverlap(box, p))) {
       continue;
     }
     placed.push(box);

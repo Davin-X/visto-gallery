@@ -25,4 +25,31 @@ describe("labelsInView", () => {
       }
     }
   });
+
+  it("drops labels that would run off the map", () => {
+    const europe = labelsInView({ latitude: 48, longitude: 10, zoom: 12 }, size, width);
+    for (const label of europe) {
+      const box = labelBox(label, width);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(size.width);
+      expect(box.bottom).toBeLessThanOrEqual(size.height);
+    }
+  });
+
+  it("keeps labels clear of photo markers", () => {
+    const view = { latitude: 48, longitude: 10, zoom: 12 };
+    const [first] = labelsInView(view, size, width);
+    const marker = {
+      left: first.x - 26,
+      right: first.x + 26,
+      top: first.y - 26,
+      bottom: first.y + 26,
+    };
+    const labels = labelsInView(view, size, width, [marker]);
+    expect(labels).not.toContainEqual(first);
+    for (const label of labels) {
+      expect(boxesOverlap(labelBox(label, width), marker)).toBe(false);
+    }
+  });
 });

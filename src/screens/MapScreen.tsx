@@ -128,10 +128,19 @@ export default function MapScreen({
     };
   }, []);
 
+  const clusters = useMemo(() => clustersInView(photos, view, size), [photos, view, size]);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !size.width || !size.height) return;
-    const paint = () => drawAtlas(canvas, view, size);
+    // 44px markers centered on x, y; the count badge reaches 8px past the corner.
+    const markers = clusters.map(({ x, y }) => ({
+      left: x - 30,
+      right: x + 30,
+      top: y - 30,
+      bottom: y + 30,
+    }));
+    const paint = () => drawAtlas(canvas, view, size, markers);
     paint();
     const theme = new MutationObserver(paint);
     theme.observe(canvas.closest(".app-frame") ?? document.documentElement, {
@@ -139,7 +148,7 @@ export default function MapScreen({
       attributeFilter: ["class", "style"],
     });
     return () => theme.disconnect();
-  }, [view, size]);
+  }, [view, size, clusters]);
 
   // Open on the user's photos, not the whole world, once both are known.
   useEffect(() => {
@@ -166,7 +175,6 @@ export default function MapScreen({
     return () => canvas.removeEventListener("wheel", onWheel);
   }, [size, stopMotion]);
 
-  const clusters = useMemo(() => clustersInView(photos, view, size), [photos, view, size]);
   // The rail follows the map: a clicked cluster, else whatever is in view.
   const groupPhotos = useMemo(() => {
     const ids = group ?? new Set(clusters.flatMap((cluster) => cluster.photos.map((p) => p.id)));
