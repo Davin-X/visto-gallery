@@ -33,6 +33,7 @@ import { useDeleteFlow } from "./hooks/useDeleteFlow";
 import { useImportProgress } from "./hooks/useImportProgress";
 import { useLibraryStats } from "./hooks/useLibraryStats";
 import { useNativeMenu } from "./hooks/useNativeMenu";
+import { usePhotoMenu } from "./hooks/usePhotoMenu";
 import { useOpenWith } from "./hooks/useOpenWith";
 import { usePhotoTotal } from "./hooks/usePhotoTotal";
 import { useSourceActions } from "./hooks/useSourceActions";
@@ -539,21 +540,22 @@ function App() {
 
   // ── Keyboard and native menu ─────────────────────────────────────────────
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const modalOpen = Boolean(
+    albums.albumDialogOpen ||
+    albums.albumPickerOpen ||
+    albums.albumPendingDelete ||
+    albums.smartAlbumPendingDelete ||
+    deletion.itemPendingDeleteCount > 0 ||
+    sources.folderPendingRemove ||
+    sourcesSheetOpen ||
+    restore.open ||
+    updates.updateDialogOpen ||
+    shortcutsCheatSheetOpen,
+  );
   useAppShortcuts({
     screen,
     viewerOrigin,
-    modalOpen: Boolean(
-      albums.albumDialogOpen ||
-      albums.albumPickerOpen ||
-      albums.albumPendingDelete ||
-      albums.smartAlbumPendingDelete ||
-      deletion.itemPendingDeleteCount > 0 ||
-      sources.folderPendingRemove ||
-      sourcesSheetOpen ||
-      restore.open ||
-      updates.updateDialogOpen ||
-      shortcutsCheatSheetOpen,
-    ),
+    modalOpen,
     searchInputRef,
     toggleShortcutsCheatSheet: () => setShortcutsCheatSheetOpen((open) => !open),
     importFolder: sources.importFolder,
@@ -579,6 +581,30 @@ function App() {
     return () => window.removeEventListener("blur", onBlur);
   }, []);
 
+  const looseOpen = screen === "Video" ? video.looseSession : viewer.loose.length > 0;
+  const runPhotoAction = usePhotoMenu(
+    {
+      screen,
+      openItem:
+        screen === "Video"
+          ? video.playbackItem
+          : (viewer.loose[viewer.looseIndex] ?? library.viewerSelected),
+      loose: looseOpen,
+      selectedIds: library.selectedIds,
+      blocked: modalOpen || slideshowOpen,
+      canGoBack,
+      canGoForward,
+    },
+    {
+      requestDelete: (ids) => {
+        deletion.itemPendingDeleteRef.current = { ids };
+        deletion.setItemPendingDeleteCount(ids.length);
+        deletion.setItemPendingDeleteSummary(null);
+      },
+      requestLooseDelete: deletion.requestLooseDelete,
+      onError: showErrorNotice,
+    },
+  );
   useNativeMenu({
     importFolder: sources.importFolder,
     importFiles: sources.importFiles,
@@ -588,6 +614,9 @@ function App() {
     lockHidden: () => void useHiddenLockStore.getState().lock(),
     zoomIn: () => useViewerStore.getState().zoomIn(),
     zoomOut: () => useViewerStore.getState().zoomOut(),
+    goBack,
+    goForward,
+    photo: runPhotoAction,
     showAbout: () => setAboutOpen(true),
     checkUpdates: () => void updates.checkForUpdates(true),
     showSettings: () => openSettings(),

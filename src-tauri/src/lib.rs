@@ -424,6 +424,7 @@ pub fn run() {
             unlock_hidden,
             keep_hidden_unlocked,
             lock_hidden,
+            menu::set_menu_enabled,
             get_timeline_months,
             get_hidden_items,
             get_hidden_stats,

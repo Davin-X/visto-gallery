@@ -368,6 +368,12 @@ export const tauri = {
     lock: (): Promise<void> => invoke("lock_hidden"),
   },
 
+  menu: {
+    /** Turn native menu bar items on or off, by id. */
+    setEnabled: (items: Record<string, boolean>): Promise<void> =>
+      invoke("set_menu_enabled", { items }),
+  },
+
   storage: {
     /** Bytes used by the catalog, caches and saved edit originals. */
     usage: (): Promise<StorageUsage> => invoke("get_storage_usage"),

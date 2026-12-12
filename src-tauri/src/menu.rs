@@ -1,5 +1,9 @@
-use tauri::menu::{MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
+use std::collections::HashMap;
+
+use tauri::menu::{MenuBuilder, MenuItemBuilder, MenuItemKind, PredefinedMenuItem, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager};
+
+use crate::errors::CommandError;
 
 /// Menu items that forward to the webview as window events. Everything else
 /// (close window, quit, fullscreen) is handled natively below.
@@ -12,11 +16,16 @@ const MENU_EVENTS: &[(&str, &str)] = &[
     ("view_lock_hidden", "menu-lock-hidden"),
     ("view_zoom_in", "menu-zoom-in"),
     ("view_zoom_out", "menu-zoom-out"),
+    ("go_back", "menu-go-back"),
+    ("go_forward", "menu-go-forward"),
     ("help_about", "menu-about"),
     ("help_check_updates", "menu-check-updates"),
     ("help_shortcuts", "menu-shortcuts"),
     ("file_settings", "menu-settings"),
 ];
+
+/// Photo menu items share one window event; the rest of the id names the action.
+const PHOTO_PREFIX: &str = "photo_";
 
 /// The window event a menu item id maps to, when there is one.
 pub fn menu_event_for_id(id: &str) -> Option<&'static str> {
@@ -29,19 +38,82 @@ pub fn menu_event_for_id(id: &str) -> Option<&'static str> {
 /// Emit the window event for `id` on the main window. Returns true when the
 /// id was a forwarding menu item.
 pub fn dispatch_menu_event(app: &AppHandle, id: &str) -> bool {
-    let Some(window_event) = menu_event_for_id(id) else {
-        return false;
+    let (window_event, action) = match id.strip_prefix(PHOTO_PREFIX) {
+        Some(action) => ("menu-photo", action.to_string()),
+        None => match menu_event_for_id(id) {
+            Some(window_event) => (window_event, String::new()),
+            None => return false,
+        },
     };
     let app_handle = app.clone();
     tauri::async_runtime::spawn(async move {
         if let Some(window) = app_handle.get_webview_window("main") {
-            let _ = window.emit(window_event, ());
+            let _ = window.emit(window_event, action);
         }
     });
     true
 }
 
+/// Turn menu items on or off by id, so the bar only offers what the current
+/// screen can do. Ids that are not in the menu are ignored.
+#[tauri::command]
+pub fn set_menu_enabled(app: AppHandle, items: HashMap<String, bool>) -> Result<(), CommandError> {
+    let failed = |error: tauri::Error| CommandError::internal(error.to_string());
+    let Some(menu) = app.menu() else {
+        return Ok(());
+    };
+    for entry in menu.items().map_err(failed)? {
+        let MenuItemKind::Submenu(submenu) = entry else {
+            continue;
+        };
+        for (id, enabled) in &items {
+            match submenu.get(id.as_str()) {
+                Some(MenuItemKind::MenuItem(item)) => item.set_enabled(*enabled),
+                Some(MenuItemKind::Submenu(item)) => item.set_enabled(*enabled),
+                _ => Ok(()),
+            }
+            .map_err(failed)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    // App menu. macOS names the first submenu after the app whatever its title,
+    // so File has to come second to show up as File.
+    let about = MenuItemBuilder::new("About VistoGallery")
+        .id("help_about")
+        .build(app)?;
+
+    let check_updates = MenuItemBuilder::new("Check for Updates…")
+        .id("help_check_updates")
+        .build(app)?;
+
+    let settings = MenuItemBuilder::new("Settings…")
+        .id("file_settings")
+        .accelerator("CmdOrCtrl+,")
+        .build(app)?;
+
+    let quit = MenuItemBuilder::new("Quit VistoGallery")
+        .id("file_quit")
+        .accelerator("CmdOrCtrl+Q")
+        .build(app)?;
+
+    let app_menu = SubmenuBuilder::new(app, "VistoGallery")
+        .items(&[
+            &about,
+            &check_updates,
+            &PredefinedMenuItem::separator(app)?,
+            &settings,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::hide(app, None)?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &quit,
+        ])
+        .build()?;
+
     // File menu
     let open_folder = MenuItemBuilder::new("Open Folder…")
         .id("file_open_folder")
@@ -58,19 +130,9 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .accelerator("CmdOrCtrl+E")
         .build(app)?;
 
-    let settings = MenuItemBuilder::new("Settings…")
-        .id("file_settings")
-        .accelerator("CmdOrCtrl+,")
-        .build(app)?;
-
     let close_window = MenuItemBuilder::new("Close Window")
         .id("file_close_window")
         .accelerator("CmdOrCtrl+W")
-        .build(app)?;
-
-    let quit = MenuItemBuilder::new("Quit VistoGallery")
-        .id("file_quit")
-        .accelerator("CmdOrCtrl+Q")
         .build(app)?;
 
     let file_menu = SubmenuBuilder::new(app, "File")
@@ -80,11 +142,7 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
             &PredefinedMenuItem::separator(app)?,
             &export,
             &PredefinedMenuItem::separator(app)?,
-            &settings,
-            &PredefinedMenuItem::separator(app)?,
             &close_window,
-            &PredefinedMenuItem::separator(app)?,
-            &quit,
         ])
         .build()?;
 
@@ -152,6 +210,53 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         ])
         .build()?;
 
+    // Photo menu. The bare keys (F, R, 1) and Command-Delete stay out of the
+    // accelerators: macOS would take them away from text fields.
+    let photo_item = |id: &str, label: &str| {
+        MenuItemBuilder::new(label)
+            .id(format!("{PHOTO_PREFIX}{id}"))
+            .build(app)
+    };
+    let mut rating = SubmenuBuilder::with_id(app, "photo_rating", "Rating");
+    for (id, label) in [
+        ("rate-0", "None"),
+        ("rate-1", "1 Star"),
+        ("rate-2", "2 Stars"),
+        ("rate-3", "3 Stars"),
+        ("rate-4", "4 Stars"),
+        ("rate-5", "5 Stars"),
+    ] {
+        rating = rating.item(&photo_item(id, label)?);
+    }
+
+    let photo_menu = SubmenuBuilder::new(app, "Photo")
+        .items(&[
+            &photo_item("favorite", "Toggle Favorite")?,
+            &rating.build()?,
+            &PredefinedMenuItem::separator(app)?,
+            &photo_item("rotate-left", "Rotate Left")?,
+            &photo_item("rotate-right", "Rotate Right")?,
+            &PredefinedMenuItem::separator(app)?,
+            &photo_item("hidden", "Toggle Hidden")?,
+            &photo_item("trash", "Move to Trash…")?,
+        ])
+        .build()?;
+
+    // Go menu
+    let back = MenuItemBuilder::new("Back")
+        .id("go_back")
+        .accelerator("CmdOrCtrl+[")
+        .build(app)?;
+
+    let forward = MenuItemBuilder::new("Forward")
+        .id("go_forward")
+        .accelerator("CmdOrCtrl+]")
+        .build(app)?;
+
+    let go_menu = SubmenuBuilder::new(app, "Go")
+        .items(&[&back, &forward])
+        .build()?;
+
     // Window menu. Zoom uses muda's predefined maximize toggle so the item
     // does something (the custom "Zoom" had no handler and did nothing).
     let minimize = PredefinedMenuItem::minimize(app, None)?;
@@ -166,26 +271,21 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .id("help_shortcuts")
         .build(app)?;
 
-    let about = MenuItemBuilder::new("About VistoGallery")
-        .id("help_about")
-        .build(app)?;
-
-    let check_updates = MenuItemBuilder::new("Check for Updates")
-        .id("help_check_updates")
-        .build(app)?;
-
     let help_menu = SubmenuBuilder::new(app, "Help")
-        .items(&[
-            &shortcuts,
-            &PredefinedMenuItem::separator(app)?,
-            &about,
-            &PredefinedMenuItem::separator(app)?,
-            &check_updates,
-        ])
+        .items(&[&shortcuts])
         .build()?;
 
     MenuBuilder::new(app)
-        .items(&[&file_menu, &edit_menu, &view_menu, &window_menu, &help_menu])
+        .items(&[
+            &app_menu,
+            &file_menu,
+            &edit_menu,
+            &view_menu,
+            &photo_menu,
+            &go_menu,
+            &window_menu,
+            &help_menu,
+        ])
         .build()
 }
 

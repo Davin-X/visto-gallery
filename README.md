@@ -230,7 +230,7 @@ Add, rescan or remove folders. Removing a source only removes it from the catalo
 2. Open it and drag **VistoGallery.app** into **Applications**.
 3. Eject the disk image and open the app.
 
-For updates, use **Help → Check for Updates**. When a newer release is available, download its DMG and replace the app in Applications. Your catalog lives separately in Application Support.
+For updates, use **VistoGallery → Check for Updates**. When a newer release is available, download its DMG and replace the app in Applications. Your catalog lives separately in Application Support.
 
 ### macOS Gatekeeper (unsigned build)
 

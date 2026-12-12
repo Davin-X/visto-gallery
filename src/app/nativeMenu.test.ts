@@ -13,6 +13,9 @@ function handlers() {
     lockHidden: vi.fn(),
     zoomIn: vi.fn(),
     zoomOut: vi.fn(),
+    goBack: vi.fn(),
+    goForward: vi.fn(),
+    photo: vi.fn(),
     showAbout: vi.fn(),
     checkUpdates: vi.fn(),
     showSettings: vi.fn(),
@@ -42,6 +45,12 @@ describe("native menu dispatch", () => {
     const actions = handlers();
     expect(dispatchNativeMenuEvent("menu-lock-hidden", actions)).toBe(true);
     expect(actions.lockHidden).toHaveBeenCalledTimes(1);
+  });
+
+  test("Photo menu items share one event and pass on which item was chosen", () => {
+    const actions = handlers();
+    expect(dispatchNativeMenuEvent("menu-photo", actions, "rate-3")).toBe(true);
+    expect(actions.photo).toHaveBeenCalledWith("rate-3");
   });
 
   test("unknown events are ignored for forward compatibility", () => {

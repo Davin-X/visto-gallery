@@ -57,8 +57,8 @@ export function PrivacyPanel(props: {
           <b>Check for updates on launch</b>
           <span className="settings-row-desc">
             When enabled, VistoGallery contacts GitHub for public release metadata once after
-            launch. No library data or media is sent. Use Help → Check for Updates to check at any
-            time, even when this is off.
+            launch. No library data or media is sent. Use VistoGallery → Check for Updates to check
+            at any time, even when this is off.
           </span>
         </div>
         <div className="settings-row-control">
