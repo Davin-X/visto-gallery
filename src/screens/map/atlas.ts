@@ -1,6 +1,6 @@
 import countries from "./countries.json";
 import { mapScale, type MapSize, type MapView } from "./geometry";
-import { labelsInView } from "./places";
+import { labelsInView, type Box } from "./places";
 
 // Natural Earth 1:50m Admin 0 countries, v5.1.2, public domain.
 // Rebuilt by scripts/build-atlas.mjs: rounded to two decimals and simplified to about 2 km.
@@ -21,7 +21,13 @@ function landPath(): Path2D {
   return land;
 }
 
-export function drawAtlas(canvas: HTMLCanvasElement, view: MapView, size: MapSize) {
+/** `markers` are the photo markers' screen boxes, which labels keep clear of. */
+export function drawAtlas(
+  canvas: HTMLCanvasElement,
+  view: MapView,
+  size: MapSize,
+  markers: Box[] = [],
+) {
   const scale = mapScale(size, view.zoom);
   if (!scale) return;
   const context = canvas.getContext("2d");
@@ -46,7 +52,7 @@ export function drawAtlas(canvas: HTMLCanvasElement, view: MapView, size: MapSiz
   context.strokeStyle = css.getPropertyValue("--map-coast").trim();
   context.stroke(shapes);
   context.restore();
-  drawLabels(context, css, view, size);
+  drawLabels(context, css, view, size, markers);
 }
 
 function drawLabels(
@@ -54,14 +60,20 @@ function drawLabels(
   css: CSSStyleDeclaration,
   view: MapView,
   size: MapSize,
+  markers: Box[],
 ) {
   const family = css.fontFamily || "system-ui, sans-serif";
   const font = (kind: "country" | "city") =>
     kind === "country" ? `600 10px ${family}` : `500 11px ${family}`;
-  const labels = labelsInView(view, size, (text, kind) => {
-    context.font = font(kind);
-    return context.measureText(kind === "country" ? text.toUpperCase() : text).width;
-  });
+  const labels = labelsInView(
+    view,
+    size,
+    (text, kind) => {
+      context.font = font(kind);
+      return context.measureText(kind === "country" ? text.toUpperCase() : text).width;
+    },
+    markers,
+  );
   const ink = css.getPropertyValue("--map-label").trim();
   const halo = css.getPropertyValue("--map-land").trim();
   context.textBaseline = "middle";

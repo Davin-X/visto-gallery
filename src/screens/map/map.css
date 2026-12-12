@@ -38,7 +38,8 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  /* Fixed sea blue: tinted by the accent, an orange or green sea read as land. */
+  background: color-mix(in srgb, #3b82f6 14%, var(--surface-2));
 }
 
 .photo-map-canvas {
