@@ -5,8 +5,8 @@ import {
   DetailsIcon,
   EyeIcon,
   EyeOffIcon,
+  ExternalLinkIcon,
   FolderIcon,
-  FullscreenIcon,
   HeartIcon,
   PauseIcon,
   PlayIcon,
@@ -228,7 +228,7 @@ export function LibraryInspector({
             )}
           </span>
           <div className="inspector-actions">
-            {sel.kind === "video" ? (
+            {sel.kind === "video" && (
               <button
                 type="button"
                 className="inspector-action primary"
@@ -250,16 +250,6 @@ export function LibraryInspector({
                 ) : (
                   <PlayIcon size={16} />
                 )}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="inspector-action primary"
-                onClick={() => props.onOpenViewer(sel.id)}
-                aria-label="View item"
-                title="View item"
-              >
-                <FullscreenIcon size={16} />
               </button>
             )}
             <button
@@ -339,6 +329,52 @@ export function LibraryInspector({
                   );
                 })}
               </div>
+            </div>
+          )}
+          {!masked && (
+            <div className="inspector-tags">
+              <div className="inspector-section-head">
+                <b>App Tags</b>
+              </div>
+              <div className="tags-list">
+                {sel.tags?.map((tag: string) => (
+                  <span className="app-tag" key={tag}>
+                    {tag}
+                    <button
+                      type="button"
+                      aria-label={`Remove tag ${tag}`}
+                      title={`Remove tag “${tag}”`}
+                      onClick={() =>
+                        props.onUpdateTags(
+                          sel.id,
+                          (sel.tags || []).filter((t: string) => t !== tag),
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <input
+                className="tag-input"
+                aria-label="Add tag"
+                placeholder="Add tag and press Enter…"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && e.currentTarget.value.trim()) {
+                    const newTag = e.currentTarget.value.trim();
+                    const currentTags = sel.tags || [];
+                    // "Beach" and "beach" are the same tag.
+                    const known = currentTags.some(
+                      (tag) => tag.toLowerCase() === newTag.toLowerCase(),
+                    );
+                    if (!known) {
+                      props.onUpdateTags(sel.id, [...currentTags, newTag]);
+                    }
+                    e.currentTarget.value = "";
+                  }
+                }}
+              />
             </div>
           )}
           <div className="inspector-section">
@@ -480,12 +516,7 @@ export function LibraryInspector({
                 </>
               )}
             </div>
-          </div>
-          {!masked && (
-            <div className="inspector-section">
-              <div className="inspector-section-head">
-                <b>File</b>
-              </div>
+            {!masked && (
               <div className="inspector-file-actions">
                 <button
                   type="button"
@@ -502,7 +533,7 @@ export function LibraryInspector({
                   onClick={() => void tauri.items.openFile(sel.path)}
                   title="Open in the default app"
                 >
-                  <PlayIcon size={14} />
+                  <ExternalLinkIcon size={14} />
                   <span>Open in default app</span>
                 </button>
                 <button
@@ -515,54 +546,8 @@ export function LibraryInspector({
                   <span>{copiedPathFor === sel.id ? "Path copied" : "Copy path"}</span>
                 </button>
               </div>
-            </div>
-          )}
-          {!masked && (
-            <div className="inspector-tags">
-              <div className="inspector-section-head">
-                <b>App Tags</b>
-              </div>
-              <div className="tags-list">
-                {sel.tags?.map((tag: string) => (
-                  <span className="app-tag" key={tag}>
-                    {tag}
-                    <button
-                      type="button"
-                      aria-label={`Remove tag ${tag}`}
-                      title={`Remove tag “${tag}”`}
-                      onClick={() =>
-                        props.onUpdateTags(
-                          sel.id,
-                          (sel.tags || []).filter((t: string) => t !== tag),
-                        )
-                      }
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <input
-                className="tag-input"
-                aria-label="Add tag"
-                placeholder="Add tag and press Enter…"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && e.currentTarget.value.trim()) {
-                    const newTag = e.currentTarget.value.trim();
-                    const currentTags = sel.tags || [];
-                    // "Beach" and "beach" are the same tag.
-                    const known = currentTags.some(
-                      (tag) => tag.toLowerCase() === newTag.toLowerCase(),
-                    );
-                    if (!known) {
-                      props.onUpdateTags(sel.id, [...currentTags, newTag]);
-                    }
-                    e.currentTarget.value = "";
-                  }
-                }}
-              />
-            </div>
-          )}
+            )}
+          </div>
         </>
       ) : (
         <div className="inspector-empty-state">
