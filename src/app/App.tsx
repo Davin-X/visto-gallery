@@ -34,6 +34,7 @@ import { useImportProgress } from "./hooks/useImportProgress";
 import { useLibraryStats } from "./hooks/useLibraryStats";
 import { useNativeMenu } from "./hooks/useNativeMenu";
 import { useOpenWith } from "./hooks/useOpenWith";
+import { usePhotoTotal } from "./hooks/usePhotoTotal";
 import { useSourceActions } from "./hooks/useSourceActions";
 import { useStartupView } from "./hooks/useStartupView";
 import { useUpdateCheck } from "./hooks/useUpdateCheck";
@@ -214,6 +215,7 @@ function App() {
     library.hasMore &&
     library.viewerScope === "library" &&
     !scopedPages(library, false)?.size;
+  const photoTotal = usePhotoTotal(screen === "Viewer" && photoViewerHasMore);
   const loadMorePhotos = useCallback(() => useLibraryStore.getState().loadNextPage(), []);
 
   // Same reason as the layout effect: depend on the members, not the object.
@@ -839,6 +841,7 @@ function App() {
         libraryStats={libraryStats}
         photoViewerItems={photoViewerItems}
         photoViewerHasMore={photoViewerHasMore}
+        photoTotal={photoTotal}
         photoViewerLoadingMore={library.loadingNextPage}
         onLoadMorePhotos={loadMorePhotos}
         requestLooseDelete={deletion.requestLooseDelete}

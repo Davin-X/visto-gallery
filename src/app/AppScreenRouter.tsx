@@ -67,6 +67,7 @@ interface AppScreenRouterProps {
   /** The playing video session holds uncataloged Finder files. */
   looseVideo: boolean;
   photoViewerHasMore: boolean;
+  photoTotal: number | undefined;
   photoViewerLoadingMore: boolean;
   onLoadMorePhotos: () => unknown;
   playbackItem: MediaItem | null;
@@ -133,6 +134,7 @@ export function AppScreenRouter({
   photoViewerItems,
   looseVideo,
   photoViewerHasMore,
+  photoTotal,
   photoViewerLoadingMore,
   onLoadMorePhotos,
   playbackItem,
@@ -374,6 +376,7 @@ export function AppScreenRouter({
           }}
           assetUrl={assetUrl}
           hasMore={photoViewerHasMore}
+          total={photoTotal}
           loadingMore={photoViewerLoadingMore}
           onLoadMore={onLoadMorePhotos}
         />

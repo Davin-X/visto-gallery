@@ -31,6 +31,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Comparing any files for duplicates now works when the library folder is a symlink, for example to an external drive, instead of saying “Only folders can be compared”.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
 - Map place names no longer hide under photo markers or get cut off at the edge of the map.
+- The viewer's bottom bar no longer loses buttons in medium-sized windows; its text labels hide when there is no room. The player's timeline has its own row, so it stays usable in narrow windows and with extra audio or subtitle tracks.
+- Player keys keep working after you click the timeline, Space presses the focused button, and ⌘ shortcuts such as ⌘M no longer trigger player actions.
+- ← and → in the player skip 10 seconds, the same as the buttons. Player tooltips show their shortcuts.
+- The viewer counts all matching photos (“5 of 460”) instead of “250+”, and the Fit button switches between Fit and Fill; 1:1 has its own button.
+- Clearer icons for auto-advance, date and Open in default app in the viewer and player.
 
 ## [0.7.4] - 2026-12-06
 

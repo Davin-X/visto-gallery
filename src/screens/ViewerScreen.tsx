@@ -9,6 +9,7 @@ import {
 import { ViewerShortcutsPopover } from "./viewer/ViewerShortcutsPopover";
 import { ViewerLibraryActions } from "./viewer/ViewerLibraryActions";
 import { ViewerFilmstrip, useViewerFilmstrip } from "./viewer/ViewerFilmstrip";
+import { ViewerMeta } from "./viewer/ViewerMeta";
 import { getPreviewBadge } from "./viewer/previewBadge";
 import { buildShortcuts } from "./viewer/shortcuts";
 import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
@@ -30,10 +31,7 @@ import { useViewerPrefetch } from "../app/hooks/useViewerPrefetch";
 import { useDraftTransforms } from "../engine/stores/useEditStore";
 import { useSlideshowStore } from "../engine/stores/useSlideshowStore";
 import { tauri } from "../engine/commands/tauri";
-import { formatBytesSimple } from "../engine/utils/mediaTypes";
-import { formatDuration } from "../engine/utils/time";
 import type { MediaItem } from "../engine/types/media";
-import { formatItemDate } from "../engine/utils/mediaDate";
 import { clampPan, fittedPhotoSize, oneToOneZoom } from "../engine/utils/zoom";
 import { useDisplayZoom } from "./viewer/useDisplayZoom";
 
@@ -66,6 +64,8 @@ interface ViewerScreenProps {
   assetUrl: (path: string) => string;
   /** More of this view exists than the loaded page holds. */
   hasMore?: boolean;
+  /** Photos in this view including pages not loaded yet, once counted. */
+  total?: number;
   loadingMore?: boolean;
   onLoadMore?: () => unknown;
 }
@@ -93,12 +93,6 @@ function ViewerScreen(props: ViewerScreenProps) {
     originX: 0,
     originY: 0,
   });
-  // Folder context: the pill shows the containing folder, the subtle line the
-  // full path. Deriving both from the media path keeps it honest (no fake
-  // "LOCAL FILE" label).
-  const folderPath = selected?.path
-    ? String(selected.path).replace(/\\/g, "/").split("/").slice(0, -1).join("/")
-    : "";
   const [hintsVisible, setHintsVisible] = useState(true);
   const [photoLoadState, setPhotoLoadState] = useState<{
     id: string;
@@ -495,113 +489,13 @@ function ViewerScreen(props: ViewerScreenProps) {
         </button>
         <div className="video-player-title">
           <h1 title={selected.name}>{selected.name}</h1>
-          <div className="viewer-meta">
-            <div className="meta-row">
-              <span
-                className="video-player-meta-chip"
-                title={`Photo ${selectedIndex + 1} of ${items.length} in this view`}
-              >
-                <FilmstripIcon size={11} strokeWidth={2} />
-                {`${selectedIndex + 1} of ${items.length}${hasMore ? "+" : ""}`}
-              </span>
-              <span className="meta-chip">
-                <svg
-                  className="meta-icon"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                >
-                  <rect x="2" y="2" width="12" height="12" rx="2" />
-                  <path d="M8 2v4M8 10v4M2 8h4M10 8h4" />
-                </svg>
-                {formatItemDate(selected)}
-              </span>
-              <span className="meta-chip">
-                <svg
-                  className="meta-icon"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                >
-                  <path d="M4 4h8v8H4z" />
-                  <path d="M4 8h8" />
-                </svg>
-                {selected.extension.toUpperCase()}
-              </span>
-              <span className="meta-chip">
-                <svg
-                  className="meta-icon"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                >
-                  <circle cx="8" cy="8" r="6" />
-                  <path d="M8 4v4l3 3" />
-                </svg>
-                {formatBytesSimple(selected.size)}
-              </span>
-              {selected.kind === "photo" && selected.width && selected.height && (
-                <span className="meta-chip">
-                  <svg
-                    className="meta-icon"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <rect x="2" y="2" width="12" height="12" rx="2" />
-                    <path d="M6 2v12M10 2v12M2 6h12M2 10h12" />
-                  </svg>
-                  {selected.width} × {selected.height}
-                </span>
-              )}
-              {selected.kind === "video" && selected.duration && (
-                <span className="meta-chip">
-                  <svg
-                    className="meta-icon"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                  >
-                    <circle cx="8" cy="8" r="7" />
-                    <path d="M8 4v4l3 3" />
-                  </svg>
-                  {formatDuration(selected.duration)}
-                </span>
-              )}
-              {selected.camera && (
-                <span className="meta-chip" title={`Camera: ${selected.camera}`}>
-                  {selected.camera}
-                </span>
-              )}
-              {selected.lens && (
-                <span className="meta-chip" title={`Lens: ${selected.lens}`}>
-                  {selected.lens}
-                </span>
-              )}
-            </div>
-            {folderPath && (
-              <span className="meta-chip path-chip" title={selected.path}>
-                <svg
-                  className="meta-icon"
-                  width="10"
-                  height="10"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                >
-                  <path d="M4 4h8v8H4z" />
-                  <path d="M4 8h8" />
-                </svg>
-                {folderPath}
-              </span>
-            )}
-          </div>
+          <ViewerMeta
+            item={selected}
+            position={selectedIndex + 1}
+            count={items.length}
+            total={props.total}
+            hasMore={hasMore}
+          />
         </div>
       </header>
       <div
@@ -798,7 +692,7 @@ function ViewerScreen(props: ViewerScreenProps) {
         </div>
         {selected.kind !== "video" && (
           <div
-            className={`viewer-overlay-bottom${hintsVisible ? "" : " hidden"}`}
+            className={`viewer-overlay-bottom${hintsVisible ? "" : " hidden"}${compare.active ? " is-comparing" : ""}`}
             onPointerOver={(event) => {
               // pointerover bubbles from every child; only a move in from outside
               // the bar counts as arriving on it.

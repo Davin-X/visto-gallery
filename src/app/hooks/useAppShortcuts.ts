@@ -176,7 +176,7 @@ function handleAppShortcut(e: KeyboardEvent, context: AppShortcutContext) {
     }
     return;
   }
-  // Arrows stay on the video player (±5 s seek); the photo viewer keeps
+  // Arrows stay on the video player (10 s skip); the photo viewer keeps
   // ←/→ for navigating, so only that screen gets the global navigation.
   if (screen === "Viewer" && !e.defaultPrevented) {
     const editable = isEditableTarget(e.target as HTMLElement);

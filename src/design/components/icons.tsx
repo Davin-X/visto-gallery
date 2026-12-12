@@ -389,6 +389,32 @@ export function PlayIcon({ size = 15, className = "", strokeWidth = 1.8 }: IconP
   );
 }
 
+export function ExternalLinkIcon({ size = 15, className = "", strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Svg size={size} className={className} strokeWidth={strokeWidth}>
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <path d="M15 3h6v6M10 14L21 3" />
+    </Svg>
+  );
+}
+
+export function AutoAdvanceIcon({ size = 15, className = "", strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Svg size={size} className={className} strokeWidth={strokeWidth}>
+      <path d="M5 4l10 8-10 8zM19 5v14" />
+    </Svg>
+  );
+}
+
+export function CalendarIcon({ size = 15, className = "", strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Svg size={size} className={className} strokeWidth={strokeWidth}>
+      <rect x="3.6" y="5" width="16.8" height="15.4" rx="2.2" />
+      <path d="M3.6 10h16.8M8 2.8v4M16 2.8v4" />
+    </Svg>
+  );
+}
+
 export function StopIcon({ size = 15, className = "", strokeWidth = 1.8 }: IconProps) {
   return (
     <Svg size={size} className={className} strokeWidth={strokeWidth}>

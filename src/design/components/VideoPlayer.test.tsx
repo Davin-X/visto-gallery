@@ -189,6 +189,39 @@ describe("video player keyboard control", () => {
     expect(onPrevious).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps its keys after the timeline was clicked, and skips 10 seconds", () => {
+    const { container, onNext } = renderPlayer();
+    const video = container.querySelector("video")!;
+    Object.defineProperty(video, "duration", { configurable: true, value: 180 });
+    fireEvent(video, new Event("loadedmetadata"));
+    const seekBar = screen.getByRole("slider", { name: "Seek" });
+
+    video.currentTime = 30;
+    fireEvent.keyDown(seekBar, { key: "ArrowRight" });
+    expect(video.currentTime).toBe(40);
+    fireEvent.keyDown(seekBar, { key: "k" });
+    expect(onNext).toHaveBeenCalledOnce();
+  });
+
+  it("leaves Space on a button, arrows on the volume slider and ⌘ shortcuts alone", () => {
+    const { container, onNext } = renderPlayer();
+    const video = container.querySelector("video")!;
+    const play = vi.mocked(video.play);
+    play.mockClear();
+
+    // fireEvent returns false when the player claimed the key.
+    expect(fireEvent.keyDown(screen.getByRole("button", { name: "Mute" }), { key: " " })).toBe(
+      true,
+    );
+    expect(play).not.toHaveBeenCalled();
+    const volume = screen.getByRole("slider", { name: "Volume" });
+    expect(fireEvent.keyDown(volume, { key: "ArrowRight" })).toBe(true);
+    expect(fireEvent.keyDown(window, { key: "m", metaKey: true })).toBe(true);
+    expect(fireEvent.keyDown(window, { key: "k", metaKey: true })).toBe(true);
+    expect(onNext).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Mute" })).toBeInTheDocument();
+  });
+
   it("favorites the playing video with L", () => {
     const { onToggleFavorite } = renderPlayer();
 

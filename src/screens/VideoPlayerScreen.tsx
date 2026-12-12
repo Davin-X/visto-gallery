@@ -48,7 +48,7 @@ interface VideoPlayerScreenProps {
   onLoadMoreQueue?: () => unknown;
   /** Opens the shared item menu for a queue video or the one playing. */
   onContextMenu?: (item: MediaItem, event: ReactMouseEvent) => void;
-  /** Favorites the video currently playing (L / F keyboard shortcuts). */
+  /** Favorites the video currently playing (L keyboard shortcut). */
   onToggleFavorite?: (id: string) => void;
 }
 
