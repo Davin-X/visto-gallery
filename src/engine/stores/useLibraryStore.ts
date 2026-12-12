@@ -9,7 +9,7 @@ import { errorCode } from "../types/errors";
 import { tauri } from "../commands/tauri";
 import { debugLog } from "./useSettingsStore";
 import { currentLibraryFilter } from "./library/filters";
-import { createItemMetadataActions, mutationTargets } from "./library/itemMetadata";
+import { allTargets, createItemMetadataActions, mutationTargets } from "./library/itemMetadata";
 import { createPagingActions } from "./library/paging";
 import { createSelectionActions, nextInspected, resolveInspectedItem } from "./library/selection";
 import type { LibraryState } from "./library/types";
@@ -471,7 +471,7 @@ export const useLibraryStore = create<LibraryState>()(
 
       setHiddenForIds: async (ids, hidden) => {
         if (!ids.length) return;
-        const targets = [...mutationTargets(get(), ids).values()];
+        const targets = await allTargets(get(), ids);
         if (!targets.length) return;
 
         // Hiding removes an item from every visible collection; unhiding puts
@@ -480,7 +480,7 @@ export const useLibraryStore = create<LibraryState>()(
         const hiding = hidden ? targets.filter((i) => !i.hidden) : [];
         const showing = hidden ? [] : targets.filter((i) => i.hidden);
 
-        await Promise.all(targets.map((i) => tauri.items.toggleHidden(i.id, hidden)));
+        await tauri.items.toggleHidden(ids, hidden);
 
         // Folder counts describe the visible gallery, matching the backend.
         // Refresh them after the flag changes so the Sources summary cannot

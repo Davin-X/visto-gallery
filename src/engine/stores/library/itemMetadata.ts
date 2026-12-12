@@ -21,6 +21,14 @@ export function mutationTargets(state: LibraryState, ids: string[]) {
   return targets;
 }
 
+/** Every item in `ids`: Select all reaches past the loaded pages, so fetch the rest. */
+export async function allTargets(state: LibraryState, ids: string[]) {
+  const loaded = mutationTargets(state, ids);
+  const missing = ids.filter((id) => !loaded.has(id));
+  const fetched = missing.length ? await tauri.library.getItemsByIds(missing) : [];
+  return [...loaded.values(), ...fetched];
+}
+
 type Actions = Pick<
   LibraryState,
   | "toggleFavorite"
@@ -38,12 +46,10 @@ export const createItemMetadataActions: StateCreator<
   [],
   Actions
 > = (set, get) => {
-  const update = (patches: Map<string, Partial<MediaItem>>) => {
-    if (!patches.size) return;
-    const apply = (item: MediaItem) => {
-      const patch = patches.get(item.id);
-      return patch ? { ...item, ...patch } : item;
-    };
+  // Saves by id, so a selection that reaches past the loaded pages is covered.
+  const update = (ids: string[], patch: Partial<MediaItem>) => {
+    const wanted = new Set(ids);
+    const apply = (item: MediaItem) => (wanted.has(item.id) ? { ...item, ...patch } : item);
     set((state) => ({
       items: state.items.map(apply),
       hiddenItems: state.hiddenItems.map(apply),
@@ -61,44 +67,36 @@ export const createItemMetadataActions: StateCreator<
     get().refreshDerived();
   };
 
-  const save = async (
-    ids: string[],
-    patch: Partial<MediaItem>,
-    persist: (id: string) => Promise<unknown>,
-  ) => {
-    const targets = [...mutationTargets(get(), ids).keys()];
-    const results = await Promise.allSettled(targets.map(persist));
-    const saved = new Map<string, Partial<MediaItem>>();
-    results.forEach((result, index) => {
-      if (result.status === "fulfilled") saved.set(targets[index], patch);
-      else debugLog("Could not save item metadata:", result.reason);
-    });
-    update(saved);
-    return results.find((result) => result.status === "rejected");
-  };
-
   return {
     toggleFavorite: async (id) => {
       const item = mutationTargets(get(), [id]).get(id);
       if (item) await get().setFavoriteForIds([id], !item.favorite);
     },
     setFavoriteForIds: async (ids, favorite) => {
-      const failure = await save(ids, { favorite }, (id) =>
-        tauri.items.toggleFavorite(id, favorite),
-      );
-      if (failure) throw failure.reason;
+      await tauri.items.toggleFavorite(ids, favorite);
+      update(ids, { favorite });
     },
     setRating: (id, rating) => get().setRatingForIds([id], rating),
     setRatingForIds: async (ids, rating) => {
-      await save(ids, { rating }, (id) => tauri.items.setRating(id, rating));
+      try {
+        await tauri.items.setRating(ids, rating);
+        update(ids, { rating });
+      } catch (error) {
+        debugLog("Could not save the rating:", error);
+      }
     },
     setColorLabel: (id, label) => get().setColorLabelForIds([id], label),
     setColorLabelForIds: async (ids, label) => {
-      await save(ids, { colorLabel: label || null }, (id) => tauri.items.setColorLabel(id, label));
+      try {
+        await tauri.items.setColorLabel(ids, label);
+        update(ids, { colorLabel: label || null });
+      } catch (error) {
+        debugLog("Could not save the color label:", error);
+      }
     },
     updateItemTags: async (id, tags) => {
       await tauri.items.updateTags(id, tags);
-      update(new Map([[id, { tags }]]));
+      update([id], { tags });
     },
   };
 };

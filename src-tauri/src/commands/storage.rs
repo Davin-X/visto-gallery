@@ -87,11 +87,8 @@ fn thumbnail_owner(file_name: &str) -> Option<&str> {
     (!legacy && file_safe_id(first)).then_some(first)
 }
 
-/// Delete every cached rendering of `item_id`, temp files included.
-pub(crate) fn remove_item_thumbnails(dir: &Path, item_id: &str) -> usize {
-    if !file_safe_id(item_id) {
-        return 0;
-    }
+/// Delete every cached rendering of the items in `ids`, temp files included.
+pub(crate) fn remove_item_thumbnails(dir: &Path, ids: &std::collections::HashSet<String>) -> usize {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return 0;
     };
@@ -99,7 +96,9 @@ pub(crate) fn remove_item_thumbnails(dir: &Path, item_id: &str) -> usize {
     for entry in entries.flatten() {
         let name = entry.file_name();
         let Some(name) = name.to_str() else { continue };
-        if thumbnail_owner(name) == Some(item_id) && std::fs::remove_file(entry.path()).is_ok() {
+        if thumbnail_owner(name).is_some_and(|id| ids.contains(id))
+            && std::fs::remove_file(entry.path()).is_ok()
+        {
             removed += 1;
         }
     }
@@ -412,20 +411,23 @@ mod tests {
     }
 
     #[test]
-    fn hiding_one_item_removes_only_its_renderings() {
+    fn hiding_items_removes_only_their_renderings() {
         let dir = temp_dir("remove-item");
         let a = "item-a";
         let b = "item-b";
+        let c = "item-c";
         let small = dir.join(thumbnail_file_name(a, &"1".repeat(64)));
         let large = dir.join(thumbnail_file_name(a, &"2".repeat(64)));
         let other = dir.join(thumbnail_file_name(b, &"1".repeat(64)));
-        for path in [&small, &large, &other] {
+        let second = dir.join(thumbnail_file_name(c, &"1".repeat(64)));
+        for path in [&small, &large, &other, &second] {
             std::fs::write(path, b"jpeg").unwrap();
         }
-        assert_eq!(remove_item_thumbnails(&dir, a), 2);
+        let ids = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect();
+        assert_eq!(remove_item_thumbnails(&dir, &ids(&[a, c])), 3);
         assert!(other.exists());
         // An id unsafe in a file name never matches anything.
-        assert_eq!(remove_item_thumbnails(&dir, "../item-b"), 0);
+        assert_eq!(remove_item_thumbnails(&dir, &ids(&["../item-b"])), 0);
         assert_eq!(thumbnail_file_name("../x", "ff"), "ff.jpg");
     }
 

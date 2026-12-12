@@ -86,10 +86,10 @@ pub async fn get_item_thumbnail(
     // A hidden item's thumbnail is rendered for this response only and never
     // kept in the cache folder, where anyone could browse it.
     if hidden != 0 {
-        let item_id = request.item_id.clone();
+        let ids = HashSet::from([request.item_id.clone()]);
         let size = request.size;
         let rendered = tokio::task::spawn_blocking(move || {
-            super::storage::remove_item_thumbnails(&cache_root, &item_id);
+            super::storage::remove_item_thumbnails(&cache_root, &ids);
             render_uncached_thumbnail(&item.0, size, item.3, quality, &item.1)
         })
         .await
