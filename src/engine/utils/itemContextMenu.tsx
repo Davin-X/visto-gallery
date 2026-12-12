@@ -90,10 +90,9 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
       onClick: () => void tauri.items.copyImage(item.path).catch(actions.onError),
     });
   }
-  if (actions.onCopyTagsToFinder) {
+  if (actions.onCopyTagsToFinder && targets.some((target) => target.tags?.length)) {
     menu.push({
       label: "Copy tags to Finder",
-      disabled: !targets.some((target) => (target.tags || []).length),
       onClick: () => actions.onCopyTagsToFinder?.(ids),
     });
   }
@@ -106,19 +105,19 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
     menu.push({ divider: true });
     if (actions.onOpenAlbumPicker) {
       menu.push({
-        label: "Add to Album…",
+        label: "Add to album…",
         onClick: () => actions.onOpenAlbumPicker?.(ids),
       });
     }
     if (actions.activeAlbum && actions.onRequestRemoveFromAlbum) {
       menu.push({
-        label: "Remove from this Album",
+        label: "Remove from this album",
         danger: true,
         onClick: () => actions.onRequestRemoveFromAlbum?.(actions.activeAlbum!, ids),
       });
     }
     if (actions.onCreateAlbum) {
-      menu.push({ label: "New Album…", onClick: () => actions.onCreateAlbum?.(ids) });
+      menu.push({ label: "New album…", onClick: () => actions.onCreateAlbum?.(ids) });
     }
   }
 
@@ -161,7 +160,7 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
   }
   if (actions.onSetColorLabel) {
     menu.push({
-      label: "Color Label",
+      label: "Color label",
       icon: item.colorLabel ? <span className={`ctx-dot ctx-dot-${item.colorLabel}`} /> : null,
       submenu: [
         {

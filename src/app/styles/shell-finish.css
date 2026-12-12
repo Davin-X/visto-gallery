@@ -82,7 +82,7 @@
   box-sizing: border-box;
 }
 
-.main-content > :is(.feature-page, .viewer-screen, .edit-page, .settings-page) {
+.main-content :is(.feature-page, .viewer-screen, .edit-page, .settings-page) {
   overscroll-behavior: contain;
 }
 
@@ -409,7 +409,7 @@
   }
 }
 
-.main-content > .viewer-empty-state {
+.main-content .viewer-empty-state {
   flex: 1 1 auto;
   width: auto;
   min-height: 0;

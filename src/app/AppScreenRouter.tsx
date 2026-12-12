@@ -8,6 +8,8 @@ import { invalidateThumbnailCache } from "../design/components/CachedThumbnail";
 import HiddenScreen from "../screens/HiddenScreen";
 import LibraryScreen from "../screens/LibraryScreen";
 import EditScreen from "../screens/EditScreen";
+import { InspectorLayout } from "../screens/library/InspectorLayout";
+import { LibraryInspector } from "../screens/library/LibraryInspector";
 import ViewerScreen from "../screens/ViewerScreen";
 import VideoPlayerScreen from "../screens/VideoPlayerScreen";
 import BatchScreen from "../screens/BatchScreen";
@@ -46,6 +48,7 @@ interface AppScreenRouterProps {
   openAlbumPicker: (itemIds?: string[]) => void;
   openContextMenu: OpenContextMenu;
   searchInputRef: RefObject<HTMLInputElement | null>;
+  stepZoomRef: RefObject<((direction: 1 | -1) => void) | null>;
   itemPendingDeleteRef: MutableRefObject<DeleteRequest | null>;
   setItemPendingDeleteCount: (count: number) => void;
   setItemPendingDeleteSummary: (summary: string | null) => void;
@@ -113,6 +116,7 @@ export function AppScreenRouter({
   openAlbumPicker,
   openContextMenu,
   searchInputRef,
+  stepZoomRef,
   itemPendingDeleteRef,
   setItemPendingDeleteCount,
   setItemPendingDeleteSummary,
@@ -339,47 +343,68 @@ export function AppScreenRouter({
       )}
 
       {screen === "Viewer" && (
-        <ViewerScreen
-          active
-          items={photoViewerItems}
-          selected={viewer.loose.length ? viewer.loose[viewer.looseIndex] : library.viewerSelected}
-          loose={viewer.loose.length > 0}
-          zoom={viewer.zoom}
-          fitMode={viewer.fitMode}
-          rotation={viewer.rotation}
-          flipX={viewer.flipX}
-          onNavigate={navigateViewer}
-          onSetPhoto={selectViewerItem}
-          onSetZoom={viewer.setZoom}
-          onZoomIn={viewer.zoomIn}
-          onZoomOut={viewer.zoomOut}
-          onResetZoom={viewer.resetZoom}
-          onToggleFitMode={viewer.toggleFitMode}
-          onRotate={viewer.rotate}
-          onToggleFlip={viewer.toggleFlip}
-          onResetTransform={viewer.resetTransform}
-          onToggleFullscreen={viewer.toggleFullscreen}
-          onClose={() => {
-            viewer.close();
-            // Never return to the viewer itself: a close action that leaves
-            // `screen === "Viewer"` would be re-opened by the sync effect in App.
-            setScreen(viewerOrigin === "Viewer" ? "Library" : viewerOrigin || "Library");
-          }}
-          onToggleFavorite={library.toggleFavorite}
-          onToggleHidden={library.toggleHidden}
-          onOpenEdit={openViewerEdit}
-          onContextMenu={(items, event) => {
-            const target = items[0];
-            if (!target) return;
-            const actions = viewer.loose.length ? looseMenuActions(target) : itemMenuActions;
-            openContextMenu(buildItemContextMenu(target, actions), event);
-          }}
-          assetUrl={assetUrl}
-          hasMore={photoViewerHasMore}
-          total={photoTotal}
-          loadingMore={photoViewerLoadingMore}
-          onLoadMore={onLoadMorePhotos}
-        />
+        <InspectorLayout
+          inspector={
+            library.showInspector &&
+            !viewer.loose.length && (
+              <LibraryInspector
+                item={library.viewerSelected ?? undefined}
+                assetUrl={assetUrl}
+                actions={{
+                  onSetRatingForIds: library.setRatingForIds,
+                  onSetColorLabelForIds: library.setColorLabelForIds,
+                  onToggleFavorite: library.toggleFavorite,
+                  onToggleHidden: library.toggleHidden,
+                  onToggleInspector: library.toggleInspector,
+                  onUpdateTags: library.updateItemTags,
+                }}
+              />
+            )
+          }
+        >
+          <ViewerScreen
+            active
+            items={photoViewerItems}
+            selected={
+              viewer.loose.length ? viewer.loose[viewer.looseIndex] : library.viewerSelected
+            }
+            loose={viewer.loose.length > 0}
+            zoom={viewer.zoom}
+            fitMode={viewer.fitMode}
+            rotation={viewer.rotation}
+            flipX={viewer.flipX}
+            onNavigate={navigateViewer}
+            onSetPhoto={selectViewerItem}
+            onSetZoom={viewer.setZoom}
+            stepZoomRef={stepZoomRef}
+            onResetZoom={viewer.resetZoom}
+            onToggleFitMode={viewer.toggleFitMode}
+            onRotate={viewer.rotate}
+            onToggleFlip={viewer.toggleFlip}
+            onResetTransform={viewer.resetTransform}
+            onToggleFullscreen={viewer.toggleFullscreen}
+            onClose={() => {
+              viewer.close();
+              // Never return to the viewer itself: a close action that leaves
+              // `screen === "Viewer"` would be re-opened by the sync effect in App.
+              setScreen(viewerOrigin === "Viewer" ? "Library" : viewerOrigin || "Library");
+            }}
+            onToggleFavorite={library.toggleFavorite}
+            onToggleHidden={library.toggleHidden}
+            onOpenEdit={openViewerEdit}
+            onContextMenu={(items, event) => {
+              const target = items[0];
+              if (!target) return;
+              const actions = viewer.loose.length ? looseMenuActions(target) : itemMenuActions;
+              openContextMenu(buildItemContextMenu(target, actions), event);
+            }}
+            assetUrl={assetUrl}
+            hasMore={photoViewerHasMore}
+            total={photoTotal}
+            loadingMore={photoViewerLoadingMore}
+            onLoadMore={onLoadMorePhotos}
+          />
+        </InspectorLayout>
       )}
 
       <VideoPlayerScreen

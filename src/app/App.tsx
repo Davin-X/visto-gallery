@@ -10,8 +10,8 @@ import {
   useSlideshowStore,
   useBatchStore,
   useSettingsStore,
-  useSystemDark,
   ACCENT_PALETTE,
+  useSystemDark,
   applyTheme,
   usePlaybackStore,
 } from "../engine/stores";
@@ -540,6 +540,7 @@ function App() {
 
   // ── Keyboard and native menu ─────────────────────────────────────────────
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const stepZoomRef = useRef<((direction: 1 | -1) => void) | null>(null);
   const modalOpen = Boolean(
     albums.albumDialogOpen ||
     albums.albumPickerOpen ||
@@ -582,6 +583,8 @@ function App() {
   }, []);
 
   const looseOpen = screen === "Video" ? video.looseSession : viewer.loose.length > 0;
+  const inspectorAvailable =
+    screen === "Library" || screen === "Hidden" || (screen === "Viewer" && !looseOpen);
   const runPhotoAction = usePhotoMenu(
     {
       screen,
@@ -592,6 +595,7 @@ function App() {
       loose: looseOpen,
       selectedIds: library.selectedIds,
       blocked: modalOpen || slideshowOpen,
+      inspectorAvailable,
       canGoBack,
       canGoForward,
     },
@@ -612,8 +616,8 @@ function App() {
     toggleSidebar: () => useLibraryStore.getState().toggleSidebar(),
     toggleInspector: () => useLibraryStore.getState().toggleInspector(),
     lockHidden: () => void useHiddenLockStore.getState().lock(),
-    zoomIn: () => useViewerStore.getState().zoomIn(),
-    zoomOut: () => useViewerStore.getState().zoomOut(),
+    zoomIn: () => stepZoomRef.current?.(1),
+    zoomOut: () => stepZoomRef.current?.(-1),
     goBack,
     goForward,
     photo: runPhotoAction,
@@ -632,6 +636,8 @@ function App() {
     showErrorNotice,
   });
 
+  // An open photo or video keeps the section it came from highlighted.
+  const sidebarScreen = screen === "Viewer" || screen === "Video" ? viewerOrigin : screen;
   const activeAlbumName = library.activeAlbum
     ? (library.albums.find((a) => a.id === library.activeAlbum)?.name ?? "Album")
     : null;
@@ -652,9 +658,8 @@ function App() {
           progressPhase={library.progress?.phase ?? null}
           sidebarOpen={library.sidebarOpen}
           showInspector={library.showInspector}
-          dark={dark}
+          inspectorAvailable={inspectorAvailable}
           appearance={appearance}
-          accentColor={accentColor}
           nowPlaying={
             video.playbackItem && video.playbackItemId && screen !== "Video"
               ? {
@@ -683,8 +688,7 @@ function App() {
           onToggleAppearance={() => settings.update("appearance", cycleAppearance(appearance))}
           onCycleAccent={() => {
             const index = ACCENT_PALETTE.findIndex((c) => c.id === accentColor);
-            const next = ACCENT_PALETTE[(index + 1) % ACCENT_PALETTE.length].id;
-            settings.update("accentColor", next);
+            settings.update("accentColor", ACCENT_PALETTE[(index + 1) % ACCENT_PALETTE.length].id);
           }}
           onOpenSettings={() => openSettings()}
           canGoBack={canGoBack}
@@ -699,7 +703,7 @@ function App() {
         <AppSidebar
           // An open album belongs to Albums, even though its grid is drawn by
           // the Library screen.
-          screen={screen === "Library" && library.activeAlbum ? "Albums" : screen}
+          screen={sidebarScreen === "Library" && library.activeAlbum ? "Albums" : sidebarScreen}
           cleanupTab={cleanupTab}
           folders={library.folders}
           sourcesSheetOpen={sourcesSheetOpen}
@@ -851,6 +855,7 @@ function App() {
         openAlbumPicker={albums.openAlbumPicker}
         openContextMenu={openContextMenu}
         searchInputRef={searchInputRef}
+        stepZoomRef={stepZoomRef}
         itemPendingDeleteRef={deletion.itemPendingDeleteRef}
         setItemPendingDeleteCount={deletion.setItemPendingDeleteCount}
         setItemPendingDeleteSummary={deletion.setItemPendingDeleteSummary}

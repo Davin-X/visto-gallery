@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Map:** sharper offline coastlines (Natural Earth 1:50m), country and city labels, place names beside the photo list ("Lisbon, Portugal"), clearer land and coast colors, and flick-to-coast panning with eased zoom (both skipped under Reduce Motion).
 - **Copy path** and, for photos, **Copy image** in the right-click menu.
 - **Photo** and **Go** menus in the menu bar: favorite, rate, rotate, hide and move to Trash for the open photo or the Library selection, plus Back and Forward.
+- **Help → Ask a Question…** and **Report a Problem…** open the project’s GitHub pages in the browser. Nothing about you or your library is sent.
+- A calmer sidebar: **Sources** is now a row in the list with its folder count, and the library stats are one line at the bottom that opens the full numbers.
+- The inspector also opens in the viewer, so you can see and change tags, rating and color label while looking at a photo.
 - In the viewer and video player: ⌘C copies the photo, ⌥⌘C copies the path, and ⌘⌫ moves a file opened from outside the library to Trash.
 
 ### Fixed
@@ -17,9 +20,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Undo from Trash no longer gives a trashed photo's tags, albums or saved original to a different file that now has the same name and size.
 - Files opened from outside the library now show thumbnails, and RAW or other formats the viewer can’t decode show a preview.
 - **Select all** in the Library and Hidden views now selects every matching item, not just the first 250 loaded, and Batch export and metadata editing receive all of them. The button shows how many items it will select.
+- After **Select all**, Favorite, Rating and Hide now change every selected item; items the grid had not loaded yet were skipped without a message. Large selections are also saved in one step instead of one item at a time.
+- **View → Zoom In** and **Zoom Out** now use the same steps as the viewer's zoom buttons and keys.
+- The sidebar, back and forward buttons in the top bar now have their icons centered, and in narrow windows the bottom of the sidebar is no longer cut off.
 - Selection checkboxes on tiles now name their file for VoiceOver (“Select IMG_0042.jpg”) instead of repeating “Add to selection”.
 - The Map's sea stays blue whatever accent color is chosen; with an orange or green accent it looked like land.
 - The video seek bar speaks the playback position as time (“1:05 of 3:20”) instead of a raw number of seconds.
+- The video player's controls sit on one line when there is room, the time is no longer shown twice, and the **Keys** button (also in the photo viewer) is now **Shortcuts** with a keyboard icon.
+- MKV, WebM and other videos QuickLook can't open no longer get a black or blank thumbnail when their first moments are empty. Existing video thumbnails are redrawn once.
 - Animated GIFs that open on a black frame no longer show as black tiles: the thumbnail uses the brightest of the opening frames. Existing GIF thumbnails are redrawn once.
 - **Undo** after moving duplicates or burst shots to Trash now brings back their albums, tags, ratings and edit history, not just the file. Saved edit originals are kept for 30 days after a file goes to Trash.
 - Clicking **Replace original** again, or **Restore original**, while a replace is still saving no longer risks overwriting the saved original with half-edited bytes.
@@ -32,12 +40,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Comparing any files for duplicates now works when the library folder is a symlink, for example to an external drive, instead of saying “Only folders can be compared”.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
 - Map place names no longer hide under photo markers or get cut off at the edge of the map.
-- The viewer's bottom bar no longer loses buttons in medium-sized windows; its text labels hide when there is no room. The player's timeline has its own row, so it stays usable in narrow windows and with extra audio or subtitle tracks.
+- The viewer's bottom bar no longer loses buttons in medium-sized windows; its text labels hide when there is no room. The player's timeline moves to its own row in narrow windows, so it stays usable with extra audio or subtitle tracks.
 - Player keys keep working after you click the timeline, Space presses the focused button, and ⌘ shortcuts such as ⌘M no longer trigger player actions.
 - ← and → in the player skip 10 seconds, the same as the buttons. Player tooltips show their shortcuts.
 - The viewer counts all matching photos (“5 of 460”) instead of “250+”, and the Fit button switches between Fit and Fill; 1:1 has its own button.
+- The inspector shows tags right under the rating, keeps file details and file actions in one section, and has one button to open the photo.
 - The menu bar has a **File** menu again. About, Check for Updates, Settings and Quit are in the **VistoGallery** menu, and items that do nothing on the current screen are dimmed.
 - Clearer icons for auto-advance, date and Open in default app in the viewer and player.
+- The sidebar button is at the left of the top bar, above the sidebar. The viewer shows one back arrow instead of two.
+- The sidebar keeps the section you came from highlighted while a photo or video is open, and library totals wrap instead of being cut off.
+- Favorite, rating, color label and tags now work for photos opened from the Map that the Library has not loaded yet.
+- Right-click menus use one style of capitals, and **Copy tags to Finder** appears only when there are tags to copy.
 
 ## [0.7.4] - 2026-12-06
 

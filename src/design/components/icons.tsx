@@ -622,12 +622,7 @@ export function DownloadIcon({ size = 16, className = "", strokeWidth = 1.8 }: I
 export function ChartIcon({ size = 18, className = "", strokeWidth = 1.8 }: IconProps) {
   return (
     <Svg size={size} className={className} strokeWidth={strokeWidth}>
-      {/* A pie with one filled slice: the panel behind this button splits the
-          library by kind. The slice is filled rather than stroked because a
-          thin ring of segments turns to mush at rail size, and three equal
-          segments read as a loading spinner. */}
-      <circle cx="12" cy="12" r="7.5" strokeWidth={1.6} opacity="0.32" />
-      <path d="M12 12V4.5A7.5 7.5 0 0 1 15.75 18.5Z" fill="currentColor" stroke="none" />
+      <path d="M6 19v-6M12 19V5M18 19v-9" />
     </Svg>
   );
 }
@@ -637,6 +632,15 @@ export function InfoIcon({ size = 16, className = "", strokeWidth = 1.8 }: IconP
     <Svg size={size} className={className} strokeWidth={strokeWidth}>
       <circle cx="12" cy="12" r="10" fill="none" />
       <path d="M12 16v-4M12 8h.01" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function KeyboardIcon({ size = 16, className = "", strokeWidth = 1.8 }: IconProps) {
+  return (
+    <Svg size={size} className={className} strokeWidth={strokeWidth}>
+      <rect x="2" y="5" width="20" height="14" rx="2.5" fill="none" />
+      <path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M18 9.5h.01M7.5 14.5h9" strokeLinecap="round" />
     </Svg>
   );
 }

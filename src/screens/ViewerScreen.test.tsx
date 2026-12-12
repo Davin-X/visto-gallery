@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import ViewerScreen from "./ViewerScreen";
 import { tauri } from "../engine/commands/tauri";
@@ -67,8 +68,6 @@ function renderPhotoViewer(
       onNavigate={onNavigate}
       onSetPhoto={vi.fn()}
       onSetZoom={onSetZoom}
-      onZoomIn={vi.fn()}
-      onZoomOut={vi.fn()}
       onResetZoom={onResetZoom}
       onToggleFitMode={onToggleFitMode}
       onRotate={vi.fn()}
@@ -273,8 +272,6 @@ describe("photo viewer keyboard shortcuts", () => {
         onNavigate={vi.fn()}
         onSetPhoto={vi.fn()}
         onSetZoom={onSetZoom}
-        onZoomIn={vi.fn()}
-        onZoomOut={vi.fn()}
         onResetZoom={vi.fn()}
         onToggleFitMode={vi.fn()}
         onRotate={vi.fn()}
@@ -331,8 +328,6 @@ describe("photo viewer keyboard shortcuts", () => {
         onNavigate={vi.fn()}
         onSetPhoto={vi.fn()}
         onSetZoom={vi.fn()}
-        onZoomIn={vi.fn()}
-        onZoomOut={vi.fn()}
         onResetZoom={vi.fn()}
         onToggleFitMode={vi.fn()}
         onRotate={vi.fn()}
@@ -403,8 +398,6 @@ describe("photo viewer keyboard shortcuts", () => {
       onNavigate,
       onSetPhoto: vi.fn(),
       onSetZoom: vi.fn(),
-      onZoomIn: vi.fn(),
-      onZoomOut: vi.fn(),
       onResetZoom: vi.fn(),
       onToggleFitMode: vi.fn(),
       onRotate: vi.fn(),
@@ -483,8 +476,6 @@ describe("photo viewer keyboard shortcuts", () => {
       onNavigate: vi.fn(),
       onSetPhoto: vi.fn(),
       onSetZoom: vi.fn(),
-      onZoomIn: vi.fn(),
-      onZoomOut: vi.fn(),
       onResetZoom: vi.fn(),
       onToggleFitMode: vi.fn(),
       onRotate: vi.fn(),
@@ -551,8 +542,6 @@ describe("photo viewer keyboard shortcuts", () => {
       onNavigate: vi.fn(),
       onSetPhoto: vi.fn(),
       onSetZoom: vi.fn(),
-      onZoomIn: vi.fn(),
-      onZoomOut: vi.fn(),
       onResetZoom: vi.fn(),
       onToggleFitMode: vi.fn(),
       onRotate: vi.fn(),
@@ -598,4 +587,55 @@ describe("photo viewer keyboard shortcuts", () => {
       "true",
     );
   });
+});
+
+it("hands the menu bar the same zoom step as the + button", () => {
+  // A 1000 px wide photo in a 300 px stage shows at 30%, so the next stop is not 125% of fit.
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(private callback: (entries: unknown[]) => void) {}
+      observe() {
+        this.callback([{ contentRect: { width: 300, height: 300 } }]);
+      }
+      disconnect() {}
+    },
+  );
+  const photo = makeMediaItem({ id: "big", kind: "photo", width: 1000, height: 1000 });
+  const onSetZoom = vi.fn();
+  const stepZoomRef = createRef<(direction: 1 | -1) => void>();
+  render(
+    <ViewerScreen
+      active
+      items={[photo]}
+      selected={photo}
+      zoom={100}
+      fitMode="fit"
+      rotation={0}
+      flipX={false}
+      onNavigate={vi.fn()}
+      onSetPhoto={vi.fn()}
+      onSetZoom={onSetZoom}
+      stepZoomRef={stepZoomRef}
+      onResetZoom={vi.fn()}
+      onToggleFitMode={vi.fn()}
+      onRotate={vi.fn()}
+      onToggleFlip={vi.fn()}
+      onResetTransform={vi.fn()}
+      onToggleFullscreen={vi.fn()}
+      onClose={vi.fn()}
+      onToggleFavorite={vi.fn()}
+      onToggleHidden={vi.fn()}
+      onOpenEdit={vi.fn()}
+      onContextMenu={vi.fn()}
+      assetUrl={(path) => path}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /zoom in/i }));
+  stepZoomRef.current?.(1);
+  vi.unstubAllGlobals();
+
+  expect(onSetZoom).toHaveBeenCalledTimes(2);
+  expect(onSetZoom.mock.calls[1]).toEqual(onSetZoom.mock.calls[0]);
+  expect(onSetZoom).not.toHaveBeenCalledWith(125);
 });

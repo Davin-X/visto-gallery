@@ -86,10 +86,10 @@ pub async fn get_item_thumbnail(
     // A hidden item's thumbnail is rendered for this response only and never
     // kept in the cache folder, where anyone could browse it.
     if hidden != 0 {
-        let item_id = request.item_id.clone();
+        let ids = HashSet::from([request.item_id.clone()]);
         let size = request.size;
         let rendered = tokio::task::spawn_blocking(move || {
-            super::storage::remove_item_thumbnails(&cache_root, &item_id);
+            super::storage::remove_item_thumbnails(&cache_root, &ids);
             render_uncached_thumbnail(&item.0, size, item.3, quality, &item.1)
         })
         .await
@@ -184,7 +184,8 @@ pub(crate) fn thumbnail_cache_key(
     // GIFs are v2 since the tile skips black opening frames (`gif_cover_frame`).
     let is_gif = source.to_ascii_lowercase().ends_with(".gif");
     let version = match kind {
-        "video" => "v3",
+        // v4: posters skip blank opening frames (`is_blank_frame`).
+        "video" => "v4",
         _ if is_gif => "v2",
         _ => "v1",
     };
@@ -528,6 +529,14 @@ fn quicklook_handles_container(source: &str) -> bool {
     )
 }
 
+/// Nearly one flat shade (black, white, paper): says nothing about the video.
+#[cfg(target_os = "macos")]
+pub(super) fn is_blank_frame(image: &DynamicImage) -> bool {
+    let luma = image.thumbnail(16, 16).to_luma8();
+    let shades = || luma.pixels().map(|pixel| pixel.0[0]);
+    shades().max().unwrap_or(0) - shades().min().unwrap_or(0) < 24
+}
+
 /// Extract a poster frame with ffmpeg.
 ///
 /// QuickLook relies on the system decoders, so containers and codecs macOS does
@@ -554,10 +563,11 @@ fn generate_thumbnail_with_ffmpeg(
     let result = (|| {
         let frame = tmp_dir.join("poster.jpg");
         let filter = format!("scale={size}:-2:force_original_aspect_ratio=decrease");
-        let mut extracted = false;
-        // Opening frames are often black, so start slightly in — but a very
-        // short clip has no frame at 0.5s, hence the fallback to the first one.
-        for seek in ["0.5", "0"] {
+        let mut poster: Option<DynamicImage> = None;
+        // Opening frames are often black, so start slightly in and look further
+        // when that frame is blank. A very short clip has no frame at 0.5s,
+        // hence the fallback to the first one.
+        for seek in ["0.5", "3", "10", "0"] {
             let _ = std::fs::remove_file(&frame);
             let output = std::process::Command::new(&ffmpeg)
                 .args(["-nostdin", "-v", "error", "-y", "-ss", seek, "-i", source])
@@ -567,34 +577,25 @@ fn generate_thumbnail_with_ffmpeg(
                 .map_err(|error| {
                     CommandError::internal(format!("ffmpeg could not run: {error}"))
                 })?;
-            if output.status.success() && frame.is_file() {
-                extracted = true;
+            if !output.status.success() {
+                continue;
+            }
+            let Ok(image) = image::open(&frame) else {
+                continue;
+            };
+            let blank = is_blank_frame(&image);
+            if !blank || poster.is_none() {
+                poster = Some(image);
+            }
+            if !blank {
                 break;
             }
         }
-        if !extracted {
-            return Err(CommandError::new(
-                ErrorCode::UnsupportedFormat,
-                "ffmpeg could not extract a frame from this video".to_string(),
-            ));
-        }
-
-        let image = image::ImageReader::open(&frame)
-            .map_err(|error| {
-                CommandError::io(format!("Could not read the extracted frame: {error}"))
-            })?
-            .with_guessed_format()
-            .map_err(|error| {
+        let image = poster
+            .ok_or_else(|| {
                 CommandError::new(
                     ErrorCode::UnsupportedFormat,
-                    format!("Could not identify the extracted frame: {error}"),
-                )
-            })?
-            .decode()
-            .map_err(|error| {
-                CommandError::new(
-                    ErrorCode::UnsupportedFormat,
-                    format!("Could not decode the extracted frame: {error}"),
+                    "ffmpeg could not extract a frame from this video".to_string(),
                 )
             })?
             .thumbnail(size, size)

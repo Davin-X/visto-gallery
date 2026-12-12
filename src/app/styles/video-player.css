@@ -140,19 +140,13 @@
   white-space: nowrap;
 }
 
-.video-player-meta-chip-time {
-  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  font-weight: 600;
-}
-
 .video-player-meta-sep {
   opacity: 0.55;
 }
 
 .video-player-stage {
   position: relative;
+  container-type: inline-size;
   display: grid;
   place-items: center;
   min-height: 0;

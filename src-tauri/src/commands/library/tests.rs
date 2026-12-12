@@ -63,7 +63,7 @@ mod color_label_tests {
         let db = label_db().await;
         assert_eq!(stored(&db).await.as_deref(), Some("red"));
 
-        apply_color_label(&db, "a", None)
+        apply_color_label(&db, &["a".to_string()], None)
             .await
             .expect("clear label");
 
@@ -74,7 +74,7 @@ mod color_label_tests {
     async fn an_empty_string_clears_like_none() {
         let db = label_db().await;
 
-        apply_color_label(&db, "a", Some(String::new()))
+        apply_color_label(&db, &["a".to_string()], Some(String::new()))
             .await
             .expect("clear with empty string");
 
@@ -85,11 +85,34 @@ mod color_label_tests {
     async fn setting_a_label_replaces_the_previous_one() {
         let db = label_db().await;
 
-        apply_color_label(&db, "a", Some("blue".to_string()))
+        apply_color_label(&db, &["a".to_string()], Some("blue".to_string()))
             .await
             .expect("set label");
 
         assert_eq!(stored(&db).await.as_deref(), Some("blue"));
+    }
+
+    #[tokio::test]
+    async fn a_label_reaches_every_given_item_and_no_other() {
+        let db = label_db().await;
+        sqlx::query("INSERT INTO media_items (id) VALUES ('b'), ('c')")
+            .execute(&db)
+            .await
+            .expect("seed rows");
+
+        // More ids than SQLite allows as separate parameters.
+        let mut ids: Vec<String> = (0..40_000).map(|i| format!("gone-{i}")).collect();
+        ids.extend(["a".to_string(), "b".to_string()]);
+        apply_color_label(&db, &ids, Some("blue".to_string()))
+            .await
+            .expect("set labels");
+
+        let labelled: Vec<String> =
+            sqlx::query_scalar("SELECT id FROM media_items WHERE color_label = 'blue' ORDER BY id")
+                .fetch_all(&db)
+                .await
+                .expect("read labels");
+        assert_eq!(labelled, ["a", "b"]);
     }
 }
 
@@ -740,4 +763,17 @@ mod gif_cover_tests {
         assert!(gif.contains(":v2"));
         assert!(jpeg.contains(":v1"));
     }
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn flat_video_frames_count_as_blank() {
+    use image::{DynamicImage, Rgb, RgbImage};
+    let flat = |shade| DynamicImage::ImageRgb8(RgbImage::from_pixel(64, 36, Rgb([shade; 3])));
+    assert!(super::thumbnails::is_blank_frame(&flat(0)));
+    assert!(super::thumbnails::is_blank_frame(&flat(243)));
+    let picture = RgbImage::from_fn(64, 36, |x, _| Rgb([if x < 32 { 20 } else { 90 }; 3]));
+    assert!(!super::thumbnails::is_blank_frame(
+        &DynamicImage::ImageRgb8(picture)
+    ));
 }

@@ -12,7 +12,15 @@ import { ViewerFilmstrip, useViewerFilmstrip } from "./viewer/ViewerFilmstrip";
 import { ViewerMeta } from "./viewer/ViewerMeta";
 import { getPreviewBadge } from "./viewer/previewBadge";
 import { buildShortcuts } from "./viewer/shortcuts";
-import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  type RefObject,
+} from "react";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -46,8 +54,8 @@ interface ViewerScreenProps {
   onNavigate: (delta: number) => void;
   onSetPhoto: (id: string) => void;
   onSetZoom: (zoom: number) => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
+  /** Filled with the zoom bar's step, so the menu bar zooms by the same stops. */
+  stepZoomRef?: RefObject<((direction: 1 | -1) => void) | null>;
   onResetZoom: () => void;
   onToggleFitMode: () => void;
   onRotate: (deg: number) => void;
@@ -247,6 +255,7 @@ function ViewerScreen(props: ViewerScreenProps) {
   const decoded = photoLoadState?.id === selected?.id ? photoLoadState : null;
   const zoomView = useDisplayZoom(stageRef, selected, decoded, imageRotation, props);
   const { shownSize, pixelRatio, stepViewerZoom } = zoomView;
+  useImperativeHandle(props.stepZoomRef, () => stepViewerZoom, [stepViewerZoom]);
 
   const toggleOneToOne = useCallback(() => {
     if (!selected || (selected.kind !== "photo" && selected.kind !== "raw")) return;
@@ -363,6 +372,8 @@ function ViewerScreen(props: ViewerScreenProps) {
       // Ignore if typing in an input, or if the slideshow overlay is driving.
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select")) return;
       if (useSlideshowStore.getState().isOpen) return;
+      // Space presses the focused inspector button instead of advancing.
+      if (e.key === " " && (e.target as HTMLElement).closest?.(".photo-inspector")) return;
       // These are bare-key shortcuts. A ⌘/Ctrl/⌥ combination belongs to the
       // global map (⌘F focuses search, ⌘R reloads), so it must not also
       // favorite or rotate the photo behind it.

@@ -11,6 +11,7 @@ const context = {
   loose: false,
   selectedIds: ["a", "b"],
   blocked: false,
+  inspectorAvailable: true,
   canGoBack: true,
   canGoForward: false,
 };

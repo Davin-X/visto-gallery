@@ -55,8 +55,6 @@ describe("LibraryInspector actions", () => {
         veiled={false}
         masked={false}
         previewHandlers={{}}
-        copiedPathFor={null}
-        copyItemPath={vi.fn()}
         actions={{
           onToggleInspector: vi.fn(),
           onOpenViewer,
@@ -70,7 +68,12 @@ describe("LibraryInspector actions", () => {
       />,
     );
 
-    for (const label of ["View item", "Add to favorites", "Hide", "Add to selection"]) {
+    for (const label of [
+      "Open sample1.cr2 in viewer",
+      "Add to favorites",
+      "Hide",
+      "Add to selection",
+    ]) {
       const btn = screen.getByRole("button", { name: label });
       expect(btn.getAttribute("type")).toBe("button");
       fireEvent.click(btn);
@@ -100,8 +103,6 @@ describe("LibraryInspector actions", () => {
         veiled={false}
         masked={false}
         previewHandlers={{}}
-        copiedPathFor={null}
-        copyItemPath={vi.fn()}
         actions={{
           onToggleInspector: vi.fn(),
           onOpenViewer: vi.fn(),
@@ -137,8 +138,6 @@ describe("LibraryInspector actions", () => {
       toggleBackground: vi.fn(),
       veiled: false,
       previewHandlers: {},
-      copiedPathFor: null,
-      copyItemPath: vi.fn(),
       actions: {
         onToggleInspector: vi.fn(),
         onOpenViewer: vi.fn(),
