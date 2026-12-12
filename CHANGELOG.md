@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-12
+
 ### Changed
 - **Check for updates automatically** is now on by default, including for existing installs. Once a day (retried hourly if it fails) the app asks GitHub for the latest release, and a new one shows an **Update** badge in the sidebar instead of a popup. No library data is sent, and nothing downloads or installs by itself. If you had turned it off, turn it off again in Settings → Privacy.
 
