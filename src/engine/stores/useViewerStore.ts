@@ -137,7 +137,7 @@ export const useViewerStore = create<ViewerState>()(
 
       toggleFitMode: () =>
         set((s) => ({
-          fitMode: s.fitMode === "fit" ? "actual" : s.fitMode === "actual" ? "fill" : "fit",
+          fitMode: s.fitMode === "fit" ? "fill" : "fit",
           zoom: 100,
         })),
       setFitMode: (mode) => set({ fitMode: mode }),

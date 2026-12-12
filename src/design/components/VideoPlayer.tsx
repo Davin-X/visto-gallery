@@ -5,7 +5,8 @@ import { useSettingsStore } from "../../engine/stores/useSettingsStore";
 import { requestVideoPlay, usePlaybackStore } from "../../engine/stores/usePlaybackStore";
 import {
   VolumeIcon,
-  StopIcon,
+  AutoAdvanceIcon,
+  ExternalLinkIcon,
   FullscreenIcon,
   PictureInPictureIcon,
   PlayIcon,
@@ -77,7 +78,7 @@ function readableError(error: unknown): string {
 const PLAYER_SHORTCUTS: Array<{ keys: string[]; label: string }> = [
   { keys: ["J", "K"], label: "Prev / next" },
   { keys: ["Space"], label: "Play / pause" },
-  { keys: ["←", "→"], label: "Seek" },
+  { keys: ["←", "→"], label: "Skip 10 seconds" },
   { keys: ["↑", "↓"], label: "Volume" },
   { keys: ["M"], label: "Mute" },
   { keys: ["L"], label: "Favorite" },
@@ -873,70 +874,65 @@ function VideoPlayer({
     });
   }, []);
 
+  const seek = useCallback((value: number) => {
+    const video = ref.current;
+    if (!video) return;
+    video.currentTime = value;
+    setTime(value);
+  }, []);
+
+  const skipBy = useCallback(
+    (delta: number) => {
+      const video = ref.current;
+      if (!video) return;
+      const target = Math.max(0, video.currentTime + delta);
+      seek(Number.isFinite(video.duration) ? Math.min(target, video.duration) : target);
+    },
+    [seek],
+  );
+
   useEffect(() => {
     const video = ref.current;
     if (!video || compact || !active) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
+      // ⌘M, ⌘F and the other shortcuts belong to macOS and the app.
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      // The bar's sliders keep focus after a click, so they must not mute the
+      // shortcuts; only typing, menus and the volume slider's arrows win.
       if (
-        target &&
-        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+        target?.isContentEditable ||
+        target?.matches('input:not([type="range"]), textarea, select') ||
+        (target?.matches(".video-volume") && e.key.startsWith("Arrow")) ||
+        (e.key === " " && target?.closest("button"))
       ) {
         return;
       }
-      if (e.key === " ") {
-        e.preventDefault();
-        e.stopPropagation();
-        toggle();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        e.stopPropagation();
-        seek(Math.max(0, video.currentTime - 5));
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        e.stopPropagation();
-        seek(Math.min(video.duration || 0, video.currentTime + 5));
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        e.stopPropagation();
-        adjustVolume(0.1);
-      } else if (e.key === "ArrowDown") {
-        e.preventDefault();
-        e.stopPropagation();
-        adjustVolume(-0.1);
-      } else if (e.key === "+" || e.key === "=") {
-        e.preventDefault();
-        e.stopPropagation();
-        adjustVolume(0.1);
-      } else if (e.key === "-" || e.key === "_") {
-        e.preventDefault();
-        e.stopPropagation();
-        adjustVolume(-0.1);
-      } else if (e.key === "f" || e.key === "F") {
-        e.preventDefault();
-        e.stopPropagation();
-        onFullscreen?.();
-      } else if (e.key === "j" || e.key === "J") {
-        e.preventDefault();
-        e.stopPropagation();
-        onPrevious?.();
-      } else if (e.key === "k" || e.key === "K") {
-        e.preventDefault();
-        e.stopPropagation();
-        void onNext?.();
-      } else if (e.key === "l" || e.key === "L") {
-        e.preventDefault();
-        e.stopPropagation();
-        onToggleFavorite?.();
-      } else if (e.key === "m" || e.key === "M") {
-        e.preventDefault();
-        e.stopPropagation();
-        setMuted((m) => !m);
-      }
+      const actions: Record<string, (() => unknown) | undefined> = {
+        " ": toggle,
+        ArrowLeft: () => skipBy(-10),
+        ArrowRight: () => skipBy(10),
+        ArrowUp: () => adjustVolume(0.1),
+        ArrowDown: () => adjustVolume(-0.1),
+        "+": () => adjustVolume(0.1),
+        "=": () => adjustVolume(0.1),
+        "-": () => adjustVolume(-0.1),
+        _: () => adjustVolume(-0.1),
+        f: () => onFullscreen?.(),
+        j: () => onPrevious?.(),
+        k: () => onNext?.(),
+        l: () => onToggleFavorite?.(),
+        m: () => setMuted((value) => !value),
+      };
+      const action = actions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (!action) return;
+      e.preventDefault();
+      e.stopPropagation();
+      void action();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [active, compact, onFullscreen, onNext, onPrevious, onToggleFavorite, adjustVolume]);
+  }, [active, compact, onFullscreen, onNext, onPrevious, onToggleFavorite, adjustVolume, skipBy]);
 
   useEffect(() => {
     const video = ref.current;
@@ -959,20 +955,6 @@ function VideoPlayer({
     } else {
       video.pause();
     }
-  };
-
-  const seek = (value: number) => {
-    const video = ref.current;
-    if (!video) return;
-    video.currentTime = value;
-    setTime(value);
-  };
-
-  const skipBy = (delta: number) => {
-    const video = ref.current;
-    if (!video) return;
-    const target = Math.max(0, video.currentTime + delta);
-    seek(Number.isFinite(video.duration) ? Math.min(target, video.duration) : target);
   };
 
   const togglePip = async () => {
@@ -1068,7 +1050,7 @@ function VideoPlayer({
         }}
         tabIndex={0}
         aria-keyshortcuts="Space ArrowLeft ArrowRight ArrowUp ArrowDown F M"
-        title={`${name || "Video"} — focus for shortcuts: Space play/pause, ←/→ seek, F fullscreen`}
+        title={`${name || "Video"} — focus for shortcuts: Space play/pause, ←/→ skip 10 seconds, F full screen`}
       />
       {/* macOS hides a video's native control bar unless the pointer is over the
           frame, so playback gets a permanent bar of our own instead. */}
@@ -1080,7 +1062,7 @@ function VideoPlayer({
               className={`viewer-arrow left video-stage-arrow${controlsVisible ? "" : " hidden"}`}
               onClick={onPrevious}
               aria-label="Previous video"
-              title="Previous video"
+              title="Previous video (J)"
             >
               <ChevronLeftIcon size={21} strokeWidth={2.1} />
             </button>
@@ -1091,7 +1073,7 @@ function VideoPlayer({
               className={`viewer-arrow right video-stage-arrow${controlsVisible ? "" : " hidden"}`}
               onClick={() => void onNext()}
               aria-label="Next video"
-              title="Next video"
+              title="Next video (K)"
             >
               <ChevronRightIcon size={21} strokeWidth={2.1} />
             </button>
@@ -1139,12 +1121,27 @@ function VideoPlayer({
               scheduleControlsHide();
             }}
           >
+            <div className="video-timeline">
+              <span className="video-time">
+                {formatDuration(duration > 0 ? Math.min(time, duration) : time)}
+              </span>
+              <input
+                type="range"
+                max={duration || 0}
+                step={0.05}
+                value={time}
+                onChange={(e) => seek(Number(e.target.value))}
+                aria-label="Seek"
+                aria-valuetext={`${formatDuration(duration > 0 ? Math.min(time, duration) : time)} of ${formatDuration(duration)}`}
+              />
+              <span className="video-time">{formatDuration(duration)}</span>
+            </div>
             <button
               type="button"
               className="video-play-button"
               onClick={toggle}
               aria-label={playing ? "Pause" : "Play"}
-              title={playing ? "Pause" : "Play"}
+              title={playing ? "Pause (Space)" : "Play (Space)"}
             >
               {playing ? <PauseIcon size={15} /> : <PlayIcon size={15} />}
             </button>
@@ -1153,29 +1150,16 @@ function VideoPlayer({
               className="video-skip-button"
               onClick={() => skipBy(-10)}
               aria-label="Back 10 seconds"
-              title="Back 10 seconds"
+              title="Back 10 seconds (←)"
             >
               −10
             </button>
-            <span className="video-time">
-              {formatDuration(duration > 0 ? Math.min(time, duration) : time)}
-            </span>
-            <input
-              type="range"
-              max={duration || 0}
-              step={0.05}
-              value={time}
-              onChange={(e) => seek(Number(e.target.value))}
-              aria-label="Seek"
-              aria-valuetext={`${formatDuration(duration > 0 ? Math.min(time, duration) : time)} of ${formatDuration(duration)}`}
-            />
-            <span className="video-time">{formatDuration(duration)}</span>
             <button
               type="button"
               className="video-skip-button"
               onClick={() => skipBy(10)}
               aria-label="Forward 10 seconds"
-              title="Forward 10 seconds"
+              title="Forward 10 seconds (→)"
             >
               +10
             </button>
@@ -1190,30 +1174,14 @@ function VideoPlayer({
                   : "Auto-advance off: stop at the end"
               }
             >
-              {autoAdvance ? (
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polygon points="5 4 15 12 5 20 5 4" />
-                  <line x1="19" y1="5" x2="19" y2="19" />
-                </svg>
-              ) : (
-                <StopIcon size={14} />
-              )}
+              <AutoAdvanceIcon size={14} />
             </button>
             <button
               type="button"
+              className="video-mute-button"
               onClick={() => setMuted((value) => !value)}
               aria-label={muted ? "Unmute" : "Mute"}
-              title={muted ? "Unmute" : "Mute"}
+              title={muted ? "Unmute (M)" : "Mute (M)"}
             >
               <VolumeIcon size={14} muted={muted || volume === 0} />
             </button>
@@ -1279,21 +1247,7 @@ function VideoPlayer({
                 aria-label="Open in default app"
                 title="Open in default app"
               >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                  <polyline points="15 3 21 3 21 9" />
-                  <line x1="10" y1="14" x2="21" y2="3" />
-                </svg>
+                <ExternalLinkIcon size={14} />
               </button>
             )}
             {onFullscreen && (
@@ -1301,7 +1255,7 @@ function VideoPlayer({
                 type="button"
                 onClick={onFullscreen}
                 aria-label="Full screen"
-                title="Full screen"
+                title="Full screen (F)"
               >
                 <FullscreenIcon size={14} />
               </button>

@@ -174,13 +174,14 @@
 
    No scroll container: it clipped on both axes, which hid the shortcut list that
    opens above the bar, and it hid controls behind a scrollbar nobody could see.
-   The seek input shrinks to make room instead. */
+   The timeline has its own row, so the buttons never squeeze it out. */
 .viewer-video-controls {
   position: absolute;
   bottom: 18px;
   left: 50%;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   width: 100%;
@@ -229,6 +230,19 @@
   flex: 1 1 auto;
   min-width: 0;
   accent-color: var(--blue);
+}
+
+.video-timeline {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Transport on the left, sound and display options on the right. */
+.viewer-video-controls .video-mute-button {
+  margin-left: auto;
 }
 
 .viewer-video-controls .video-time {
@@ -588,27 +602,29 @@
   white-space: nowrap;
 }
 
-/* Narrow windows. The bar must not scroll (a scroll container clips on both
-   axes, which hid the more menu opening out of it) and must not wrap (it became
-   two rows), so it drops its labels instead. The stage is roughly the window
-   minus the sidebar, and the labelled row needs about 730px of it, which fails
-   at the 960px window floor. Icons keep every control; title and aria-label
-   still name them. */
-@media (max-width: 1000px) {
-  .viewer-screen .viewer-overlay-bottom {
-    gap: 2px;
-    padding: 0 6px;
-  }
+/* Narrow stage. The bar must not scroll (a scroll container clips on both axes,
+   which hid the more menu opening out of it), so it tightens, then drops its
+   labels. Icons keep every control; title and aria-label still name them. This
+   asks the stage, not the window: the sidebar takes its share of the window
+   first. The labelled row needs about 1010px, or 950px tightened. */
+@container (max-width: 1080px) {
   .viewer-screen .viewer-overlay-bottom button {
-    min-width: 34px;
-    padding: 0 9px;
+    padding: 0 8px;
   }
+}
+
+@container (max-width: 1000px) {
   .viewer-bar-label {
     display: none;
   }
 }
 
-@media (max-width: 820px) {
+/* Comparing adds two buttons to the row. */
+.viewer-overlay-bottom.is-comparing .viewer-bar-label {
+  display: none;
+}
+
+@container (max-width: 740px) {
   .viewer-screen .viewer-overlay-bottom {
     gap: 0;
     padding: 0 4px;
@@ -622,6 +638,15 @@
   }
   .viewer-screen .viewer-overlay-bottom .viewer-divider {
     margin: 0 2px;
+  }
+}
+
+/* Too narrow even for icons: a second row beats buttons cut off at the edge. */
+@container (max-width: 580px) {
+  .viewer-screen .viewer-overlay-bottom {
+    flex-wrap: wrap;
+    padding: 6px;
+    border-radius: 18px;
   }
 }
 

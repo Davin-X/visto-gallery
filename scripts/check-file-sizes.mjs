@@ -16,11 +16,10 @@ const OVERSIZED = {
   "src/screens/DuplicatesScreen.tsx": 1566,
   "src/screens/EditScreen.tsx": 1278,
   "src-tauri/src/commands/playback.rs": 1023,
-  "src/design/components/VideoPlayer.tsx": 1353,
+  "src/design/components/VideoPlayer.tsx": 1307,
   "src-tauri/src/commands/backup.rs": 1389,
   "src/engine/stores/useLibraryStore.test.ts": 1338,
   "src-tauri/src/commands/batch.rs": 1285,
-  "src/screens/ViewerScreen.tsx": 1047,
   "src/screens/CleanupScreen.tsx": 1148,
   "src/app/AppDialogs.tsx": 1095,
 };

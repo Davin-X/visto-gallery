@@ -294,7 +294,7 @@
 
 .video-pip-error {
   position: absolute;
-  bottom: 78px;
+  bottom: 118px;
   left: 50%;
   max-width: calc(100% - 36px);
   margin: 0;
@@ -628,12 +628,6 @@
     max-width: calc(100% - 16px);
     gap: 3px;
     padding: 7px;
-    flex-wrap: wrap;
-  }
-
-  .video-player-stage .viewer-video-controls > input[aria-label="Seek"] {
-    flex: 1 1 100%;
-    order: 20;
   }
 
   .video-player-stage .viewer-video-controls .video-time {
@@ -645,7 +639,7 @@
   }
 
   .video-pip-error {
-    bottom: 88px;
+    bottom: 110px;
     font-size: 11px;
   }
 
@@ -666,4 +660,3 @@
     display: none;
   }
 }
-

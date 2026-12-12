@@ -56,7 +56,7 @@ export function ShortcutsCheatSheet({ open, onClose }: { open: boolean; onClose:
       items: [
         { key: "Escape", label: "Close viewer / inspector / dialogs" },
         { key: "Space", label: "Play / pause (video)" },
-        { key: "← / →", label: "Seek ±5 seconds (video)" },
+        { key: "← / →", label: "Skip 10 seconds (video)" },
         { key: "↑ / ↓", label: "Volume up / down (video)" },
         { key: "J / K", label: "Previous / next video" },
         { key: "L", label: "Favorite the playing video" },
