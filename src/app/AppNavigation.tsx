@@ -553,6 +553,7 @@ export function AppSidebar({
         >
           <ChartIcon size={18} />
           <span>{statsSummary}</span>
+          <ChevronRightIcon size={12} strokeWidth={2} />
         </button>
         {statsOpen &&
           portalRoot &&

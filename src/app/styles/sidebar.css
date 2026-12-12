@@ -129,8 +129,11 @@
     margin: 0;
     border-radius: 9px;
   }
-  .app-body.sidebar-collapsed .sidebar-stats-button svg {
+  .app-body.sidebar-collapsed .sidebar-stats-button svg:first-child {
     display: block;
+  }
+  .app-body.sidebar-collapsed .sidebar-stats-button svg:last-child {
+    display: none;
   }
   /* One rail language. Every item is the same slot with a bare glyph; the box is
      a response — hover, focus, or a state — not a permanent frame. */

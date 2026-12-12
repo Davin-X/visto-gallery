@@ -249,22 +249,23 @@ body.is-resizing .photo-inspector {
   justify-content: space-between;
 }
 
-/* The library's size, like the item count at the foot of a Finder window.
+/* The library's size; the outline and arrow show that it opens the details.
    The negative margin lines its text up with the row below. */
 .sidebar-stats-button {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   width: calc(100% + 16px);
-  margin: 0 -8px 4px;
-  padding: 6px 8px;
-  border: 0;
+  margin: 0 -8px 8px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
   border-radius: 6px;
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -273,7 +274,7 @@ body.is-resizing .photo-inspector {
   background: var(--surface-3);
 }
 
-.sidebar-stats-button svg {
+.sidebar-stats-button svg:first-child {
   display: none;
 }
 
