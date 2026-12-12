@@ -1121,21 +1121,6 @@ function VideoPlayer({
               scheduleControlsHide();
             }}
           >
-            <div className="video-timeline">
-              <span className="video-time">
-                {formatDuration(duration > 0 ? Math.min(time, duration) : time)}
-              </span>
-              <input
-                type="range"
-                max={duration || 0}
-                step={0.05}
-                value={time}
-                onChange={(e) => seek(Number(e.target.value))}
-                aria-label="Seek"
-                aria-valuetext={`${formatDuration(duration > 0 ? Math.min(time, duration) : time)} of ${formatDuration(duration)}`}
-              />
-              <span className="video-time">{formatDuration(duration)}</span>
-            </div>
             <button
               type="button"
               className="video-play-button"
@@ -1176,6 +1161,21 @@ function VideoPlayer({
             >
               <AutoAdvanceIcon size={14} />
             </button>
+            <div className="video-timeline">
+              <span className="video-time">
+                {formatDuration(duration > 0 ? Math.min(time, duration) : time)}
+              </span>
+              <input
+                type="range"
+                max={duration || 0}
+                step={0.05}
+                value={time}
+                onChange={(e) => seek(Number(e.target.value))}
+                aria-label="Seek"
+                aria-valuetext={`${formatDuration(duration > 0 ? Math.min(time, duration) : time)} of ${formatDuration(duration)}`}
+              />
+              <span className="video-time">{formatDuration(duration)}</span>
+            </div>
             <button
               type="button"
               className="video-mute-button"

@@ -174,7 +174,8 @@
 
    No scroll container: it clipped on both axes, which hid the shortcut list that
    opens above the bar, and it hid controls behind a scrollbar nobody could see.
-   The timeline has its own row, so the buttons never squeeze it out. */
+   In a narrow stage the timeline has its own row, so the buttons never squeeze
+   it out. */
 .viewer-video-controls {
   position: absolute;
   bottom: 18px;
@@ -234,10 +235,20 @@
 
 .video-timeline {
   display: flex;
+  order: -1;
   flex: 1 1 100%;
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+
+/* Wide enough for the buttons, both track menus and a usable timeline. */
+@container (min-width: 1030px) {
+  .video-timeline {
+    order: 0;
+    flex: 1 1 140px;
+    margin: 0 8px;
+  }
 }
 
 /* Transport on the left, sound and display options on the right. */

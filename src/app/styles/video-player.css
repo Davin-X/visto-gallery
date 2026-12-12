@@ -153,6 +153,7 @@
 
 .video-player-stage {
   position: relative;
+  container-type: inline-size;
   display: grid;
   place-items: center;
   min-height: 0;
