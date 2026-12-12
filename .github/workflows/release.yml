@@ -181,11 +181,6 @@ jobs:
           dmg="$(basename "$(ls release-assets/*.dmg | head -n 1)")"
           # Describe what this build actually ships: an ad-hoc signed app needs
           # the Gatekeeper workaround, and the GPG step is skipped without a key.
-          if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
-            open_tip=" Not notarized yet: after the first launch is blocked, choose **Open Anyway** in System Settings → Privacy & Security ([help](https://github.com/Davin-X/visto-gallery#macos-gatekeeper-unsigned-build))."
-          else
-            open_tip=""
-          fi
           if ls release-assets/*.asc >/dev/null 2>&1; then
             gpg_note=" and the GPG signature (\`.asc\`)"
           else
@@ -193,8 +188,21 @@ jobs:
           fi
           notes="$(mktemp)"
           {
-            echo "**Download \`$dmg\` from Assets below** (Apple Silicon).$open_tip"
+            echo "**Download \`$dmg\` from Assets below** (Apple Silicon)."
             echo
+            if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
+              echo "**First launch:** macOS blocks the app because it isn't notarized by Apple."
+              echo
+              echo "1. Open the app once and close the message."
+              echo "2. Go to **System Settings → Privacy & Security** and click **Open Anyway**."
+              echo
+              echo "Still blocked? If you downloaded it from this page, run this in Terminal:"
+              echo
+              echo '```'
+              echo "xattr -dr com.apple.quarantine /Applications/VistoGallery.app"
+              echo '```'
+              echo
+            fi
             echo "<details>"
             echo "<summary><b>What's new in $version</b></summary>"
             echo
