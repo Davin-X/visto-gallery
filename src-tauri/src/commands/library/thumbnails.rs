@@ -448,7 +448,7 @@ const GIF_COVER_MAX_PIXELS: u64 = 40_000_000;
 
 /// The brightest of a GIF's opening frames when frame 0 is black, so a loop
 /// that fades in from black doesn't make a black tile. `None` keeps frame 0.
-fn gif_cover_frame(source: &str) -> Option<DynamicImage> {
+pub(super) fn gif_cover_frame(source: &str) -> Option<DynamicImage> {
     use image::{AnimationDecoder, ImageDecoder};
     let file = std::io::BufReader::new(std::fs::File::open(source).ok()?);
     let decoder = image::codecs::gif::GifDecoder::new(file).ok()?;
@@ -943,65 +943,5 @@ mod thumbnail_bytes_tests {
     #[test]
     fn rejects_corrupt_bytes() {
         assert_eq!(jpeg_dimensions(b"not an image"), None);
-    }
-}
-
-#[cfg(test)]
-mod gif_cover_tests {
-    use super::{gif_cover_frame, thumbnail_cache_key};
-    use image::codecs::gif::GifEncoder;
-    use image::{Frame, Rgba, RgbaImage};
-
-    fn gif_with_frames(shades: &[u8]) -> std::path::PathBuf {
-        let path = std::env::temp_dir().join(format!("visto-cover-{}.gif", uuid::Uuid::new_v4()));
-        let mut encoder = GifEncoder::new(std::fs::File::create(&path).unwrap());
-        for &shade in shades {
-            let image = RgbaImage::from_pixel(8, 8, Rgba([shade, shade, shade, 255]));
-            encoder.encode_frame(Frame::new(image)).unwrap();
-        }
-        drop(encoder);
-        path
-    }
-
-    #[test]
-    fn picks_the_brightest_opening_frame() {
-        let path = gif_with_frames(&[0, 0, 120, 200, 90]);
-        let cover = gif_cover_frame(path.to_str().unwrap()).expect("a lit frame");
-        assert!(
-            cover.to_luma8().get_pixel(4, 4).0[0] > 150,
-            "picks the brightest"
-        );
-        let _ = std::fs::remove_file(path);
-    }
-
-    #[test]
-    fn lit_first_frame_is_kept() {
-        let path = gif_with_frames(&[80, 240]);
-        assert!(gif_cover_frame(path.to_str().unwrap()).is_none());
-        let _ = std::fs::remove_file(path);
-    }
-
-    #[test]
-    fn truncated_gif_keeps_the_lit_frame_found() {
-        let path = gif_with_frames(&[0, 200, 0]);
-        let bytes = std::fs::read(&path).unwrap();
-        std::fs::write(&path, &bytes[..bytes.len() - 8]).unwrap();
-        assert!(gif_cover_frame(path.to_str().unwrap()).is_some());
-        let _ = std::fs::remove_file(path);
-    }
-
-    #[test]
-    fn all_black_gif_keeps_frame_zero() {
-        let path = gif_with_frames(&[0, 0]);
-        assert!(gif_cover_frame(path.to_str().unwrap()).is_none());
-        let _ = std::fs::remove_file(path);
-    }
-
-    #[test]
-    fn gif_thumbnails_get_their_own_cache_version() {
-        let gif = thumbnail_cache_key("item-1", "/a/Loop.GIF", 100, 2_000, 128, "photo", 78);
-        let jpeg = thumbnail_cache_key("item-1", "/a/b.jpg", 100, 2_000, 128, "photo", 78);
-        assert!(gif.contains(":v2"));
-        assert!(jpeg.contains(":v1"));
     }
 }
