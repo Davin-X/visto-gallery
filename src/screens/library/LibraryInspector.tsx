@@ -449,7 +449,7 @@ export function LibraryInspector({
                     </div>
                   )}
                   <div className="info-row">
-                    <span className="info-label">Location</span>
+                    <span className="info-label">Folder</span>
                     <button
                       type="button"
                       className="info-value info-link"
@@ -461,7 +461,9 @@ export function LibraryInspector({
                   </div>
                   <div className="info-row">
                     <span className="info-label">Modified</span>
-                    <span className="info-value">{formatFileDateTime(sel.modifiedAt)}</span>
+                    <span className="info-value" title={formatFileDateTime(sel.modifiedAt)}>
+                      {formatFileDateTime(sel.modifiedAt)}
+                    </span>
                   </div>
                   {sel.hidden && (
                     <div className="info-row">
