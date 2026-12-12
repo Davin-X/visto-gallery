@@ -133,12 +133,12 @@ export default function MapScreen({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !size.width || !size.height) return;
-    // 44px markers centered on x, y, plus room for the count badge.
+    // 44px markers centered on x, y; the count badge reaches 8px past the corner.
     const markers = clusters.map(({ x, y }) => ({
-      left: x - 26,
-      right: x + 26,
-      top: y - 26,
-      bottom: y + 26,
+      left: x - 30,
+      right: x + 30,
+      top: y - 30,
+      bottom: y + 30,
     }));
     const paint = () => drawAtlas(canvas, view, size, markers);
     paint();
