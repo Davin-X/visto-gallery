@@ -206,7 +206,7 @@ export function useAlbumDialogs({
     openContextMenu(
       [
         {
-          label: "Open Album",
+          label: "Open album",
           onClick: () => {
             const library = useLibraryStore.getState();
             library.setActiveAlbum(album.id);
@@ -215,11 +215,11 @@ export function useAlbumDialogs({
             setScreen("Library");
           },
         },
-        { label: "Rename Album…", onClick: () => openRenameAlbumDialog(album) },
-        { label: "Add Items…", onClick: () => addItemsToAlbum(album.id) },
+        { label: "Rename album…", onClick: () => openRenameAlbumDialog(album) },
+        { label: "Add items…", onClick: () => addItemsToAlbum(album.id) },
         { divider: true },
         {
-          label: "Delete Album…",
+          label: "Delete album…",
           danger: true,
           onClick: () => setAlbumPendingDelete(album),
         },
@@ -288,16 +288,16 @@ export function useAlbumDialogs({
     openContextMenu(
       [
         {
-          label: "Open Smart Album",
+          label: "Open smart album",
           onClick: () => void openSmartAlbum(album.id),
         },
         {
-          label: "Edit Smart Album…",
+          label: "Edit smart album…",
           onClick: () => openSmartAlbumEdit(album),
         },
         { divider: true },
         {
-          label: "Delete Smart Album…",
+          label: "Delete smart album…",
           danger: true,
           onClick: () => confirmDeleteSmartAlbum(album),
         },

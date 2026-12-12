@@ -28,7 +28,6 @@ import {
   ChevronsLeftIcon,
   ChevronsRightIcon,
 } from "../design/components/icons";
-import { ACCENT_PALETTE } from "../engine/stores";
 import type { Appearance } from "../engine/types/generated/ipc";
 import { formatBytesSimple } from "../engine/utils/mediaTypes";
 import type { LibraryFolder, LibraryStats } from "../engine/types/commands";
@@ -79,13 +78,11 @@ interface AppTopBarProps {
   progressPhase: string | null;
   sidebarOpen: boolean;
   showInspector: boolean;
-  dark: boolean;
-  accentColor: string;
+  inspectorAvailable: boolean;
   onToggleSidebar: () => void;
   onToggleInspector: () => void;
   onToggleAppearance: () => void;
   appearance: Appearance;
-  onCycleAccent: () => void;
   onOpenSettings: () => void;
   canGoBack: boolean;
   canGoForward: boolean;
@@ -109,13 +106,11 @@ export function AppTopBar({
   progressPhase,
   sidebarOpen,
   showInspector,
-  dark,
+  inspectorAvailable,
   appearance,
-  accentColor,
   onToggleSidebar,
   onToggleInspector,
   onToggleAppearance,
-  onCycleAccent,
   onOpenSettings,
   canGoBack,
   canGoForward,
@@ -130,13 +125,23 @@ export function AppTopBar({
   onNowPlayingPrevious,
   onNowPlayingNext,
 }: AppTopBarProps) {
-  const inspectorAvailable = screen === "Library" || screen === "Hidden";
   const appearanceNextLabel = APPEARANCE_LABEL[cycleAppearance(appearance)];
 
   return (
     <header className="topbar" onMouseDown={onMouseDown} onDoubleClick={onDoubleClick}>
-      {screen !== "Video" && (
-        <div className="topbar-leading">
+      <div className="topbar-leading">
+        <button
+          className="icon-button"
+          type="button"
+          aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          aria-pressed={sidebarOpen}
+          title={sidebarOpen ? "Hide sidebar (⌘\\)" : "Show sidebar (⌘\\)"}
+          onClick={onToggleSidebar}
+        >
+          <PanelLeftIcon size={16} />
+        </button>
+        {/* The viewer and the player have their own back arrow just below. */}
+        {screen !== "Video" && screen !== "Viewer" && (
           <div className="topbar-history" role="group" aria-label="History">
             <button
               type="button"
@@ -159,8 +164,8 @@ export function AppTopBar({
               <ChevronRightIcon size={16} strokeWidth={2} />
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
       <div className="topbar-context">
         {screen === "Library" ? (
           activeAlbumName ? (
@@ -197,19 +202,9 @@ export function AppTopBar({
           <button
             className="icon-button"
             type="button"
-            aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
-            aria-pressed={sidebarOpen}
-            title={sidebarOpen ? "Hide sidebar (⌘\\)" : "Show sidebar (⌘\\)"}
-            onClick={onToggleSidebar}
-          >
-            <PanelLeftIcon size={16} />
-          </button>
-          <button
-            className="icon-button"
-            type="button"
             aria-label={
               !inspectorAvailable
-                ? "Inspector available in Library and Hidden"
+                ? "Inspector is available for library photos"
                 : showInspector
                   ? "Hide inspector"
                   : "Show inspector"
@@ -221,7 +216,7 @@ export function AppTopBar({
                 ? showInspector
                   ? "Hide inspector (⌥⌘I)"
                   : "Show inspector (⌥⌘I)"
-                : "Inspector is available in Library and Hidden"
+                : "Inspector is available for library photos"
             }
             onClick={onToggleInspector}
           >
@@ -241,26 +236,6 @@ export function AppTopBar({
             ) : (
               <MonitorIcon size={16} />
             )}
-          </button>
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="Accent color"
-            title="Cycle accent color"
-            onClick={onCycleAccent}
-          >
-            <span
-              style={{
-                width: 12,
-                height: 12,
-                borderRadius: "50%",
-                background: (ACCENT_PALETTE.find((c) => c.id === accentColor) || ACCENT_PALETTE[0])[
-                  dark ? "dark" : "light"
-                ],
-                display: "inline-block",
-                border: "1px solid rgba(0,0,0,0.2)",
-              }}
-            />
           </button>
           <button
             className="icon-button"

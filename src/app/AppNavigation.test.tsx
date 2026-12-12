@@ -13,13 +13,11 @@ function renderTopBar(overrides: Partial<React.ComponentProps<typeof AppTopBar>>
     progressPhase: null,
     sidebarOpen: true,
     showInspector: false,
-    dark: false,
-    accentColor: "blue",
+    inspectorAvailable: true,
     onToggleSidebar: vi.fn(),
     onToggleInspector: vi.fn(),
     onToggleAppearance: vi.fn(),
     appearance: "light",
-    onCycleAccent: vi.fn(),
     onOpenSettings: vi.fn(),
     canGoBack: false,
     canGoForward: false,
@@ -41,6 +39,13 @@ describe("AppTopBar history controls", () => {
 
     expect(screen.getByRole("button", { name: "Go back" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Go forward" })).toBeDisabled();
+  });
+
+  test("leaves Back to the viewer's own arrow, but keeps the sidebar button", () => {
+    renderTopBar({ screen: "Viewer", canGoBack: true });
+
+    expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Hide sidebar" })).toBeEnabled();
   });
 
   test("enabled controls walk the navigation history", () => {

@@ -55,8 +55,6 @@ describe("LibraryInspector actions", () => {
         veiled={false}
         masked={false}
         previewHandlers={{}}
-        copiedPathFor={null}
-        copyItemPath={vi.fn()}
         actions={{
           onToggleInspector: vi.fn(),
           onOpenViewer,
@@ -105,8 +103,6 @@ describe("LibraryInspector actions", () => {
         veiled={false}
         masked={false}
         previewHandlers={{}}
-        copiedPathFor={null}
-        copyItemPath={vi.fn()}
         actions={{
           onToggleInspector: vi.fn(),
           onOpenViewer: vi.fn(),
@@ -142,8 +138,6 @@ describe("LibraryInspector actions", () => {
       toggleBackground: vi.fn(),
       veiled: false,
       previewHandlers: {},
-      copiedPathFor: null,
-      copyItemPath: vi.fn(),
       actions: {
         onToggleInspector: vi.fn(),
         onOpenViewer: vi.fn(),

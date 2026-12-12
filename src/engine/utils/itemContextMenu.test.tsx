@@ -62,6 +62,17 @@ describe("buildItemContextMenu", () => {
     ]);
   });
 
+  it("offers Copy tags to Finder only when there are tags to copy", () => {
+    const onCopyTagsToFinder = vi.fn();
+    const tagged = makeMediaItem({ id: "t", tags: ["trip"] });
+    expect(find(buildItemContextMenu(a, { onCopyTagsToFinder }), "Copy tags to Finder")).toBe(
+      undefined,
+    );
+    expect(
+      find(buildItemContextMenu(tagged, { onCopyTagsToFinder }), "Copy tags to Finder"),
+    ).toBeTruthy();
+  });
+
   it("names the favorite state for a single item", () => {
     const onToggleFavorite = vi.fn();
     expect(find(buildItemContextMenu(b, { onToggleFavorite }), "Unfavorite")).toBeTruthy();

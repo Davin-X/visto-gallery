@@ -188,7 +188,10 @@ function handleAppShortcut(e: KeyboardEvent, context: AppShortcutContext) {
     }
   }
   if (e.key === "Escape") {
-    if (screen === "Viewer") {
+    if (screen === "Viewer" && isEditableTarget(e.target as HTMLElement)) {
+      // Leave the inspector's tag field first, not the photo.
+      (e.target as HTMLElement).blur();
+    } else if (screen === "Viewer") {
       viewer.close();
       setScreen(viewerOrigin || "Library");
     } else if (screen === "Video") {
