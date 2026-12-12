@@ -202,7 +202,17 @@ export function AppScreenRouter({
   return (
     <main id="main-content" className="main-content" tabIndex={-1} style={{ position: "relative" }}>
       {screen === "Map" && (
-        <Suspense fallback={<p role="status">Loading map…</p>}>
+        <Suspense
+          fallback={
+            // Same heading as the loaded screen, so the title doesn't jump when it arrives.
+            <section className="feature-page" aria-busy="true">
+              <header className="page-heading">
+                <h1>Map</h1>
+                <p role="status">Loading map…</p>
+              </header>
+            </section>
+          }
+        >
           <MapScreen
             showErrorNotice={showErrorNotice}
             onOpenViewer={(id: string) => openViewer(id, "Map", "map")}
