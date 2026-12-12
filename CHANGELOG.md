@@ -6,12 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-12
+
 ### Added
 - **Map:** sharper offline coastlines (Natural Earth 1:50m), country and city labels, place names beside the photo list ("Lisbon, Portugal"), clearer land and coast colors, and flick-to-coast panning with eased zoom (both skipped under Reduce Motion).
 - **Copy path** and, for photos, **Copy image** in the right-click menu.
 - **Photo** and **Go** menus in the menu bar: favorite, rate, rotate, hide and move to Trash for the open photo or the Library selection, plus Back and Forward.
 - **Help → Ask a Question…** and **Report a Problem…** open the project’s GitHub pages in the browser. Nothing about you or your library is sent.
-- A calmer sidebar: **Sources** is now a row in the list with its folder count, and the library stats are one line at the bottom that opens the full numbers.
+- A calmer sidebar: **Sources** is now a row in the list with its folder count, and the library stats are one button at the bottom that opens the full numbers.
 - The inspector also opens in the viewer, so you can see and change tags, rating and color label while looking at a photo.
 - In the viewer and video player: ⌘C copies the photo, ⌥⌘C copies the path, and ⌘⌫ moves a file opened from outside the library to Trash.
 
@@ -50,6 +52,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The sidebar button is at the left of the top bar, above the sidebar. The viewer shows one back arrow instead of two.
 - The sidebar keeps the section you came from highlighted while a photo or video is open, and library totals wrap instead of being cut off.
 - Favorite, rating, color label and tags now work for photos opened from the Map that the Library has not loaded yet.
+- The timeline's **Jump to month** button stays on one line instead of breaking onto three.
 - Right-click menus use one style of capitals, and **Copy tags to Finder** appears only when there are tags to copy.
 
 ## [0.7.4] - 2026-12-06
