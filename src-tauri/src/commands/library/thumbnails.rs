@@ -446,8 +446,8 @@ const GIF_COVER_FRAMES: usize = 24;
 /// Frames are composited to the full canvas; skip the scan for very large ones.
 const GIF_COVER_MAX_PIXELS: u64 = 40_000_000;
 
-/// The brightest of a GIF's opening frames, so a loop that fades in from black
-/// doesn't make a black tile. `None` (keep frame 0) when every frame is black.
+/// The brightest of a GIF's opening frames when frame 0 is black, so a loop
+/// that fades in from black doesn't make a black tile. `None` keeps frame 0.
 fn gif_cover_frame(source: &str) -> Option<DynamicImage> {
     use image::{AnimationDecoder, ImageDecoder};
     let file = std::io::BufReader::new(std::fs::File::open(source).ok()?);
@@ -457,10 +457,15 @@ fn gif_cover_frame(source: &str) -> Option<DynamicImage> {
         return None;
     }
     let mut best: Option<(u32, DynamicImage)> = None;
-    for frame in decoder.into_frames().take(GIF_COVER_FRAMES) {
-        let image = DynamicImage::ImageRgba8(frame.ok()?.into_buffer());
+    for (index, frame) in decoder.into_frames().take(GIF_COVER_FRAMES).enumerate() {
+        // A truncated GIF keeps the best frame read so far.
+        let Ok(frame) = frame else { break };
+        let image = DynamicImage::ImageRgba8(frame.into_buffer());
         let luma = image.thumbnail(16, 16).to_luma8();
         let mean = luma.pixels().map(|p| u32::from(p.0[0])).sum::<u32>() / luma.len().max(1) as u32;
+        if index == 0 && mean > 16 {
+            return None; // frame 0 is already a picture: keep it
+        }
         if mean > best.as_ref().map_or(16, |(lit, _)| *lit) {
             best = Some((mean, image));
         }
@@ -966,6 +971,22 @@ mod gif_cover_tests {
             cover.to_luma8().get_pixel(4, 4).0[0] > 150,
             "picks the brightest"
         );
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn lit_first_frame_is_kept() {
+        let path = gif_with_frames(&[80, 240]);
+        assert!(gif_cover_frame(path.to_str().unwrap()).is_none());
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn truncated_gif_keeps_the_lit_frame_found() {
+        let path = gif_with_frames(&[0, 200, 0]);
+        let bytes = std::fs::read(&path).unwrap();
+        std::fs::write(&path, &bytes[..bytes.len() - 8]).unwrap();
+        assert!(gif_cover_frame(path.to_str().unwrap()).is_some());
         let _ = std::fs::remove_file(path);
     }
 
