@@ -147,17 +147,17 @@ export const tauri = {
   },
 
   items: {
-    toggleFavorite: (itemId: string, favorite: boolean): Promise<void> =>
-      invoke("toggle_favorite", { itemId, favorite }),
+    toggleFavorite: (itemIds: string[], favorite: boolean): Promise<void> =>
+      invoke("toggle_favorite", { itemIds, favorite }),
 
-    toggleHidden: (itemId: string, hidden: boolean): Promise<void> =>
-      invoke("toggle_hidden", { itemId, hidden }),
+    toggleHidden: (itemIds: string[], hidden: boolean): Promise<void> =>
+      invoke("toggle_hidden", { itemIds, hidden }),
 
-    setRating: (itemId: string, rating: number): Promise<void> =>
-      invoke("set_rating", { itemId, rating }),
+    setRating: (itemIds: string[], rating: number): Promise<void> =>
+      invoke("set_rating", { itemIds, rating }),
 
-    setColorLabel: (itemId: string, colorLabel: string | null): Promise<void> =>
-      invoke("set_color_label", { itemId, colorLabel }),
+    setColorLabel: (itemIds: string[], colorLabel: string | null): Promise<void> =>
+      invoke("set_color_label", { itemIds, colorLabel }),
 
     updateTags: (itemId: string, tags: string[]): Promise<void> =>
       invoke("update_item_tags", { itemId, tags }),
