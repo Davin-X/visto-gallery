@@ -622,12 +622,7 @@ export function DownloadIcon({ size = 16, className = "", strokeWidth = 1.8 }: I
 export function ChartIcon({ size = 18, className = "", strokeWidth = 1.8 }: IconProps) {
   return (
     <Svg size={size} className={className} strokeWidth={strokeWidth}>
-      {/* A pie with one filled slice: the panel behind this button splits the
-          library by kind. The slice is filled rather than stroked because a
-          thin ring of segments turns to mush at rail size, and three equal
-          segments read as a loading spinner. */}
-      <circle cx="12" cy="12" r="7.5" strokeWidth={1.6} opacity="0.32" />
-      <path d="M12 12V4.5A7.5 7.5 0 0 1 15.75 18.5Z" fill="currentColor" stroke="none" />
+      <path d="M6 19v-6M12 19V5M18 19v-9" />
     </Svg>
   );
 }
