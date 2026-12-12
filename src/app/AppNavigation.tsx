@@ -94,6 +94,7 @@ interface AppTopBarProps {
   onNowPlayingStop?: () => void;
   onNowPlayingPrevious?: () => void;
   onNowPlayingNext?: () => void;
+  updateAvailable?: boolean;
 }
 
 export function AppTopBar({
@@ -118,12 +119,15 @@ export function AppTopBar({
   onDoubleClick,
   nowPlaying,
   onNowPlayingExpand,
+  updateAvailable,
   onNowPlayingToggle,
   onNowPlayingStop,
   onNowPlayingPrevious,
   onNowPlayingNext,
 }: AppTopBarProps) {
   const appearanceNextLabel = APPEARANCE_LABEL[cycleAppearance(appearance)];
+  // The sidebar badge is off screen while the sidebar is hidden.
+  const hiddenUpdate = updateAvailable && !sidebarOpen;
 
   return (
     <header className="topbar" onMouseDown={onMouseDown} onDoubleClick={onDoubleClick}>
@@ -131,12 +135,19 @@ export function AppTopBar({
         <button
           className="icon-button"
           type="button"
-          aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          aria-label={
+            sidebarOpen
+              ? "Hide sidebar"
+              : hiddenUpdate
+                ? "Show sidebar, update available"
+                : "Show sidebar"
+          }
           aria-pressed={sidebarOpen}
           title={sidebarOpen ? "Hide sidebar (⌘\\)" : "Show sidebar (⌘\\)"}
           onClick={onToggleSidebar}
         >
           <PanelLeftIcon size={16} />
+          {hiddenUpdate && <span className="update-dot topbar-update-dot" aria-hidden="true" />}
         </button>
         {/* The viewer and the player have their own back arrow just below. */}
         {screen !== "Video" && screen !== "Viewer" && (

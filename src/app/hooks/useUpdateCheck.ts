@@ -47,9 +47,9 @@ export function useUpdateCheck({
       try {
         const result = await tauri.app.checkUpdates(manual);
         if (!manual) {
-          // The automatic check only lights the sidebar badge. Skipping a
-          // version hides it; a menu check still shows that version.
-          setUpdateInfo(result.available && !isSkipped(result.latestVersion) ? result : null);
+          // The automatic check only lights the badge, and never empties it: the
+          // dialog may be open on a skipped version from a menu check.
+          if (result.available && !isSkipped(result.latestVersion)) setUpdateInfo(result);
           return;
         }
         if (!result.available) {

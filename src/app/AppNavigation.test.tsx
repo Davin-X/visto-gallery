@@ -147,3 +147,8 @@ describe("Clean up sidebar entry", () => {
     expect(onOpenScreen).toHaveBeenCalledWith("Duplicates");
   });
 });
+
+test("marks the sidebar button when an update waits behind a hidden sidebar", () => {
+  renderTopBar({ sidebarOpen: false, updateAvailable: true });
+  expect(screen.getByRole("button", { name: "Show sidebar, update available" })).toBeTruthy();
+});

@@ -43,4 +43,8 @@ test("automatic checks light the badge without opening the dialog", async () => 
 
   await act(() => result.current.checkForUpdates(true));
   expect(result.current.updateDialogOpen).toBe(true);
+
+  // The next tick must not empty the dialog that is open on a skipped version.
+  await wait(HOUR);
+  expect(result.current.updateInfo?.latestVersion).toBe("2.0.0");
 });

@@ -47,7 +47,7 @@ There is no bug bounty or payment for reports. Credit in the release notes and t
 
 VistoGallery runs entirely on your Mac. The things it protects are your files and its catalog, and the main boundary is between the app's web-based interface and its Rust backend.
 
-- **One network request.** No telemetry, analytics or remote code. The only request the app can make is the update check against GitHub Releases, at most once every 24 hours or when you ask from the menu. Nothing is downloaded or installed automatically. You can turn the automatic check off in Settings.
+- **One network request.** No telemetry, analytics or remote code. The only request the app can make is the update check against GitHub Releases, once a day (retried hourly if it fails) or when you ask from the menu. Nothing is downloaded or installed automatically. You can turn the automatic check off in Settings.
 - **You choose what it reads.** The backend only scans or imports folders and files you picked in a macOS dialog, dropped on the window, or added as a source earlier.
 - **Catalog-only file actions.** Opening, revealing and trashing only work on files that are in the catalog. Trash takes catalog ids, never paths.
 - **Backend-owned dialogs.** When the app writes a file — an export, a catalog backup, an edited original — the Rust backend shows the dialog and records the destination; the webview cannot name an arbitrary output path.

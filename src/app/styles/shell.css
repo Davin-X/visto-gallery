@@ -323,6 +323,17 @@ body.is-resizing .photo-inspector {
   flex: 0 0 auto;
 }
 
+.topbar-leading .icon-button {
+  position: relative;
+}
+
+.topbar-update-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  color: var(--accent);
+}
+
 .update-dialog {
   width: min(520px, 100%);
 }
@@ -353,4 +364,3 @@ body.is-resizing .photo-inspector {
   overflow: hidden;
   background: var(--surface);
 }
-

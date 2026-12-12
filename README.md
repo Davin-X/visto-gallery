@@ -42,7 +42,7 @@ VistoGallery points at the folders you already have. Browsing leaves your files 
 
 ## Features
 
-- **Private by default.** No account, no cloud, no telemetry. The app asks GitHub for a new release once every 24 hours; you can turn that off in Settings.
+- **Private by default.** No account, no cloud, no telemetry. The app asks GitHub for a new release once a day, retrying hourly if that fails; you can turn that off in Settings.
 - **Your folders, in place.** Add folders as sources; files are read where they are. Adding a folder automatically registers its immediate subfolders as independent removable sources. Moved or renamed files keep their favorites, tags and albums.
 - **Browse your way.** Grid, Details, Timeline, Filmstrip and Overview layouts, sorted by capture date, name, size or type. Timeline jumps straight to any month.
 - **Find anything.** Search names, tags, camera and lens. Filter by capture date, rating, color label, camera, lens, source and type (photos, videos, RAW, animations).

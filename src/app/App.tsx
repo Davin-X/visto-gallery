@@ -656,6 +656,7 @@ function App() {
           busy={library.busy}
           progressPhase={library.progress?.phase ?? null}
           sidebarOpen={library.sidebarOpen}
+          updateAvailable={Boolean(updates.updateInfo?.available)}
           showInspector={library.showInspector}
           inspectorAvailable={inspectorAvailable}
           appearance={appearance}

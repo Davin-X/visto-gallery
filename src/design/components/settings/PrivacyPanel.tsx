@@ -56,9 +56,9 @@ export function PrivacyPanel(props: {
         <div className="settings-row-label">
           <b>Check for updates automatically</b>
           <span className="settings-row-desc">
-            On by default. At most once every 24 hours VistoGallery asks GitHub for the latest
-            release and shows an Update badge in the sidebar. GitHub sees your IP address and app
-            version; no library data is sent. Nothing downloads or installs by itself.
+            On by default. Once a day (hourly retries if a check fails) VistoGallery asks GitHub for
+            the latest release and shows an Update badge in the sidebar. GitHub sees your IP address
+            and app version; no library data is sent. Nothing downloads or installs by itself.
           </span>
         </div>
         <div className="settings-row-control">

@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Changed
-- **Check for updates automatically** is now on by default, including for existing installs. At most once every 24 hours the app asks GitHub for the latest release, and a new one shows an **Update** badge in the sidebar instead of a popup. No library data is sent, and nothing downloads or installs by itself. If you had turned it off, turn it off again in Settings → Privacy.
+- **Check for updates automatically** is now on by default, including for existing installs. Once a day (retried hourly if it fails) the app asks GitHub for the latest release, and a new one shows an **Update** badge in the sidebar instead of a popup. No library data is sent, and nothing downloads or installs by itself. If you had turned it off, turn it off again in Settings → Privacy.
 
 ### Removed
 - The **Mac storage** cleanup (developer caches, build folders and old installers). **Clean up** now opens Duplicates. For developer disk space, use [Project Purge](https://davin-x.github.io/project-purge/). Anything already moved to the Trash stays there.
