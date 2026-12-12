@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 import { useLibraryStore } from "./useLibraryStore";
 import { debugLog, useSettingsStore } from "./useSettingsStore";
-import { clampZoom, stepZoom } from "../utils/zoom";
+import { clampZoom } from "../utils/zoom";
 import type { MediaItem } from "../types/media";
 
 export interface ViewerState {
@@ -26,8 +26,6 @@ export interface ViewerState {
   close: () => void;
   navigate: (delta: number) => void;
   setZoom: (zoom: number) => void;
-  zoomIn: () => void;
-  zoomOut: () => void;
   resetZoom: () => void;
   toggleFitMode: () => void;
   setFitMode: (mode: "fit" | "actual" | "fill") => void;
@@ -128,10 +126,6 @@ export const useViewerStore = create<ViewerState>()(
       },
 
       setZoom: (zoom) => set({ zoom: clampZoom(zoom) }),
-
-      zoomIn: () => set((s) => ({ zoom: stepZoom(s.zoom, 1) })),
-
-      zoomOut: () => set((s) => ({ zoom: stepZoom(s.zoom, -1) })),
 
       resetZoom: () => set({ zoom: 100, fitMode: "fit" }),
 

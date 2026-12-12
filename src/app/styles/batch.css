@@ -1158,6 +1158,8 @@
 
 .batch-all-files {
   flex-basis: 100%;
+  color: var(--ink);
+  font-size: 12px;
 }
 .batch-all-files summary {
   cursor: pointer;

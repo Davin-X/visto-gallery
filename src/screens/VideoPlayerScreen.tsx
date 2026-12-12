@@ -2,37 +2,9 @@ import { useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } fr
 import { CachedThumbnail } from "../design/components/CachedThumbnail";
 import VideoPlayer from "../design/components/VideoPlayer";
 import { ChevronLeftIcon, FilmstripIcon } from "../design/components/icons";
-import { usePlaybackStore } from "../engine/stores/usePlaybackStore";
 import { debugLog } from "../engine/stores";
 import { formatDuration } from "../engine/utils/time";
 import type { MediaItem } from "../engine/types/media";
-
-/**
- * The elapsed / total readout is the only per-tick value on the screen.
- * Isolating it in its own component keeps the header row and the queue strip
- * from re-rendering on every playback timeupdate.
- */
-function PlaybackTimeChip({ itemDuration }: { itemDuration?: number | null }) {
-  const time = usePlaybackStore((state) => state.time);
-  const duration = usePlaybackStore((state) => state.duration);
-  // A container can report a duration shorter than the last decoded frame, and
-  // both sides are floored independently, which printed an impossible
-  // "0:01 / 0:00". Never show more elapsed time than there is total.
-  const total = duration || itemDuration || 0;
-  const elapsed = total > 0 ? Math.min(time, total) : time;
-  return (
-    <span
-      className="video-player-meta-chip video-player-meta-chip-time"
-      title="Elapsed / total duration"
-    >
-      <span>{formatDuration(elapsed)}</span>
-      <span className="video-player-meta-sep" aria-hidden="true">
-        /
-      </span>
-      <span>{formatDuration(total)}</span>
-    </span>
-  );
-}
 
 interface VideoPlayerScreenProps {
   active: boolean;
@@ -142,7 +114,6 @@ export default function VideoPlayerScreen({
         <div className="video-player-title">
           <h1 title={item.name}>{item.name}</h1>
           <span className="video-player-meta">
-            <PlaybackTimeChip itemDuration={item.duration} />
             {currentIndex >= 0 && (
               <span
                 className="video-player-meta-chip"

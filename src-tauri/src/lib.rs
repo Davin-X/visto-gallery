@@ -23,7 +23,7 @@ mod models;
 use commands::*;
 use db::Database;
 use errors::CommandError;
-use menu::{create_menu, dispatch_menu_event};
+use menu::{create_menu, dispatch_menu_event, help_link_for_id};
 
 /// Shared SQLite pool (or the launch-time open error). Managed as Tauri state
 /// so commands take it without locking a mutex. Set exactly once during setup.
@@ -355,6 +355,10 @@ pub fn run() {
                     app.state::<commands::HiddenLock>().lock();
                 }
                 if dispatch_menu_event(app, id) {
+                    return;
+                }
+                if let Some(url) = help_link_for_id(id) {
+                    tauri::async_runtime::spawn(commands::open_external(url.to_string()));
                     return;
                 }
                 match id {

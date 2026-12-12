@@ -10,6 +10,7 @@ import {
   useSlideshowStore,
   useBatchStore,
   useSettingsStore,
+  ACCENT_PALETTE,
   useSystemDark,
   applyTheme,
   usePlaybackStore,
@@ -539,6 +540,7 @@ function App() {
 
   // ── Keyboard and native menu ─────────────────────────────────────────────
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const stepZoomRef = useRef<((direction: 1 | -1) => void) | null>(null);
   const modalOpen = Boolean(
     albums.albumDialogOpen ||
     albums.albumPickerOpen ||
@@ -614,8 +616,8 @@ function App() {
     toggleSidebar: () => useLibraryStore.getState().toggleSidebar(),
     toggleInspector: () => useLibraryStore.getState().toggleInspector(),
     lockHidden: () => void useHiddenLockStore.getState().lock(),
-    zoomIn: () => useViewerStore.getState().zoomIn(),
-    zoomOut: () => useViewerStore.getState().zoomOut(),
+    zoomIn: () => stepZoomRef.current?.(1),
+    zoomOut: () => stepZoomRef.current?.(-1),
     goBack,
     goForward,
     photo: runPhotoAction,
@@ -684,6 +686,10 @@ function App() {
           onToggleSidebar={() => library.toggleSidebar()}
           onToggleInspector={() => library.toggleInspector()}
           onToggleAppearance={() => settings.update("appearance", cycleAppearance(appearance))}
+          onCycleAccent={() => {
+            const index = ACCENT_PALETTE.findIndex((c) => c.id === accentColor);
+            settings.update("accentColor", ACCENT_PALETTE[(index + 1) % ACCENT_PALETTE.length].id);
+          }}
           onOpenSettings={() => openSettings()}
           canGoBack={canGoBack}
           canGoForward={canGoForward}
@@ -849,6 +855,7 @@ function App() {
         openAlbumPicker={albums.openAlbumPicker}
         openContextMenu={openContextMenu}
         searchInputRef={searchInputRef}
+        stepZoomRef={stepZoomRef}
         itemPendingDeleteRef={deletion.itemPendingDeleteRef}
         setItemPendingDeleteCount={deletion.setItemPendingDeleteCount}
         setItemPendingDeleteSummary={deletion.setItemPendingDeleteSummary}

@@ -12,7 +12,15 @@ import { ViewerFilmstrip, useViewerFilmstrip } from "./viewer/ViewerFilmstrip";
 import { ViewerMeta } from "./viewer/ViewerMeta";
 import { getPreviewBadge } from "./viewer/previewBadge";
 import { buildShortcuts } from "./viewer/shortcuts";
-import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  type RefObject,
+} from "react";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -46,8 +54,8 @@ interface ViewerScreenProps {
   onNavigate: (delta: number) => void;
   onSetPhoto: (id: string) => void;
   onSetZoom: (zoom: number) => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
+  /** Filled with the zoom bar's step, so the menu bar zooms by the same stops. */
+  stepZoomRef?: RefObject<((direction: 1 | -1) => void) | null>;
   onResetZoom: () => void;
   onToggleFitMode: () => void;
   onRotate: (deg: number) => void;
@@ -247,6 +255,7 @@ function ViewerScreen(props: ViewerScreenProps) {
   const decoded = photoLoadState?.id === selected?.id ? photoLoadState : null;
   const zoomView = useDisplayZoom(stageRef, selected, decoded, imageRotation, props);
   const { shownSize, pixelRatio, stepViewerZoom } = zoomView;
+  useImperativeHandle(props.stepZoomRef, () => stepViewerZoom, [stepViewerZoom]);
 
   const toggleOneToOne = useCallback(() => {
     if (!selected || (selected.kind !== "photo" && selected.kind !== "raw")) return;

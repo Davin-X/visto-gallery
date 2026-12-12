@@ -963,7 +963,7 @@
   font-size: 12px;
 }
 
-.date-jump { position: relative; }
+.date-jump { position: relative; flex: none; }
 .date-jump .timeline-jump-month { display: inline-flex; align-items: center; gap: 8px; padding-inline: 10px; cursor: pointer; }
 .date-jump-panel { position: absolute; z-index: 5; top: calc(100% + 5px); right: 0; width: min(250px, 82cqw); padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 24px #0002; }
 .date-jump-panel label { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }

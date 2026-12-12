@@ -27,6 +27,27 @@ const MENU_EVENTS: &[(&str, &str)] = &[
 /// Photo menu items share one window event; the rest of the id names the action.
 const PHOTO_PREFIX: &str = "photo_";
 
+/// Help items that open a page in the browser. Handled natively, so they work
+/// even when the page is busy or broken.
+const HELP_LINKS: &[(&str, &str)] = &[
+    (
+        "help_ask_question",
+        "https://github.com/Davin-X/visto-gallery/discussions",
+    ),
+    (
+        "help_report_problem",
+        "https://github.com/Davin-X/visto-gallery/issues/new?template=bug_report.md",
+    ),
+];
+
+/// The web page a Help menu item opens, when there is one.
+pub fn help_link_for_id(id: &str) -> Option<&'static str> {
+    HELP_LINKS
+        .iter()
+        .find(|(item_id, _)| *item_id == id)
+        .map(|(_, url)| *url)
+}
+
 /// The window event a menu item id maps to, when there is one.
 pub fn menu_event_for_id(id: &str) -> Option<&'static str> {
     MENU_EVENTS
@@ -271,8 +292,21 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .id("help_shortcuts")
         .build(app)?;
 
+    let ask_question = MenuItemBuilder::new("Ask a Question…")
+        .id("help_ask_question")
+        .build(app)?;
+
+    let report_problem = MenuItemBuilder::new("Report a Problem…")
+        .id("help_report_problem")
+        .build(app)?;
+
     let help_menu = SubmenuBuilder::new(app, "Help")
-        .items(&[&shortcuts])
+        .items(&[
+            &shortcuts,
+            &PredefinedMenuItem::separator(app)?,
+            &ask_question,
+            &report_problem,
+        ])
         .build()?;
 
     MenuBuilder::new(app)
@@ -291,7 +325,7 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
 
 #[cfg(test)]
 mod tests {
-    use super::menu_event_for_id;
+    use super::{help_link_for_id, menu_event_for_id};
 
     #[test]
     fn forwarding_items_map_to_their_window_event() {
@@ -302,6 +336,14 @@ mod tests {
         );
         assert_eq!(menu_event_for_id("help_shortcuts"), Some("menu-shortcuts"));
         assert_eq!(menu_event_for_id("file_settings"), Some("menu-settings"));
+    }
+
+    #[test]
+    fn help_items_open_the_question_and_bug_pages() {
+        assert!(help_link_for_id("help_ask_question").is_some_and(|u| u.ends_with("/discussions")));
+        assert!(help_link_for_id("help_report_problem")
+            .is_some_and(|u| u.ends_with("template=bug_report.md")));
+        assert_eq!(help_link_for_id("help_shortcuts"), None);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 import React, { type RefObject } from "react";
-import { InfoIcon } from "../../design/components/icons";
+import { KeyboardIcon } from "../../design/components/icons";
 
 export function ViewerShortcutsPopover({
   helpRef,
@@ -28,8 +28,8 @@ export function ViewerShortcutsPopover({
         className={helpOpen ? "active" : ""}
         onClick={onToggle}
       >
-        <InfoIcon size={15} />
-        <span className="viewer-bar-label">Keys</span>
+        <KeyboardIcon size={15} />
+        <span className="viewer-bar-label">Shortcuts</span>
       </button>
       {helpOpen && (
         <div

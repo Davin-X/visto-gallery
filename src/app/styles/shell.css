@@ -166,14 +166,12 @@ body.is-resizing .photo-inspector {
   .app-frame .sidebar-label,
   .app-frame .sidebar-header,
   .app-frame .sidebar-footer,
-  .app-frame .sidebar-section,
   .app-frame .album-nav,
   .app-frame .storage-widget {
     display: block !important;
   }
   .app-frame .sidebar-header {
     padding: 20px 14px 15px !important;
-    border-bottom: 1px solid var(--line) !important;
   }
   .app-frame .nav-item > span:not(.nav-icon) {
     display: inline !important;
@@ -235,18 +233,49 @@ body.is-resizing .photo-inspector {
 .sidebar-header {
   flex: 0 0 auto;
   padding: 12px 14px 10px;
-  border-bottom: 1px solid var(--line);
 }
 
 .sidebar-footer {
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 14px 15px;
+  padding: 8px 14px 15px;
   border-top: 1px solid var(--line);
   font-size: 11px;
   color: var(--muted);
+}
+
+.sidebar-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* The library's size; the outline and arrow show that it opens the details.
+   The negative margin lines its text up with the row below. */
+.sidebar-stats-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% + 16px);
+  margin: 0 -8px 8px;
+  padding: 6px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sidebar-stats-button:hover,
+.sidebar-stats-button[aria-expanded="true"] {
+  background: var(--surface-3);
+}
+
+.sidebar-stats-button svg:first-child {
+  display: none;
 }
 
 .sidebar-health {

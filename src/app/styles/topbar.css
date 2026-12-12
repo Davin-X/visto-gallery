@@ -249,6 +249,8 @@
 
 .icon-button {
   display: grid;
+  /* The browser's own button padding pushes the icon off center. */
+  padding: 0;
   width: 28px;
   height: 28px;
   place-items: center;

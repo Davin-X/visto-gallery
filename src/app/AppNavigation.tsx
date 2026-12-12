@@ -82,6 +82,7 @@ interface AppTopBarProps {
   onToggleSidebar: () => void;
   onToggleInspector: () => void;
   onToggleAppearance: () => void;
+  onCycleAccent: () => void;
   appearance: Appearance;
   onOpenSettings: () => void;
   canGoBack: boolean;
@@ -111,6 +112,7 @@ export function AppTopBar({
   onToggleSidebar,
   onToggleInspector,
   onToggleAppearance,
+  onCycleAccent,
   onOpenSettings,
   canGoBack,
   canGoForward,
@@ -240,6 +242,24 @@ export function AppTopBar({
           <button
             className="icon-button"
             type="button"
+            aria-label="Accent color"
+            title="Cycle accent color"
+            onClick={onCycleAccent}
+          >
+            <span
+              style={{
+                width: 12,
+                height: 12,
+                borderRadius: "50%",
+                background: "var(--accent)",
+                display: "inline-block",
+                border: "1px solid rgba(0,0,0,0.2)",
+              }}
+            />
+          </button>
+          <button
+            className="icon-button"
+            type="button"
             aria-label="Settings"
             title="Settings"
             onClick={onOpenSettings}
@@ -309,10 +329,13 @@ export function AppSidebar({
   const folderCount = folders.length;
   const totalItems =
     displayStats.photos + displayStats.videos + displayStats.raws + displayStats.animations;
+  const statsSummary =
+    totalItems === 0
+      ? "No items yet"
+      : `${totalItems.toLocaleString()} item${totalItems === 1 ? "" : "s"} · ${formatBytesSimple(displayStats.totalSize)}`;
   const hiddenLocked = useHiddenLockStore((s) => isHiddenLocked(s.status));
   const [statsOpen, setStatsOpen] = useState(false);
   const [statsPos, setStatsPos] = useState({ top: 0, left: 0 });
-  const statsWrapRef = useRef<HTMLDivElement>(null);
   const statsButtonRef = useRef<HTMLButtonElement>(null);
   const statsPopupRef = useRef<HTMLDivElement>(null);
   // The popup is read-only, so it takes focus itself when it opens and
@@ -330,7 +353,7 @@ export function AppSidebar({
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (
-        !(statsWrapRef.current?.contains(target) ?? false) &&
+        !(statsButtonRef.current?.contains(target) ?? false) &&
         !(statsPopupRef.current?.contains(target) ?? false)
       ) {
         setStatsOpen(false);
@@ -353,10 +376,7 @@ export function AppSidebar({
         padding,
         Math.min(buttonRect.left, window.innerWidth - panelRect.width - padding),
       );
-      const top = Math.max(
-        padding,
-        Math.min(buttonRect.bottom + 6, window.innerHeight - panelRect.height - padding),
-      );
+      const top = Math.max(padding, buttonRect.top - panelRect.height - 6);
       setStatsPos((prev) => (prev.top === top && prev.left === left ? prev : { top, left }));
     };
     positionPopup();
@@ -502,109 +522,75 @@ export function AppSidebar({
                 </button>
               );
             })}
+            <button
+              type="button"
+              className="nav-item nav-sources"
+              onClick={onOpenSources}
+              title="Manage library sources"
+              aria-label={`Sources, ${folderCount === 0 ? "none yet" : `${folderCount.toLocaleString()} folder${folderCount === 1 ? "" : "s"}`}`}
+              aria-haspopup="dialog"
+              aria-expanded={sourcesSheetOpen}
+            >
+              <span className="nav-icon">
+                <FolderIcon size={18} />
+              </span>
+              <span>Sources</span>
+              <span className="nav-count">{folderCount.toLocaleString()}</span>
+            </button>
           </nav>
-        </div>
-
-        <div className="sidebar-divider" aria-hidden="true" />
-
-        <div className="sidebar-section sources-entry-section">
-          <button
-            type="button"
-            className={`sources-entry${sourcesSheetOpen ? " open" : ""}`}
-            onClick={onOpenSources}
-            title="Manage library sources"
-            aria-haspopup="dialog"
-            aria-expanded={sourcesSheetOpen}
-          >
-            <span className="sources-entry-icon">
-              <FolderIcon size={16} />
-            </span>
-            <span className="sources-entry-text">
-              <span className="sources-entry-name">Sources</span>
-              <span className="sources-entry-count">
-                {folderCount === 0
-                  ? "No sources yet"
-                  : `${folderCount.toLocaleString()} folder${folderCount === 1 ? "" : "s"}`}
-              </span>
-            </span>
-            <span className="sources-entry-action">
-              <span className="sources-entry-chevron" aria-hidden="true">
-                ›
-              </span>
-            </span>
-          </button>
-        </div>
-
-        <div className="sidebar-section sources-entry-section" ref={statsWrapRef}>
-          <button
-            ref={statsButtonRef}
-            type="button"
-            className={`sources-entry${statsOpen ? " open" : ""}`}
-            onClick={() => {
-              if (!statsOpen) {
-                const rect = statsButtonRef.current?.getBoundingClientRect();
-                if (rect) setStatsPos({ top: rect.bottom + 6, left: rect.left });
-              }
-              setStatsOpen((value) => !value);
-            }}
-            aria-haspopup="dialog"
-            aria-expanded={statsOpen}
-            title="Library stats"
-          >
-            <span className="sources-entry-icon">
-              <ChartIcon size={16} />
-            </span>
-            <span className="sources-entry-text">
-              <span className="sources-entry-name">Library stats</span>
-              <span className="sources-entry-count">
-                {totalItems === 0
-                  ? "No items yet"
-                  : `${totalItems.toLocaleString()} item${totalItems === 1 ? "" : "s"} · ${formatBytesSimple(displayStats.totalSize)}`}
-              </span>
-            </span>
-            <span className="sources-entry-action">
-              <span className="sources-entry-chevron" aria-hidden="true">
-                ›
-              </span>
-            </span>
-          </button>
-          {statsOpen &&
-            portalRoot &&
-            createPortal(
-              <div
-                ref={statsPopupRef}
-                className="sidebar-stats-popup"
-                tabIndex={-1}
-                role="dialog"
-                aria-label="Library stats"
-                style={{ position: "fixed", top: statsPos.top, left: statsPos.left, zIndex: 200 }}
-              >
-                <div className="sidebar-section-label">LIBRARY</div>
-                <div className="library-stats">{libraryStatsRows}</div>
-              </div>,
-              portalRoot,
-            )}
         </div>
       </div>
       <div className="sidebar-footer">
-        {/* A plain statement of where the library lives. The old "Storage
-            Healthy" badge was static text that no check ever updated. */}
-        <span className="sidebar-health" title="Your photos and catalog never leave this Mac">
-          On this Mac
-        </span>
-        <div className="sidebar-version-group">
-          {updateAvailable && (
-            <button
-              type="button"
-              className="update-badge"
-              onClick={onOpenUpdate}
-              title={`VistoGallery ${updateVersion} is available`}
+        <button
+          ref={statsButtonRef}
+          type="button"
+          className="sidebar-stats-button"
+          onClick={() => setStatsOpen((value) => !value)}
+          aria-haspopup="dialog"
+          aria-expanded={statsOpen}
+          aria-label={`Library stats: ${statsSummary}`}
+          title="Library stats"
+        >
+          <ChartIcon size={18} />
+          <span>{statsSummary}</span>
+          <ChevronRightIcon size={12} strokeWidth={2} />
+        </button>
+        {statsOpen &&
+          portalRoot &&
+          createPortal(
+            <div
+              ref={statsPopupRef}
+              className="sidebar-stats-popup"
+              tabIndex={-1}
+              role="dialog"
+              aria-label="Library stats"
+              style={{ position: "fixed", top: statsPos.top, left: statsPos.left, zIndex: 200 }}
             >
-              <span className="update-dot" aria-hidden="true" />
-              Update
-            </button>
+              <div className="sidebar-section-label">LIBRARY</div>
+              <div className="library-stats">{libraryStatsRows}</div>
+            </div>,
+            portalRoot,
           )}
-          <span className="sidebar-version">v{appVersion || "dev"}</span>
+        <div className="sidebar-footer-row">
+          {/* A plain statement of where the library lives. The old "Storage
+              Healthy" badge was static text that no check ever updated. */}
+          <span className="sidebar-health" title="Your photos and catalog never leave this Mac">
+            On this Mac
+          </span>
+          <div className="sidebar-version-group">
+            {updateAvailable && (
+              <button
+                type="button"
+                className="update-badge"
+                onClick={onOpenUpdate}
+                title={`VistoGallery ${updateVersion} is available`}
+              >
+                <span className="update-dot" aria-hidden="true" />
+                Update
+              </button>
+            )}
+            <span className="sidebar-version">v{appVersion || "dev"}</span>
+          </div>
         </div>
       </div>
     </aside>

@@ -764,3 +764,16 @@ mod gif_cover_tests {
         assert!(jpeg.contains(":v1"));
     }
 }
+
+#[cfg(target_os = "macos")]
+#[test]
+fn flat_video_frames_count_as_blank() {
+    use image::{DynamicImage, Rgb, RgbImage};
+    let flat = |shade| DynamicImage::ImageRgb8(RgbImage::from_pixel(64, 36, Rgb([shade; 3])));
+    assert!(super::thumbnails::is_blank_frame(&flat(0)));
+    assert!(super::thumbnails::is_blank_frame(&flat(243)));
+    let picture = RgbImage::from_fn(64, 36, |x, _| Rgb([if x < 32 { 20 } else { 90 }; 3]));
+    assert!(!super::thumbnails::is_blank_frame(
+        &DynamicImage::ImageRgb8(picture)
+    ));
+}
