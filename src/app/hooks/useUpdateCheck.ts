@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { tauri } from "../../engine/commands/tauri";
 import { useSettingsStore } from "../../engine/stores";
 import type { ErrorCode, UpdateCheckResult } from "../../engine/types/commands";
 import { shouldCheckForUpdatesOnLaunch } from "../startup";
+
+const isSkipped = (version: string) => localStorage.getItem(`update:skip:${version}`) === "1";
 
 interface UseUpdateCheckOptions {
   settingsHydrated: boolean;
@@ -13,8 +15,8 @@ interface UseUpdateCheckOptions {
 }
 
 /**
- * App version, the update prompt's state, and the update check itself —
- * both the explicit menu check and the opt-in check on launch.
+ * App version, the update notice and dialog state, and the update check itself —
+ * both the explicit menu check and the check on launch.
  */
 export function useUpdateCheck({
   settingsHydrated,
@@ -44,16 +46,16 @@ export function useUpdateCheck({
       if (manual) setUpdateChecking(true);
       try {
         const result = await tauri.app.checkUpdates(manual);
-        if (!result.available) {
-          if (manual) {
-            showNotice(`You're up to date on v${result.currentVersion}.`);
-          }
+        if (!manual) {
+          // The automatic check only lights the badge, and never empties it: the
+          // dialog may be open on a skipped version from a menu check.
+          if (result.available && !isSkipped(result.latestVersion)) setUpdateInfo(result);
           return;
         }
-        // Skipping a version silences the launch prompt only; an explicit
-        // menu check should always surface it again.
-        const skipped = localStorage.getItem(`update:skip:${result.latestVersion}`);
-        if (!manual && skipped === "1") return;
+        if (!result.available) {
+          showNotice(`You're up to date on v${result.currentVersion}.`);
+          return;
+        }
         setUpdateInfo(result);
         setAboutOpen(false);
         setUpdateDialogOpen(true);
@@ -68,27 +70,34 @@ export function useUpdateCheck({
     [showErrorNotice, showNotice, setAboutOpen],
   );
 
-  // Automatic launch checks are opt-in and default off. The explicit menu
-  // action bypasses this gate and always works.
+  // "Skip this version" closes the dialog, so the badge is cleared here.
+  const setDialogOpen = (open: boolean) => {
+    setUpdateDialogOpen(open);
+    if (!open && updateInfo && isSkipped(updateInfo.latestVersion)) setUpdateInfo(null);
+  };
+
+  // Launch checks are on by default. The explicit menu action bypasses this
+  // gate and always works.
   const checkForUpdatesOnLaunch = useSettingsStore((s) => s.checkForUpdatesOnLaunch);
-  const didScheduleLaunchUpdate = useRef(false);
   useEffect(() => {
-    if (!settingsHydrated || didScheduleLaunchUpdate.current) return;
-    didScheduleLaunchUpdate.current = true;
+    if (!settingsHydrated) return;
     if (!shouldCheckForUpdatesOnLaunch({ checkForUpdatesOnLaunch })) return;
-    // The backend caches the answer for 24 hours, so this stays well inside
-    // GitHub's unauthenticated limit.
-    const timer = window.setTimeout(() => {
-      void checkForUpdates(false);
-    }, 4000);
-    return () => window.clearTimeout(timer);
+    // Hourly, because a sleeping Mac pauses timers; the backend's 24-hour
+    // cache keeps the GitHub request to once a day.
+    const check = () => void checkForUpdates(false);
+    const launch = window.setTimeout(check, 4000);
+    const recheck = window.setInterval(check, 60 * 60 * 1000);
+    return () => {
+      window.clearTimeout(launch);
+      window.clearInterval(recheck);
+    };
   }, [settingsHydrated, checkForUpdatesOnLaunch, checkForUpdates]);
 
   return {
     appVersion,
     updateInfo,
     updateDialogOpen,
-    setUpdateDialogOpen,
+    setUpdateDialogOpen: setDialogOpen,
     updateChecking,
     checkForUpdates,
   };

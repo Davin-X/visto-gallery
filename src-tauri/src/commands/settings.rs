@@ -250,7 +250,7 @@ async fn save_settings_into(
         ("stack_bursts", settings.stack_bursts.to_string()),
         ("stack_live_photos", settings.stack_live_photos.to_string()),
         (
-            "check_for_updates_on_launch",
+            "update_check_on_launch",
             settings.check_for_updates_on_launch.to_string(),
         ),
         (
@@ -312,6 +312,25 @@ mod tests {
             .await
             .expect("create settings table");
         db
+    }
+
+    #[tokio::test]
+    async fn update_check_ignores_the_old_off_default_but_keeps_a_new_off() {
+        let db = test_db().await;
+        sqlx::query("INSERT INTO settings VALUES ('check_for_updates_on_launch', 'false')")
+            .execute(&db)
+            .await
+            .expect("insert old row");
+        let loaded = load_persisted_settings(&db).await.expect("load");
+        assert!(loaded.check_for_updates_on_launch);
+
+        let patch = PartialSettings {
+            check_for_updates_on_launch: Some(false),
+            ..Default::default()
+        };
+        save_settings_into(&db, patch).await.expect("save");
+        let reloaded = load_persisted_settings(&db).await.expect("reload");
+        assert!(!reloaded.check_for_updates_on_launch);
     }
 
     #[tokio::test]

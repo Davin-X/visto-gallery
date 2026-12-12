@@ -13,7 +13,6 @@ mod file_duplicates;
 mod finder_tags;
 pub(crate) mod hidden_lock;
 mod import_pipeline;
-mod junk;
 mod library;
 mod media;
 mod open_files;
@@ -68,7 +67,6 @@ pub(crate) use import_pipeline::{
 };
 #[allow(unused_imports)]
 pub(crate) use import_pipeline::{inspect_media_file, kind_for_ext};
-pub use junk::*;
 pub use library::*;
 pub use media::*;
 use notify::Watcher;
@@ -188,8 +186,10 @@ pub(crate) fn apply_setting(settings: &mut AppSettings, key: &str, value: &str) 
         "pair_raw_jpeg" => settings.pair_raw_jpeg = value.parse().unwrap_or(true),
         "stack_bursts" => settings.stack_bursts = value.parse().unwrap_or(true),
         "stack_live_photos" => settings.stack_live_photos = value.parse().unwrap_or(true),
-        "check_for_updates_on_launch" => {
-            settings.check_for_updates_on_launch = value.parse().unwrap_or(false)
+        // Not "check_for_updates_on_launch": every save wrote that key while the
+        // default was off, so reading it would keep old installs silent.
+        "update_check_on_launch" => {
+            settings.check_for_updates_on_launch = value.parse().unwrap_or(true)
         }
         "require_hidden_unlock" => settings.require_hidden_unlock = value.parse().unwrap_or(true),
         "hidden_auto_lock_minutes" => {

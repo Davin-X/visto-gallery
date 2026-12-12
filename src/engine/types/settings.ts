@@ -28,7 +28,7 @@ export const defaultSettings: AppSettings = {
   pairRawJpeg: true,
   stackBursts: true,
   stackLivePhotos: true,
-  checkForUpdatesOnLaunch: false,
+  checkForUpdatesOnLaunch: true,
   requireHiddenUnlock: true,
   hiddenAutoLockMinutes: 5,
   lockHiddenInBackground: false,

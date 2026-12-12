@@ -26,7 +26,6 @@ import {
   type KeeperMode,
 } from "../engine/duplicates/grouping";
 import { CompareOverlay } from "../design/components/CompareOverlay";
-import { CleanupTabs } from "../design/components/CleanupTabs";
 import { MiddleTruncate } from "../design/components/MiddleTruncate";
 import { parentFolder } from "../engine/utils/fileName";
 
@@ -57,8 +56,6 @@ interface DuplicatesScreenProps {
   onHideIds: (ids: string[]) => void | Promise<void>;
   /** Open a copy in the viewer so it can be inspected before removal. */
   onOpenItem?: (id: string) => void;
-  /** Switch to the Mac storage tab of Clean up. */
-  onOpenCleanup?: () => void;
   /** Library folders the scan can be limited to. Empty hides the picker. */
   folders?: LibraryFolder[];
   /** Folder the next scan is limited to; null compares the whole library. */
@@ -161,7 +158,6 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
     onHideIds,
     assetUrl,
     onOpenItem,
-    onOpenCleanup,
     folders = [],
     scope = null,
     onChangeScope,
@@ -1133,7 +1129,6 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
   if (mode === "files") {
     return (
       <div className="feature-page duplicates-page" ref={pageRef}>
-        {onOpenCleanup && <CleanupTabs screen="Duplicates" onOpenCleanup={onOpenCleanup} />}
         {fileHeading}
         {fileBody}
       </div>
@@ -1222,7 +1217,6 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
 
   return (
     <div className="feature-page duplicates-page" ref={pageRef} onScroll={handleScroll}>
-      {onOpenCleanup && <CleanupTabs screen="Duplicates" onOpenCleanup={onOpenCleanup} />}
       {pageHeading}
 
       {hasGroups && (

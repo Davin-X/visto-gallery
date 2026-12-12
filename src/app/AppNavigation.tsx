@@ -33,7 +33,6 @@ import { formatBytesSimple } from "../engine/utils/mediaTypes";
 import type { LibraryFolder, LibraryStats } from "../engine/types/commands";
 import { isHiddenLocked, useHiddenLockStore } from "../engine/stores/useHiddenLockStore";
 import type { Screen } from "./screen";
-import type { CleanupScreen } from "./useNavigationStore";
 import { usePopoverFocus } from "../design/hooks/usePopoverFocus";
 
 /** The top-bar button cycles light → dark → system → light. */
@@ -45,7 +44,6 @@ export function cycleAppearance(appearance: Appearance): Appearance {
 const SCREEN_TITLES: Partial<Record<Screen, string>> = {
   Video: "Video Player",
   Duplicates: "Clean up",
-  Cleanup: "Clean up",
 };
 
 const APPEARANCE_LABEL: Record<Appearance, string> = {
@@ -64,9 +62,7 @@ const NAV_ITEMS: Array<{
   { label: "Albums", Icon: AlbumsIcon, screens: ["Albums"] },
   { label: "Map", Icon: MapPinIcon, screens: ["Map"] },
   { label: "Hidden", Icon: EyeOffIcon, screens: ["Hidden"] },
-  // Duplicates and Cleanup are separate screens behind one entry so the tab
-  // strip, Back/Forward and the saved last view all keep working.
-  { label: "Clean up", Icon: TrashIcon, screens: ["Duplicates", "Cleanup"] },
+  { label: "Clean up", Icon: TrashIcon, screens: ["Duplicates"] },
   { label: "Edit", Icon: EditIcon, screens: ["Edit"] },
   { label: "Batch", Icon: BatchIcon, screens: ["Batch"] },
 ];
@@ -98,6 +94,7 @@ interface AppTopBarProps {
   onNowPlayingStop?: () => void;
   onNowPlayingPrevious?: () => void;
   onNowPlayingNext?: () => void;
+  updateAvailable?: boolean;
 }
 
 export function AppTopBar({
@@ -122,12 +119,15 @@ export function AppTopBar({
   onDoubleClick,
   nowPlaying,
   onNowPlayingExpand,
+  updateAvailable,
   onNowPlayingToggle,
   onNowPlayingStop,
   onNowPlayingPrevious,
   onNowPlayingNext,
 }: AppTopBarProps) {
   const appearanceNextLabel = APPEARANCE_LABEL[cycleAppearance(appearance)];
+  // The sidebar badge is off screen while the sidebar is hidden.
+  const hiddenUpdate = updateAvailable && !sidebarOpen;
 
   return (
     <header className="topbar" onMouseDown={onMouseDown} onDoubleClick={onDoubleClick}>
@@ -135,12 +135,19 @@ export function AppTopBar({
         <button
           className="icon-button"
           type="button"
-          aria-label={sidebarOpen ? "Hide sidebar" : "Show sidebar"}
+          aria-label={
+            sidebarOpen
+              ? "Hide sidebar"
+              : hiddenUpdate
+                ? "Show sidebar, update available"
+                : "Show sidebar"
+          }
           aria-pressed={sidebarOpen}
           title={sidebarOpen ? "Hide sidebar (⌘\\)" : "Show sidebar (⌘\\)"}
           onClick={onToggleSidebar}
         >
           <PanelLeftIcon size={16} />
+          {hiddenUpdate && <span className="update-dot topbar-update-dot" aria-hidden="true" />}
         </button>
         {/* The viewer and the player have their own back arrow just below. */}
         {screen !== "Video" && screen !== "Viewer" && (
@@ -275,7 +282,6 @@ export function AppTopBar({
 interface AppSidebarProps {
   screen: Screen;
   /** The Clean up view the user was last on. */
-  cleanupTab: CleanupScreen;
   folders: LibraryFolder[];
   sourcesSheetOpen: boolean;
   stats: LibraryStats;
@@ -291,7 +297,6 @@ interface AppSidebarProps {
 
 export function AppSidebar({
   screen,
-  cleanupTab,
   folders,
   sourcesSheetOpen,
   stats,
@@ -502,9 +507,6 @@ export function AppSidebar({
           <nav className="primary-nav" aria-label="Main navigation">
             {NAV_ITEMS.map(({ label, Icon, screens }) => {
               const active = screens.includes(screen);
-              // Clicking the entry from elsewhere returns to the last tab;
-              // the tab strip itself is the only way to change it.
-              const target = screens.includes("Cleanup") ? cleanupTab : screens[0];
               return (
                 <button
                   key={label}
@@ -513,7 +515,7 @@ export function AppSidebar({
                   aria-label={label}
                   title={label}
                   aria-current={active ? "page" : undefined}
-                  onClick={() => onOpenScreen(target)}
+                  onClick={() => onOpenScreen(screens[0])}
                 >
                   <span className="nav-icon">
                     <Icon size={18} />

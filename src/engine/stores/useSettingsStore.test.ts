@@ -38,15 +38,15 @@ test("settings hydrate and update", async () => {
   flushSettingsSaves();
 });
 
-test("automatic update checks are opt-in by default", async () => {
+test("automatic update checks are on by default", async () => {
   resetPendingSettingsSave();
   const { defaultSettings } = await import("../types/settings");
 
-  expect(defaultSettings.checkForUpdatesOnLaunch).toBe(false);
+  expect(defaultSettings.checkForUpdatesOnLaunch).toBe(true);
   await act(async () => {
     await useSettingsStore.getState().hydrate();
   });
-  expect(useSettingsStore.getState().checkForUpdatesOnLaunch).toBe(false);
+  expect(useSettingsStore.getState().checkForUpdatesOnLaunch).toBe(true);
 });
 
 test("debug logging stays quiet unless the setting is on", () => {

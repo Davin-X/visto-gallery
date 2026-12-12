@@ -37,7 +37,6 @@ describe("navigation history", () => {
       album: null,
       history: [],
       forward: [],
-      cleanupTab: "Duplicates",
     });
   });
 
@@ -81,23 +80,6 @@ describe("navigation history", () => {
     nav().goBack();
     nav().setScreen("Duplicates");
     expect(nav().forward).toEqual([]);
-  });
-
-  it("remembers the last Clean up tab for the sidebar entry", () => {
-    nav().setScreen("Cleanup");
-    expect(nav().cleanupTab).toBe("Cleanup");
-
-    nav().setScreen("Library");
-    expect(nav().cleanupTab).toBe("Cleanup");
-
-    nav().setScreen("Duplicates");
-    expect(nav().cleanupTab).toBe("Duplicates");
-
-    nav().setScreen("Cleanup");
-    nav().setScreen("Albums");
-    nav().goBack();
-    expect(nav().screen).toBe("Cleanup");
-    expect(nav().cleanupTab).toBe("Cleanup");
   });
 
   it(`keeps the last ${HISTORY_LIMIT} steps`, () => {
