@@ -4,10 +4,12 @@ import {
   anchoredPan,
   clampPan,
   clampZoom,
+  displayPixelRatio,
   fittedSize,
   MAX_ZOOM,
   MIN_ZOOM,
   oneToOneZoom,
+  stepDisplayedZoom,
   stepZoom,
   wheelZoomFactor,
 } from "./zoom";
@@ -74,9 +76,47 @@ describe("viewer zoom", () => {
     // 4000x3000 fits at 1000x750; at 1x DPR 1:1 is 400%, at 2x Retina it is 200%.
     expect(oneToOneZoom(stage, { width: 4000, height: 3000 }, 1)).toBeCloseTo(400);
     expect(oneToOneZoom(stage, { width: 4000, height: 3000 }, 2)).toBeCloseTo(200);
-    // Small 800x600 image at 2x DPR is 400 CSS px wide -> 40% of 1000px fitted width.
-    expect(oneToOneZoom(stage, { width: 800, height: 600 }, 2)).toBeCloseTo(40);
+    // Small 800x600 image at 2x DPR: Fit stops at its 400 CSS px, which is 1:1.
+    expect(oneToOneZoom(stage, { width: 800, height: 600 }, 2)).toBeCloseTo(100);
     // Zero dimensions fall back safely to 100%.
     expect(oneToOneZoom({ width: 0, height: 800 }, { width: 4000, height: 3000 }, 2)).toBe(100);
+  });
+
+  test("Fit never enlarges a photo past its natural size", () => {
+    const stage = { width: 1000, height: 800 };
+    expect(fittedSize(stage, 4 / 3, { width: 400, height: 300 })).toEqual({
+      width: 400,
+      height: 300,
+    });
+    // A photo larger than the stage still fits the stage.
+    expect(fittedSize(stage, 4 / 3, { width: 4000, height: 3000 })).toEqual({
+      width: 1000,
+      height: 750,
+    });
+  });
+
+  test("the zoom label counts display pixels, so 1:1 reads 100%", () => {
+    const stage = { width: 1000, height: 800 };
+    // 4000x3000 fitted to 1000 px wide: a quarter at 1x, half on Retina.
+    expect(displayPixelRatio("fit", stage, { width: 4000, height: 3000 }, 1)).toBeCloseTo(0.25);
+    expect(displayPixelRatio("fit", stage, { width: 4000, height: 3000 }, 2)).toBeCloseTo(0.5);
+    // A small photo is not enlarged, so Fit is 1:1.
+    expect(displayPixelRatio("fit", stage, { width: 400, height: 300 }, 2)).toBeCloseTo(1);
+    expect(displayPixelRatio("actual", stage, { width: 4000, height: 3000 }, 2)).toBe(1);
+    expect(displayPixelRatio("fill", stage, { width: 4000, height: 3000 }, 1)).toBeCloseTo(
+      0.2667,
+      3,
+    );
+    expect(displayPixelRatio("fit", { width: 0, height: 0 }, { width: 10, height: 10 })).toBeNull();
+  });
+
+  test("zoom steps land on round display percentages", () => {
+    // At ratio 0.5 the stored zoom 100 shows 50%; one step in shows 67%.
+    expect(stepDisplayedZoom(100, 0.5, 1) * 0.5).toBeCloseTo(67);
+    expect(stepDisplayedZoom(100, 0.5, -1) * 0.5).toBeCloseTo(33);
+    // At the stored minimum a step out stays put instead of jumping.
+    expect(stepDisplayedZoom(MIN_ZOOM, 0.5, -1)).toBe(MIN_ZOOM);
+    // Without a known ratio it is the plain step.
+    expect(stepDisplayedZoom(100, null, 1)).toBe(stepZoom(100, 1));
   });
 });

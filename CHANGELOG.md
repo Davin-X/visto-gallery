@@ -17,16 +17,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Files opened from outside the library now show thumbnails, and RAW or other formats the viewer can’t decode show a preview.
 - **Select all** in the Library and Hidden views now selects every matching item, not just the first 250 loaded, and Batch export and metadata editing receive all of them. The button shows how many items it will select.
 - Selection checkboxes on tiles now name their file for VoiceOver (“Select IMG_0042.jpg”) instead of repeating “Add to selection”.
+- The Map's sea stays blue whatever accent color is chosen; with an orange or green accent it looked like land.
 - The video seek bar speaks the playback position as time (“1:05 of 3:20”) instead of a raw number of seconds.
+- Animated GIFs that open on a black frame no longer show as black tiles: the thumbnail uses the brightest of the opening frames. Existing GIF thumbnails are redrawn once.
 - **Undo** after moving duplicates or burst shots to Trash now brings back their albums, tags, ratings and edit history, not just the file. Saved edit originals are kept for 30 days after a file goes to Trash.
 - Clicking **Replace original** again, or **Restore original**, while a replace is still saving no longer risks overwriting the saved original with half-edited bytes.
 - Settings → Catalog backup now says that originals saved by Replace original are not in the backup.
 - The details panel labels the containing folder **Folder** instead of “Location”, which was easy to mistake for GPS, and the full modified date shows on hover when it is cut off.
 - Burst cleanup now shows the right group count and offers Undo; it used to count only exact duplicates.
+- The viewer no longer blows small photos up to fill the screen: Fit stops at 1:1. The zoom value now counts real pixels, so 100% means 1:1 and a large photo fitted to the window shows how far it is scaled down.
 - The Trash notice says how much was moved rather than “reclaimed”: the space is freed only when the Trash is emptied.
 - While the Map loads, its title shows in place instead of a bare “Loading map…” line in the corner.
 - Comparing any files for duplicates now works when the library folder is a symlink, for example to an external drive, instead of saying “Only folders can be compared”.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
+- Map place names no longer hide under photo markers or get cut off at the edge of the map.
 
 ## [0.7.4] - 2026-12-06
 
