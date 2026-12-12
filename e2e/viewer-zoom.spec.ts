@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 
-async function openViewer(page: Page) {
+async function openViewer(page: Page, side = 900) {
   // The harness has catalog paths but no original files. Supply a square image
   // so the zoom measurement cannot race a broken-image fallback.
   await page.route("**/synthetic/benchmark-*.jpg*", (route) =>
     route.fulfill({
       contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900"><rect width="900" height="900" fill="gray"/></svg>',
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}"><rect width="${side}" height="${side}" fill="gray"/></svg>`,
     }),
   );
   await page.setViewportSize({ width: 1500, height: 900 });
@@ -14,7 +14,10 @@ async function openViewer(page: Page) {
   await page.waitForSelector(".gallery-tile");
   await page.locator(".gallery-tile .tile-open-button").first().dblclick();
   await expect(page.locator(".viewer-screen")).toBeVisible();
-  await expect(page.locator(".photo-viewer-image:not(.photo-viewer-backdrop)")).toBeVisible();
+  // Wait for the decode: until then Fit is capped by the harness's 1x1 catalog size.
+  await expect(
+    page.locator(".photo-viewer-image.is-loaded:not(.photo-viewer-backdrop)"),
+  ).toBeVisible();
 }
 
 const zoomLabel = (page: Page) => page.getByRole("button", { name: "Reset zoom" });
@@ -41,7 +44,7 @@ test("pinch zoom keeps the point under the pointer fixed, and scrolling pans", a
   for (let i = 0; i < 6; i += 1) await page.mouse.wheel(0, -40);
   await page.keyboard.up("Control");
 
-  await expect.poll(() => percent(page)).toBeGreaterThan(200);
+  await expect.poll(async () => (await imageBox(page)).height).toBeGreaterThan(before.height * 2);
   await expect
     .poll(async () => {
       const now = fraction(await imageBox(page));
@@ -57,15 +60,18 @@ test("pinch zoom keeps the point under the pointer fixed, and scrolling pans", a
   await page.mouse.wheel(0, 60);
   await expect.poll(async () => (await imageBox(page)).y).toBeLessThan(zoomedTop - 30);
 
-  // ⌘-scroll zooms back out and stops at the minimum.
+  // ⌘-scroll zooms back out and stops at the minimum, a quarter of Fit.
   await page.keyboard.down("Meta");
   for (let i = 0; i < 20; i += 1) await page.mouse.wheel(0, 100);
   await page.keyboard.up("Meta");
-  await expect.poll(() => percent(page)).toBe(25);
+  await expect
+    .poll(async () => Math.abs((await imageBox(page)).height - before.height / 4))
+    .toBeLessThan(2);
 });
 
 test("zoom buttons and arrow keys use finer steps", async ({ page }) => {
-  await openViewer(page);
+  // Smaller than the stage: Fit shows it at 1:1, which reads 100%.
+  await openViewer(page, 400);
   await expect(zoomLabel(page)).toHaveText("100%");
   await page.getByRole("button", { name: "Zoom in" }).click();
   await expect(zoomLabel(page)).toHaveText("125%");
@@ -79,4 +85,17 @@ test("zoom buttons and arrow keys use finer steps", async ({ page }) => {
   await expect(zoomLabel(page)).toHaveText("75%");
   await zoomLabel(page).click();
   await expect(zoomLabel(page)).toHaveText("100%");
+});
+
+test("Fit does not enlarge a small photo, and the label counts real pixels", async ({ page }) => {
+  await openViewer(page, 400);
+  await expect.poll(async () => Math.round((await imageBox(page)).width)).toBe(400);
+  await page.unrouteAll();
+  // A photo larger than the stage is fitted, and the label says how much it shrank.
+  await openViewer(page, 2000);
+  const stage = (await page.locator(".viewer-stage").boundingBox())!;
+  // The square photo is letterboxed sideways, so its height is what it shows at.
+  const shown = await imageBox(page);
+  expect(shown.height).toBeLessThanOrEqual(stage.height + 1);
+  await expect.poll(() => percent(page)).toBe(Math.round((shown.height / 2000) * 100));
 });

@@ -32,12 +32,21 @@ export function buildViewerImageStyle({
   const dpr = window.devicePixelRatio || 1;
   const actualW = item.width ?? naturalSize?.width;
   const actualH = item.height ?? naturalSize?.height;
+  // Fit never enlarges a small photo past 1:1, the size "actual" shows it at.
+  // The larger of catalog and decoded size: either can be a stand-in (a preview, a stale row).
+  const naturalW = Math.max(item.width ?? 0, naturalSize?.width ?? 0);
+  const naturalH = Math.max(item.height ?? 0, naturalSize?.height ?? 0);
+  const capW = fitMode === "fit" && naturalW ? `, ${naturalW / dpr}px` : "";
+  const capH = fitMode === "fit" && naturalH ? `, ${naturalH / dpr}px` : "";
   return {
     aspectRatio: item.width && item.height ? `auto ${item.width} / ${item.height}` : undefined,
     width: fitMode === "actual" ? (actualW ? actualW / dpr : undefined) : "100%",
     height: fitMode === "actual" ? (actualH ? actualH / dpr : undefined) : "100%",
-    maxWidth: fitMode === "actual" ? "none" : imageRotation % 180 ? "min(100%, 100cqh)" : "100%",
-    maxHeight: fitMode === "actual" ? "none" : imageRotation % 180 ? "min(100%, 100cqw)" : "100%",
+    maxWidth:
+      fitMode === "actual" ? "none" : `min(100%${imageRotation % 180 ? ", 100cqh" : ""}${capW})`,
+    maxHeight:
+      fitMode === "actual" ? "none" : `min(100%${imageRotation % 180 ? ", 100cqw" : ""}${capH})`,
+    margin: fitMode === "fit" ? "auto" : undefined,
     objectFit: fitMode === "fill" ? "cover" : "contain",
     transform: [
       `translate3d(${pan.x}px, ${pan.y}px, 0)`,
