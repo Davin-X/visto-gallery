@@ -539,6 +539,7 @@ function App() {
 
   // ── Keyboard and native menu ─────────────────────────────────────────────
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const stepZoomRef = useRef<((direction: 1 | -1) => void) | null>(null);
   const modalOpen = Boolean(
     albums.albumDialogOpen ||
     albums.albumPickerOpen ||
@@ -614,8 +615,8 @@ function App() {
     toggleSidebar: () => useLibraryStore.getState().toggleSidebar(),
     toggleInspector: () => useLibraryStore.getState().toggleInspector(),
     lockHidden: () => void useHiddenLockStore.getState().lock(),
-    zoomIn: () => useViewerStore.getState().zoomIn(),
-    zoomOut: () => useViewerStore.getState().zoomOut(),
+    zoomIn: () => stepZoomRef.current?.(1),
+    zoomOut: () => stepZoomRef.current?.(-1),
     goBack,
     goForward,
     photo: runPhotoAction,
@@ -849,6 +850,7 @@ function App() {
         openAlbumPicker={albums.openAlbumPicker}
         openContextMenu={openContextMenu}
         searchInputRef={searchInputRef}
+        stepZoomRef={stepZoomRef}
         itemPendingDeleteRef={deletion.itemPendingDeleteRef}
         setItemPendingDeleteCount={deletion.setItemPendingDeleteCount}
         setItemPendingDeleteSummary={deletion.setItemPendingDeleteSummary}

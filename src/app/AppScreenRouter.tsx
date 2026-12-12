@@ -48,6 +48,7 @@ interface AppScreenRouterProps {
   openAlbumPicker: (itemIds?: string[]) => void;
   openContextMenu: OpenContextMenu;
   searchInputRef: RefObject<HTMLInputElement | null>;
+  stepZoomRef: RefObject<((direction: 1 | -1) => void) | null>;
   itemPendingDeleteRef: MutableRefObject<DeleteRequest | null>;
   setItemPendingDeleteCount: (count: number) => void;
   setItemPendingDeleteSummary: (summary: string | null) => void;
@@ -115,6 +116,7 @@ export function AppScreenRouter({
   openAlbumPicker,
   openContextMenu,
   searchInputRef,
+  stepZoomRef,
   itemPendingDeleteRef,
   setItemPendingDeleteCount,
   setItemPendingDeleteSummary,
@@ -374,8 +376,7 @@ export function AppScreenRouter({
             onNavigate={navigateViewer}
             onSetPhoto={selectViewerItem}
             onSetZoom={viewer.setZoom}
-            onZoomIn={viewer.zoomIn}
-            onZoomOut={viewer.zoomOut}
+            stepZoomRef={stepZoomRef}
             onResetZoom={viewer.resetZoom}
             onToggleFitMode={viewer.toggleFitMode}
             onRotate={viewer.rotate}
