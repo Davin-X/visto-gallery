@@ -42,7 +42,7 @@ VistoGallery points at the folders you already have. Browsing leaves your files 
 
 ## Features
 
-- **Private by default.** No account, no cloud, no telemetry. The app checks GitHub for a new release at launch and once a day; you can turn that off in Settings.
+- **Private by default.** No account, no cloud, no telemetry. The app asks GitHub for a new release once every 24 hours; you can turn that off in Settings.
 - **Your folders, in place.** Add folders as sources; files are read where they are. Adding a folder automatically registers its immediate subfolders as independent removable sources. Moved or renamed files keep their favorites, tags and albums.
 - **Browse your way.** Grid, Details, Timeline, Filmstrip and Overview layouts, sorted by capture date, name, size or type. Timeline jumps straight to any month.
 - **Find anything.** Search names, tags, camera and lens. Filter by capture date, rating, color label, camera, lens, source and type (photos, videos, RAW, animations).
@@ -262,7 +262,13 @@ VistoGallery can remux or convert many videos that WebKit cannot play directly. 
 
 VistoGallery is local-first. It never uploads photos, metadata or usage data, and it only reads folders and files you choose in a macOS dialog or drop onto the window. The catalog lives in `~/Library/Application Support/com.vistogallery.desktop/`.
 
-Hidden items are hidden inside the app only; the files stay where they are on disk. The only network request the app can make is the update check against GitHub Releases, which you can turn off.
+Hidden items are hidden inside the app only; the files stay where they are on disk. The only network request the app can make is the update check:
+
+- **What:** a request to `api.github.com` for the latest VistoGallery release.
+- **When:** at most once every 24 hours while the app is open (a failed check is retried within the hour), and when you choose Check for Updates.
+- **What GitHub sees:** your IP address and the app version. No photos, file names, paths, settings or identifiers are sent. [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to that request.
+- **What happens next:** a new release shows an Update badge in the sidebar. Nothing is downloaded or installed unless you click Download.
+- **How to stop it:** Settings → Privacy → **Check for updates automatically**.
 
 ## Build from source
 

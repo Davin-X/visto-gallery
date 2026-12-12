@@ -54,18 +54,18 @@ export function PrivacyPanel(props: {
 
       <div className="settings-row">
         <div className="settings-row-label">
-          <b>Check for updates on launch</b>
+          <b>Check for updates automatically</b>
           <span className="settings-row-desc">
-            On by default. VistoGallery contacts GitHub for public release metadata at launch and
-            once a day while it is open. No library data or media is sent. Use VistoGallery → Check
-            for Updates to check at any time, even when this is off.
+            On by default. At most once every 24 hours VistoGallery asks GitHub for the latest
+            release and shows an Update badge in the sidebar. GitHub sees your IP address and app
+            version; no library data is sent. Nothing downloads or installs by itself.
           </span>
         </div>
         <div className="settings-row-control">
           <label className="toggle-switch">
             <input
               type="checkbox"
-              aria-label="Check for updates on launch"
+              aria-label="Check for updates automatically"
               checked={props.checkForUpdatesOnLaunch}
               onChange={(e) => props.onChange("checkForUpdatesOnLaunch", e.target.checked)}
             />

@@ -12,14 +12,14 @@ vi.mock("../../engine/commands/tauri", () => ({
 }));
 
 const HOUR = 60 * 60 * 1000;
-const found = (checkedAt: number) => ({ available: true, latestVersion: "2.0.0", checkedAt });
+const found = { available: true, latestVersion: "2.0.0" };
 const noop = () => {};
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
-test("rechecks hourly but prompts once per fetched answer", async () => {
-  checkUpdates.mockResolvedValue(found(1));
+test("automatic checks light the badge without opening the dialog", async () => {
+  checkUpdates.mockResolvedValue(found);
   const { result } = renderHook(() =>
     useUpdateCheck({
       settingsHydrated: true,
@@ -31,14 +31,16 @@ test("rechecks hourly but prompts once per fetched answer", async () => {
   const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
   await wait(4000);
-  expect(result.current.updateDialogOpen).toBe(true);
-
-  act(() => result.current.setUpdateDialogOpen(false));
-  await wait(HOUR);
-  expect(checkUpdates).toHaveBeenCalledTimes(2);
+  expect(result.current.updateInfo?.latestVersion).toBe("2.0.0");
   expect(result.current.updateDialogOpen).toBe(false);
 
-  checkUpdates.mockResolvedValue(found(2));
+  localStorage.setItem("update:skip:2.0.0", "1"); // what "Skip this version" does
+  act(() => result.current.setUpdateDialogOpen(false));
+  expect(result.current.updateInfo).toBeNull();
   await wait(HOUR);
+  expect(checkUpdates).toHaveBeenCalledTimes(2);
+  expect(result.current.updateInfo).toBeNull();
+
+  await act(() => result.current.checkForUpdates(true));
   expect(result.current.updateDialogOpen).toBe(true);
 });
