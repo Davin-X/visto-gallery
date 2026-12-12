@@ -37,6 +37,24 @@ allow = [
 multiple-versions = "warn"
 wildcards = "allow"
 highlight = "all"
+# README promises the update check is the only network request. A crate listed
+# with `wrappers` may be pulled in by those crates only.
+deny = [
+  { crate = "reqwest", wrappers = ["visto-gallery", "tauri"] },
+  { crate = "hyper", wrappers = ["reqwest", "hyper-util", "hyper-tls"] },
+  { crate = "native-tls", wrappers = ["reqwest", "hyper-tls", "tokio-native-tls"] },
+  "rustls",
+  "ureq",
+  "curl",
+  "isahc",
+  "attohttpc",
+  "tungstenite",
+  "tauri-plugin-http",
+  "tauri-plugin-shell",
+  "tauri-plugin-updater",
+  "tauri-plugin-upload",
+  "tauri-plugin-websocket",
+]
 
 [sources]
 unknown-registry = "deny"
