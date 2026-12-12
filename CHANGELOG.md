@@ -41,7 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The inspector shows tags right under the rating, keeps file details and file actions in one section, and has one button to open the photo.
 - The menu bar has a **File** menu again. About, Check for Updates, Settings and Quit are in the **VistoGallery** menu, and items that do nothing on the current screen are dimmed.
 - Clearer icons for auto-advance, date and Open in default app in the viewer and player.
-- The sidebar button is at the left of the top bar, above the sidebar. Accent color is in Settings only, and the viewer shows one back arrow instead of two.
+- The sidebar button is at the left of the top bar, above the sidebar. The viewer shows one back arrow instead of two.
 - The sidebar keeps the section you came from highlighted while a photo or video is open, and library totals wrap instead of being cut off.
 - Favorite, rating, color label and tags now work for photos opened from the Map that the Library has not loaded yet.
 - Right-click menus use one style of capitals, and **Copy tags to Finder** appears only when there are tags to copy.

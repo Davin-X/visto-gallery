@@ -82,6 +82,7 @@ interface AppTopBarProps {
   onToggleSidebar: () => void;
   onToggleInspector: () => void;
   onToggleAppearance: () => void;
+  onCycleAccent: () => void;
   appearance: Appearance;
   onOpenSettings: () => void;
   canGoBack: boolean;
@@ -111,6 +112,7 @@ export function AppTopBar({
   onToggleSidebar,
   onToggleInspector,
   onToggleAppearance,
+  onCycleAccent,
   onOpenSettings,
   canGoBack,
   canGoForward,
@@ -236,6 +238,24 @@ export function AppTopBar({
             ) : (
               <MonitorIcon size={16} />
             )}
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label="Accent color"
+            title="Cycle accent color"
+            onClick={onCycleAccent}
+          >
+            <span
+              style={{
+                width: 12,
+                height: 12,
+                borderRadius: "50%",
+                background: "var(--accent)",
+                display: "inline-block",
+                border: "1px solid rgba(0,0,0,0.2)",
+              }}
+            />
           </button>
           <button
             className="icon-button"

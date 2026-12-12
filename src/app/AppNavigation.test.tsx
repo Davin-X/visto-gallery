@@ -17,6 +17,7 @@ function renderTopBar(overrides: Partial<React.ComponentProps<typeof AppTopBar>>
     onToggleSidebar: vi.fn(),
     onToggleInspector: vi.fn(),
     onToggleAppearance: vi.fn(),
+    onCycleAccent: vi.fn(),
     appearance: "light",
     onOpenSettings: vi.fn(),
     canGoBack: false,
@@ -46,6 +47,15 @@ describe("AppTopBar history controls", () => {
 
     expect(screen.queryByRole("button", { name: "Go back" })).toBeNull();
     expect(screen.getByRole("button", { name: "Hide sidebar" })).toBeEnabled();
+  });
+
+  test("keeps the accent color one click away", () => {
+    const onCycleAccent = vi.fn();
+    renderTopBar({ onCycleAccent });
+
+    fireEvent.click(screen.getByRole("button", { name: "Accent color" }));
+
+    expect(onCycleAccent).toHaveBeenCalledOnce();
   });
 
   test("enabled controls walk the navigation history", () => {

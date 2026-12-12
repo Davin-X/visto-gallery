@@ -10,6 +10,7 @@ import {
   useSlideshowStore,
   useBatchStore,
   useSettingsStore,
+  ACCENT_PALETTE,
   useSystemDark,
   applyTheme,
   usePlaybackStore,
@@ -685,6 +686,10 @@ function App() {
           onToggleSidebar={() => library.toggleSidebar()}
           onToggleInspector={() => library.toggleInspector()}
           onToggleAppearance={() => settings.update("appearance", cycleAppearance(appearance))}
+          onCycleAccent={() => {
+            const index = ACCENT_PALETTE.findIndex((c) => c.id === accentColor);
+            settings.update("accentColor", ACCENT_PALETTE[(index + 1) % ACCENT_PALETTE.length].id);
+          }}
           onOpenSettings={() => openSettings()}
           canGoBack={canGoBack}
           canGoForward={canGoForward}
