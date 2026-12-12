@@ -363,6 +363,8 @@ function ViewerScreen(props: ViewerScreenProps) {
       // Ignore if typing in an input, or if the slideshow overlay is driving.
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select")) return;
       if (useSlideshowStore.getState().isOpen) return;
+      // Space presses the focused inspector button instead of advancing.
+      if (e.key === " " && (e.target as HTMLElement).closest?.(".photo-inspector")) return;
       // These are bare-key shortcuts. A ⌘/Ctrl/⌥ combination belongs to the
       // global map (⌘F focuses search, ⌘R reloads), so it must not also
       // favorite or rotate the photo behind it.

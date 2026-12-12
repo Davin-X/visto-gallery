@@ -14,6 +14,7 @@ interface MenuContext {
   selectedIds: string[];
   /** A dialog or slideshow is up and owns the app. */
   blocked: boolean;
+  inspectorAvailable: boolean;
   canGoBack: boolean;
   canGoForward: boolean;
 }
@@ -39,7 +40,7 @@ export function menuEnabled(context: MenuContext): Record<string, boolean> {
     "photo_rotate-right": photoOpen,
     view_zoom_in: photoOpen,
     view_zoom_out: photoOpen,
-    view_toggle_inspector: !blocked && (screen === "Library" || screen === "Hidden"),
+    view_toggle_inspector: !blocked && context.inspectorAvailable,
     go_back: !blocked && context.canGoBack,
     go_forward: !blocked && context.canGoForward,
   };

@@ -15,6 +15,7 @@ export function mutationTargets(state: LibraryState, ids: string[]) {
   };
   collect(state.items);
   collect(state.hiddenItems);
+  collect(state.mapItems);
   const pages = scopedPages(state, false) ?? scopedPages(state, true);
   for (const page of pages?.values() ?? []) collect(page.items);
   return targets;
@@ -46,6 +47,7 @@ export const createItemMetadataActions: StateCreator<
     set((state) => ({
       items: state.items.map(apply),
       hiddenItems: state.hiddenItems.map(apply),
+      mapItems: state.mapItems.map(apply),
       timelineCache: state.timelineCache && {
         ...state.timelineCache,
         pages: new Map(

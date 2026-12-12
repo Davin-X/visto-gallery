@@ -1,4 +1,4 @@
-import { type ComponentProps, useEffect, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useRef, useState } from "react";
 import { CachedThumbnail } from "../../design/components/CachedThumbnail";
 import {
   CheckIcon,
@@ -48,53 +48,69 @@ function useLensSettings(path: string | undefined) {
 
 type InspectorActions = Pick<
   LibraryScreenProps,
-  | "onOpenViewer"
   | "onSetRatingForIds"
   | "onSetColorLabelForIds"
   | "onToggleFavorite"
   | "onToggleHidden"
   | "onToggleInspector"
-  | "onToggleSelect"
   | "onUpdateTags"
->;
+> &
+  /** Left out in the viewer, where the photo is already open. */
+  Partial<Pick<LibraryScreenProps, "onOpenViewer" | "onToggleSelect">>;
+
+const NO_DRAFTS = new Map<string, DraftTransform>();
 
 interface LibraryInspectorProps {
   item: MediaItem | undefined;
-  isSelected: boolean;
-  selectedCount: number;
-  masked: boolean;
+  isSelected?: boolean;
+  selectedCount?: number;
+  masked?: boolean;
   previewHandlers?: ComponentProps<"button">;
   assetUrl: LibraryScreenProps["assetUrl"];
-  draftTransforms: Map<string, DraftTransform>;
-  veiled: boolean;
-  canPlayBackground: boolean;
-  playingId: string | null;
-  isPlaying: boolean;
-  toggleBackground: (item: MediaItem) => void;
-  copyItemPath: (path: string, itemId: string) => void;
-  copiedPathFor: string | null;
+  draftTransforms?: Map<string, DraftTransform>;
+  veiled?: boolean;
+  canPlayBackground?: boolean;
+  playingId?: string | null;
+  isPlaying?: boolean;
+  toggleBackground?: (item: MediaItem) => void;
   actions: InspectorActions;
 }
 
 export function LibraryInspector({
   item: sel,
-  isSelected,
-  selectedCount,
-  masked,
+  isSelected = false,
+  selectedCount = 0,
+  masked = false,
   previewHandlers,
   assetUrl,
-  draftTransforms,
-  veiled,
-  canPlayBackground,
-  playingId,
-  isPlaying,
+  draftTransforms = NO_DRAFTS,
+  veiled = false,
+  canPlayBackground = false,
+  playingId = null,
+  isPlaying = false,
   toggleBackground,
-  copyItemPath,
-  copiedPathFor,
   actions: props,
 }: LibraryInspectorProps) {
   // Inspection is independent of selection, including when several items are selected.
   const name = masked ? "Hidden item" : (sel?.name ?? "");
+  const [copiedPathFor, setCopiedPathFor] = useState<string | null>(null);
+  const copyPathTimeoutRef = useRef<number | null>(null);
+  const copyItemPath = useCallback((path: string, itemId: string) => {
+    if (copyPathTimeoutRef.current) window.clearTimeout(copyPathTimeoutRef.current);
+    void navigator.clipboard.writeText(path).then(() => {
+      setCopiedPathFor(itemId);
+      copyPathTimeoutRef.current = window.setTimeout(() => {
+        setCopiedPathFor((current) => (current === itemId ? null : current));
+      }, 1500);
+    });
+  }, []);
+  useEffect(
+    () => () => {
+      if (copyPathTimeoutRef.current) window.clearTimeout(copyPathTimeoutRef.current);
+    },
+    [],
+  );
+  const { onOpenViewer, onToggleSelect } = props;
   const lensSettings = useLensSettings(
     !masked && (sel?.kind === "photo" || sel?.kind === "raw") ? sel.path : undefined,
   );
@@ -123,116 +139,120 @@ export function LibraryInspector({
               ×
             </button>
           </div>
-          <span className="inspector-image-wrapper">
-            <button
-              className={`inspector-image${masked ? " hidden-obscured" : ""}`}
-              type="button"
-              aria-label={
-                masked
-                  ? "Hold to reveal preview; double-click to open"
-                  : `Open ${sel.name} in viewer`
-              }
-              onClick={veiled ? undefined : () => props.onOpenViewer(sel.id)}
-              onDoubleClick={veiled ? () => props.onOpenViewer(sel.id) : undefined}
-              title={
-                masked
-                  ? "Hold to reveal preview · double-click to open"
-                  : veiled
-                    ? "Double-click to open in viewer"
-                    : "Open in viewer"
-              }
-              {...previewHandlers}
-            >
-              {sel.kind === "photo" ? (
-                (() => {
-                  const ext = (sel.extension || "").toLowerCase();
-                  const isAnimatedPhoto =
-                    !!sel.isAnimated || ext === "gif" || ext === "webp" || ext === "apng";
-                  return isAnimatedPhoto ? (
-                    <span className="inspector-video-preview">
-                      <img
-                        src={assetUrl(sel.path)}
-                        alt={name}
-                        draggable={false}
+          {onOpenViewer && (
+            <span className="inspector-image-wrapper">
+              <button
+                className={`inspector-image${masked ? " hidden-obscured" : ""}`}
+                type="button"
+                aria-label={
+                  masked
+                    ? "Hold to reveal preview; double-click to open"
+                    : `Open ${sel.name} in viewer`
+                }
+                onClick={veiled ? undefined : () => onOpenViewer(sel.id)}
+                onDoubleClick={veiled ? () => onOpenViewer(sel.id) : undefined}
+                title={
+                  masked
+                    ? "Hold to reveal preview · double-click to open"
+                    : veiled
+                      ? "Double-click to open in viewer"
+                      : "Open in viewer"
+                }
+                {...previewHandlers}
+              >
+                {sel.kind === "photo" ? (
+                  (() => {
+                    const ext = (sel.extension || "").toLowerCase();
+                    const isAnimatedPhoto =
+                      !!sel.isAnimated || ext === "gif" || ext === "webp" || ext === "apng";
+                    return isAnimatedPhoto ? (
+                      <span className="inspector-video-preview">
+                        <img
+                          src={assetUrl(sel.path)}
+                          alt={name}
+                          draggable={false}
+                          style={draftImageStyle(draftTransforms, sel.id)}
+                        />
+                      </span>
+                    ) : (
+                      // A cached 512px preview, not the original: a 40 MB
+                      // photo does not need a full decode for this frame,
+                      // and a missing or offline file shows "Preview
+                      // unavailable" instead of a broken image.
+                      <CachedThumbnail
+                        itemId={sel.id}
+                        name={name}
+                        size={512}
+                        eager
+                        showStatus
+                        fallbackSrc={assetUrl(sel.path)}
                         style={draftImageStyle(draftTransforms, sel.id)}
                       />
-                    </span>
-                  ) : (
-                    // A cached 512px preview, not the original: a 40 MB
-                    // photo does not need a full decode for this frame,
-                    // and a missing or offline file shows "Preview
-                    // unavailable" instead of a broken image.
-                    <CachedThumbnail
-                      itemId={sel.id}
-                      name={name}
-                      size={512}
-                      eager
-                      showStatus
-                      fallbackSrc={assetUrl(sel.path)}
-                      style={draftImageStyle(draftTransforms, sel.id)}
+                    );
+                  })()
+                ) : sel.kind === "video" ? (
+                  <span className="inspector-video-preview">
+                    <video
+                      src={assetUrl(sel.path)}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      aria-label={`${name} preview`}
                     />
-                  );
-                })()
-              ) : sel.kind === "video" ? (
-                <span className="inspector-video-preview">
-                  <video
-                    src={assetUrl(sel.path)}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    preload="metadata"
-                    aria-label={`${name} preview`}
-                  />
-                </span>
-              ) : (
-                <CachedThumbnail
-                  itemId={sel.id}
-
-                  name={name}
-
-                  size={512}
-
-                  style={draftImageStyle(draftTransforms, sel.id)}
-                />
-              )}
-              <span>{veiled ? "Double-click to view" : "Open in viewer"}</span>
-              <span className="inspector-type-badge">
-                {sel.kind === "video"
-                  ? "Video"
-                  : sel.kind === "raw"
-                    ? "RAW"
-                    : sel.isAnimated ||
-                        ["gif", "webp", "apng"].includes((sel.extension || "").toLowerCase())
-                      ? "Animation"
-                      : "Photo"}
-              </span>
-            </button>
-            {sel.kind === "video" && canPlayBackground && (
-              <button
-                type="button"
-                className="inspector-video-play"
-                aria-label={
-                  playingId === sel.id && isPlaying ? `Pause ${name}` : `Play ${name} in background`
-                }
-                aria-pressed={playingId === sel.id && isPlaying}
-                title={playingId === sel.id && isPlaying ? "Pause" : "Play in background"}
-                onClick={() => toggleBackground(sel)}
-              >
-                {playingId === sel.id && isPlaying ? (
-                  <PauseIcon size={20} />
+                  </span>
                 ) : (
-                  <PlayIcon size={20} />
+                  <CachedThumbnail
+                    itemId={sel.id}
+
+                    name={name}
+
+                    size={512}
+
+                    style={draftImageStyle(draftTransforms, sel.id)}
+                  />
                 )}
+                <span>{veiled ? "Double-click to view" : "Open in viewer"}</span>
+                <span className="inspector-type-badge">
+                  {sel.kind === "video"
+                    ? "Video"
+                    : sel.kind === "raw"
+                      ? "RAW"
+                      : sel.isAnimated ||
+                          ["gif", "webp", "apng"].includes((sel.extension || "").toLowerCase())
+                        ? "Animation"
+                        : "Photo"}
+                </span>
               </button>
-            )}
-          </span>
+              {sel.kind === "video" && canPlayBackground && (
+                <button
+                  type="button"
+                  className="inspector-video-play"
+                  aria-label={
+                    playingId === sel.id && isPlaying
+                      ? `Pause ${name}`
+                      : `Play ${name} in background`
+                  }
+                  aria-pressed={playingId === sel.id && isPlaying}
+                  title={playingId === sel.id && isPlaying ? "Pause" : "Play in background"}
+                  onClick={() => toggleBackground?.(sel)}
+                >
+                  {playingId === sel.id && isPlaying ? (
+                    <PauseIcon size={20} />
+                  ) : (
+                    <PlayIcon size={20} />
+                  )}
+                </button>
+              )}
+            </span>
+          )}
           <div className="inspector-actions">
             {sel.kind === "video" && (
               <button
                 type="button"
                 className="inspector-action primary"
-                onClick={() => toggleBackground(sel)}
+                onClick={() => toggleBackground?.(sel)}
                 aria-label={
                   playingId === sel.id && isPlaying
                     ? "Pause background playback"
@@ -271,16 +291,18 @@ export function LibraryInspector({
             >
               {sel.hidden ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
             </button>
-            <button
-              type="button"
-              className={`inspector-action ${isSelected ? "active" : ""}`}
-              onClick={() => props.onToggleSelect(sel.id)}
-              aria-label={isSelected ? "Remove from selection" : "Add to selection"}
-              title={isSelected ? "Remove from selection" : "Add to selection"}
-              aria-pressed={isSelected}
-            >
-              <CheckIcon size={16} />
-            </button>
+            {onToggleSelect && (
+              <button
+                type="button"
+                className={`inspector-action ${isSelected ? "active" : ""}`}
+                onClick={() => onToggleSelect(sel.id)}
+                aria-label={isSelected ? "Remove from selection" : "Add to selection"}
+                title={isSelected ? "Remove from selection" : "Add to selection"}
+                aria-pressed={isSelected}
+              >
+                <CheckIcon size={16} />
+              </button>
+            )}
           </div>
           {!masked && (
             <div className="inspector-section">

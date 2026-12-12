@@ -1,7 +1,6 @@
 import { DateJump } from "./timeline/DateJump";
 import { cachedItem, groupLoaded, scopedPages, timelineKey } from "./timeline/monthCache";
 import { MonthContinuation } from "./timeline/MonthContinuation";
-import type { CSSProperties } from "react";
 import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { useKeyboard } from "../engine/hooks/useKeyboard";
 import {
@@ -30,7 +29,6 @@ import {
 } from "../design/components/icons";
 import { CachedThumbnail } from "../design/components/CachedThumbnail";
 import { LivePhotoThumb } from "../design/components/LivePhotoThumb";
-import { PanelResizer } from "../design/components/PanelResizer";
 import { KindBadge, KindDot } from "../design/components/KindBadge";
 import { AlbumPhotoStack } from "../design/components/AlbumPhotoStack";
 import VideoThumb, { VideoPoster } from "../design/components/VideoThumb";
@@ -65,11 +63,7 @@ import { usePlaybackStore } from "../engine/stores/usePlaybackStore";
 import { FilterDropdown } from "../design/components/FilterDropdown";
 import { ActiveRefinements } from "../design/components/ActiveRefinements";
 import SplitButton from "../design/components/SplitButton";
-import {
-  useSettingsStore,
-  useThumbnailSize,
-  useInspectorWidth,
-} from "../engine/stores/useSettingsStore";
+import { useSettingsStore, useThumbnailSize } from "../engine/stores/useSettingsStore";
 import { tauri } from "../engine/commands/tauri";
 import { formatBytesSimple, canPlayVideoInApp } from "../engine/utils/mediaTypes";
 import type { MediaItem, Filter } from "../engine/types/media";
@@ -79,6 +73,7 @@ import { displayFileName } from "../engine/utils/fileName";
 import { livePhotoMotionMap, livePhotoMotionSrc } from "../engine/utils/livePhotos";
 import { MiddleTruncate } from "../design/components/MiddleTruncate";
 import { buildItemContextMenu } from "../engine/utils/itemContextMenu";
+import { InspectorLayout } from "./library/InspectorLayout";
 import { LibraryInspector } from "./library/LibraryInspector";
 import type { LibraryScreenProps } from "./library/types";
 const GALLERY_PAGE_SIZE = 180;
@@ -109,23 +104,6 @@ function LibraryScreen(props: LibraryScreenProps) {
       : undefined;
   const playingId = usePlaybackStore((state) => state.itemId);
   const isPlaying = usePlaybackStore((state) => state.playing);
-  const [copiedPathFor, setCopiedPathFor] = useState<string | null>(null);
-  const copyPathTimeoutRef = useRef<number | null>(null);
-  const copyItemPath = useCallback((path: string, itemId: string) => {
-    if (copyPathTimeoutRef.current) window.clearTimeout(copyPathTimeoutRef.current);
-    void navigator.clipboard.writeText(path).then(() => {
-      setCopiedPathFor(itemId);
-      copyPathTimeoutRef.current = window.setTimeout(() => {
-        setCopiedPathFor((current) => (current === itemId ? null : current));
-      }, 1500);
-    });
-  }, []);
-  useEffect(
-    () => () => {
-      if (copyPathTimeoutRef.current) window.clearTimeout(copyPathTimeoutRef.current);
-    },
-    [],
-  );
   /** In sync with the top bar: starts the item, or toggles its session. */
   const toggleBackground = (item: MediaItem) => {
     if (!item) return;
@@ -156,23 +134,6 @@ function LibraryScreen(props: LibraryScreenProps) {
   const thumbnailSize = useThumbnailSize();
   const showExtensions = useSettingsStore((s) => s.showExtensions);
   const updateSettings = useSettingsStore((s) => s.update);
-  const inspectorWidth = useInspectorWidth();
-  const inspectorRef = useRef<HTMLDivElement>(null);
-  // A width persisted on a large display must not squeeze the grid below a
-  // usable size when the window is later made narrower. The drag handle uses
-  // the same bound; this keeps the resting layout honest after a window resize.
-  useEffect(() => {
-    if (!props.showInspector) return;
-    const clampWidth = () => {
-      const layout = inspectorRef.current;
-      if (!layout) return;
-      const max = Math.min(480, Math.max(240, layout.clientWidth - 360));
-      if (inspectorWidth > max) void updateSettings("inspectorWidth", max);
-    };
-    clampWidth();
-    window.addEventListener("resize", clampWidth);
-    return () => window.removeEventListener("resize", clampWidth);
-  }, [inspectorWidth, props.showInspector, updateSettings]);
   const sortDirectionLabel =
     library.sortBy === "capturedAt" || library.sortBy === "modifiedAt"
       ? library.sortOrder === "asc"
@@ -1068,10 +1029,26 @@ function LibraryScreen(props: LibraryScreenProps) {
   );
 
   return (
-    <div
-      ref={inspectorRef}
-      className={`library-layout ${props.showInspector ? "with-inspector" : ""}`}
-      style={{ "--inspector-width": `${inspectorWidth}px` } as CSSProperties}
+    <InspectorLayout
+      inspector={
+        props.showInspector && (
+          <LibraryInspector
+            item={inspectedItem}
+            isSelected={inspectedItem ? selectedIdSet.has(inspectedItem.id) : false}
+            selectedCount={props.selectedIds.length}
+            masked={inspectedItem ? masked(inspectedItem) : false}
+            previewHandlers={inspectedItem ? holdHandlers(inspectedItem.id) : undefined}
+            assetUrl={assetUrl}
+            draftTransforms={draftTransforms}
+            veiled={veiled}
+            canPlayBackground={Boolean(props.onPlayBackground)}
+            playingId={playingId}
+            isPlaying={isPlaying}
+            toggleBackground={toggleBackground}
+            actions={props}
+          />
+        )
+      }
     >
       <section className="library-center">
         <header className={`library-header${searchInHeading ? " library-header-with-search" : ""}`}>
@@ -2235,44 +2212,7 @@ function LibraryScreen(props: LibraryScreenProps) {
           )}
         </div>
       </section>
-      {props.showInspector && (
-        <PanelResizer
-          side="right"
-          width={inspectorWidth}
-          min={240}
-          max={() =>
-            Math.min(
-              480,
-              Math.max(240, (inspectorRef.current?.clientWidth ?? window.innerWidth) - 360),
-            )
-          }
-          cssVar="--inspector-width"
-          targetRef={inspectorRef}
-          onCommit={(next) => void updateSettings("inspectorWidth", next)}
-          defaultWidth={300}
-          label="Resize inspector"
-        />
-      )}
-      {props.showInspector && (
-        <LibraryInspector
-          item={inspectedItem}
-          isSelected={inspectedItem ? selectedIdSet.has(inspectedItem.id) : false}
-          selectedCount={props.selectedIds.length}
-          masked={inspectedItem ? masked(inspectedItem) : false}
-          previewHandlers={inspectedItem ? holdHandlers(inspectedItem.id) : undefined}
-          assetUrl={assetUrl}
-          draftTransforms={draftTransforms}
-          veiled={veiled}
-          canPlayBackground={Boolean(props.onPlayBackground)}
-          playingId={playingId}
-          isPlaying={isPlaying}
-          toggleBackground={toggleBackground}
-          copyItemPath={copyItemPath}
-          copiedPathFor={copiedPathFor}
-          actions={props}
-        />
-      )}
-    </div>
+    </InspectorLayout>
   );
 }
 

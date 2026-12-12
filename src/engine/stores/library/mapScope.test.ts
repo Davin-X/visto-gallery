@@ -41,3 +41,12 @@ test("map scope browses the photos the map handed over, even ones the library ha
   expect(state.viewerItems.map((i) => i.id)).toEqual(["paris", "rome"]);
   expect(state.viewerSelected?.id).toBe("rome");
 });
+
+test("a rating reaches a photo opened from the map that the library has not loaded", async () => {
+  useLibraryStore.setState({ items: [] });
+  useLibraryStore.getState().setMapItems([makeItem("rome")]);
+
+  await useLibraryStore.getState().setRatingForIds(["rome"], 4);
+
+  expect(useLibraryStore.getState().mapItems[0].rating).toBe(4);
+});

@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Map:** sharper offline coastlines (Natural Earth 1:50m), country and city labels, place names beside the photo list ("Lisbon, Portugal"), clearer land and coast colors, and flick-to-coast panning with eased zoom (both skipped under Reduce Motion).
 - **Copy path** and, for photos, **Copy image** in the right-click menu.
 - **Photo** and **Go** menus in the menu bar: favorite, rate, rotate, hide and move to Trash for the open photo or the Library selection, plus Back and Forward.
+- The inspector also opens in the viewer, so you can see and change tags, rating and color label while looking at a photo.
 - In the viewer and video player: ⌘C copies the photo, ⌥⌘C copies the path, and ⌘⌫ moves a file opened from outside the library to Trash.
 
 ### Fixed
@@ -39,6 +40,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The inspector shows tags right under the rating, keeps file details and file actions in one section, and has one button to open the photo.
 - The menu bar has a **File** menu again. About, Check for Updates, Settings and Quit are in the **VistoGallery** menu, and items that do nothing on the current screen are dimmed.
 - Clearer icons for auto-advance, date and Open in default app in the viewer and player.
+- The sidebar button is at the left of the top bar, above the sidebar. Accent color is in Settings only, and the viewer shows one back arrow instead of two.
+- The sidebar keeps the section you came from highlighted while a photo or video is open, and library totals wrap instead of being cut off.
+- Favorite, rating, color label and tags now work for photos opened from the Map that the Library has not loaded yet.
+- Right-click menus use one style of capitals, and **Copy tags to Finder** appears only when there are tags to copy.
 
 ## [0.7.4] - 2026-12-06
 

@@ -41,6 +41,17 @@ describe("open item shortcuts", () => {
     expect(context.requestLooseDelete).toHaveBeenCalledExactlyOnceWith(photo);
   });
 
+  it("leaves the inspector's tag field on Escape before closing the photo", () => {
+    const close = vi.spyOn(useViewerStore.getState(), "close");
+    setup({ screen: "Viewer" });
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(document.activeElement).not.toBe(field);
+    expect(close).not.toHaveBeenCalled();
+    field.remove();
+  });
+
   it("never trashes a library item or copies a video as an image", () => {
     const context = setup({ screen: "Video", playbackItem: { ...photo, kind: "video" } });
     fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true });

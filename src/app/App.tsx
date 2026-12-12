@@ -11,7 +11,6 @@ import {
   useBatchStore,
   useSettingsStore,
   useSystemDark,
-  ACCENT_PALETTE,
   applyTheme,
   usePlaybackStore,
 } from "../engine/stores";
@@ -582,6 +581,8 @@ function App() {
   }, []);
 
   const looseOpen = screen === "Video" ? video.looseSession : viewer.loose.length > 0;
+  const inspectorAvailable =
+    screen === "Library" || screen === "Hidden" || (screen === "Viewer" && !looseOpen);
   const runPhotoAction = usePhotoMenu(
     {
       screen,
@@ -592,6 +593,7 @@ function App() {
       loose: looseOpen,
       selectedIds: library.selectedIds,
       blocked: modalOpen || slideshowOpen,
+      inspectorAvailable,
       canGoBack,
       canGoForward,
     },
@@ -632,6 +634,8 @@ function App() {
     showErrorNotice,
   });
 
+  // An open photo or video keeps the section it came from highlighted.
+  const sidebarScreen = screen === "Viewer" || screen === "Video" ? viewerOrigin : screen;
   const activeAlbumName = library.activeAlbum
     ? (library.albums.find((a) => a.id === library.activeAlbum)?.name ?? "Album")
     : null;
@@ -652,9 +656,8 @@ function App() {
           progressPhase={library.progress?.phase ?? null}
           sidebarOpen={library.sidebarOpen}
           showInspector={library.showInspector}
-          dark={dark}
+          inspectorAvailable={inspectorAvailable}
           appearance={appearance}
-          accentColor={accentColor}
           nowPlaying={
             video.playbackItem && video.playbackItemId && screen !== "Video"
               ? {
@@ -681,11 +684,6 @@ function App() {
           onToggleSidebar={() => library.toggleSidebar()}
           onToggleInspector={() => library.toggleInspector()}
           onToggleAppearance={() => settings.update("appearance", cycleAppearance(appearance))}
-          onCycleAccent={() => {
-            const index = ACCENT_PALETTE.findIndex((c) => c.id === accentColor);
-            const next = ACCENT_PALETTE[(index + 1) % ACCENT_PALETTE.length].id;
-            settings.update("accentColor", next);
-          }}
           onOpenSettings={() => openSettings()}
           canGoBack={canGoBack}
           canGoForward={canGoForward}
@@ -699,7 +697,7 @@ function App() {
         <AppSidebar
           // An open album belongs to Albums, even though its grid is drawn by
           // the Library screen.
-          screen={screen === "Library" && library.activeAlbum ? "Albums" : screen}
+          screen={sidebarScreen === "Library" && library.activeAlbum ? "Albums" : sidebarScreen}
           cleanupTab={cleanupTab}
           folders={library.folders}
           sourcesSheetOpen={sourcesSheetOpen}
