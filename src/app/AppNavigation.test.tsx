@@ -78,11 +78,7 @@ describe("AppTopBar history controls", () => {
     expect(screen.queryByRole("button", { name: "Go forward" })).toBeNull();
   });
 
-  test("names the shared Clean up destination instead of the tab", () => {
-    renderTopBar({ screen: "Cleanup" });
-    expect(screen.getByText("Clean up")).toBeInTheDocument();
-
-    cleanup();
+  test("names Duplicates by its Clean up destination", () => {
     renderTopBar({ screen: "Duplicates" });
     expect(screen.getByText("Clean up")).toBeInTheDocument();
   });
@@ -111,7 +107,6 @@ function renderSidebar(overrides: Partial<React.ComponentProps<typeof AppSidebar
   render(
     <AppSidebar
       screen="Library"
-      cleanupTab="Duplicates"
       folders={[]}
       sourcesSheetOpen={false}
       stats={zeroStats}
@@ -142,45 +137,13 @@ describe("Clean up sidebar entry", () => {
     expect(screen.getByText("Photos")).toBeInTheDocument();
   });
 
-  test("replaces the separate Duplicates and Cleanup entries", () => {
-    renderSidebar();
+  test("opens Duplicates and stays highlighted there", () => {
+    const { onOpenScreen } = renderSidebar({ screen: "Duplicates" });
+    const entry = screen.getByRole("button", { name: "Clean up" });
 
-    expect(screen.getByRole("button", { name: "Clean up" })).toBeInTheDocument();
+    expect(entry).toHaveAttribute("aria-current", "page");
     expect(screen.queryByRole("button", { name: "Duplicates" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Cleanup" })).toBeNull();
-  });
-
-  test("stays highlighted on both of its screens", () => {
-    renderSidebar({ screen: "Duplicates" });
-    expect(screen.getByRole("button", { name: "Clean up" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-
-    cleanup();
-    renderSidebar({ screen: "Cleanup" });
-    expect(screen.getByRole("button", { name: "Clean up" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  });
-
-  test("returns to the last tab, not always the first", () => {
-    const fromLibrary = renderSidebar({ cleanupTab: "Cleanup" });
-    fireEvent.click(screen.getByRole("button", { name: "Clean up" }));
-    expect(fromLibrary.onOpenScreen).toHaveBeenCalledWith("Cleanup");
-
-    cleanup();
-    const fromCleanup = renderSidebar({ screen: "Cleanup", cleanupTab: "Cleanup" });
-    fireEvent.click(screen.getByRole("button", { name: "Clean up" }));
-    // Already there: the entry keeps the tab instead of resetting to Duplicates.
-    expect(fromCleanup.onOpenScreen).toHaveBeenCalledWith("Cleanup");
-  });
-
-  test("starts on Duplicates before either tab has been opened", () => {
-    const { onOpenScreen } = renderSidebar();
-
-    fireEvent.click(screen.getByRole("button", { name: "Clean up" }));
+    fireEvent.click(entry);
     expect(onOpenScreen).toHaveBeenCalledWith("Duplicates");
   });
 });

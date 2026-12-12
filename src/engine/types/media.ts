@@ -66,7 +66,6 @@ export type Screen =
   | "Albums"
   | "Map"
   | "Video"
-  | "Cleanup"
   | "Duplicates"
   | "Edit"
   | "Batch"

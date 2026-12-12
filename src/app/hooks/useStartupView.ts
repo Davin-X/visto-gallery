@@ -15,7 +15,6 @@ const RESTORABLE_SCREENS: readonly Screen[] = [
   "Albums",
   "Map",
   "Duplicates",
-  "Cleanup",
   "Batch",
   "Settings",
 ];

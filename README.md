@@ -53,7 +53,6 @@ VistoGallery points at the folders you already have. Browsing leaves your files 
 - **Organize.** Albums, Smart Albums that update themselves, tags, favorites, ratings, color labels and hidden items.
 - **Edit without fear.** Exposure, contrast, highlights, shadows, warmth, saturation, crop, rotate and flip. Edits are drafts until you save, and the original is kept so you can restore it.
 - **Clean up duplicates and bursts.** Find exact copies with SHA-256 matching, detect rapid camera bursts and visually similar photos with 2D difference hashing and color profiles, or scan any folder on your Mac for duplicate files. A side-by-side compare shows what differs with smart keeper recommendations before anything moves to the Trash.
-- **Clean up your Mac.** Find Xcode and developer caches (npm, pnpm, Cargo, Homebrew and more), build folders in your projects (`node_modules`, `target`, `.venv` and others) and, if you allow it, old installers in Downloads. Anything in use, tracked by Git or marked Never clean is skipped with the reason; the rest moves to the Trash so Put Back works, after a fresh check in Rust. A library folder is never touched.
 - **Export in batches.** Convert to JPEG, PNG or WebP, or keep the original format, with naming patterns, resizing and metadata stripping. Batch metadata edits write XMP sidecars beside the originals.
 - **A quick viewer and player for any file.** Open a photo or video from Finder, or make VistoGallery your default app, and it plays right away, like Preview or QuickTime, without adding anything to your library. Arrow keys step through the files you opened.
 - **Feels like a Mac app.** Set as default viewer for photos and videos in Settings, Finder tags, Reveal in Finder, Trash with Put Back, light, dark and system themes, and accent colors.
@@ -176,21 +175,6 @@ Adjustments are saved as drafts, and the Edit screen lists every saved draft so 
 </table>
 
 Find exact duplicate copies, cluster rapid camera bursts and near-duplicates using 128-bit visual hashing, or scan arbitrary folders across your Mac. Compare shots side by side with synchronized zoom and smart keeper recommendations before moving redundant copies to the Trash. Undo puts them back, even from an external drive.
-
-### Cleanup
-
-<table>
-  <tr>
-    <th>Light</th>
-    <th>Dark</th>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/cleanup-light.jpg" alt="Cleanup screen showing developer caches, build folders, and system junk with reclaimable space previews (light theme)" width="440"></td>
-    <td><img src="docs/screenshots/cleanup-dark.jpg" alt="Cleanup screen showing developer caches, build folders, and system junk with reclaimable space previews (dark theme)" width="440"></td>
-  </tr>
-</table>
-
-Reclaim disk space by scanning Xcode caches, package manager caches (npm, Yarn, Cargo, pip, Go, Homebrew), project build folders (`node_modules`, `target`, `.venv`), and old downloads. Items in use or Git-tracked are safely skipped, and deleted items move to the Trash so Put Back works.
 
 ### Timeline and Details
 

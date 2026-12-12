@@ -292,8 +292,7 @@ impl TrashSink for OsTrash {
 }
 
 /// Move paths that are not catalog items to the Trash. Uses the same sink as
-/// item deletion, so Finder's Put Back keeps working for system and developer
-/// junk too.
+/// item deletion, so Finder's Put Back keeps working for them too.
 pub(crate) fn trash_external_paths(paths: &[String]) -> Result<(), CommandError> {
     OsTrash::new().delete_all(paths)
 }

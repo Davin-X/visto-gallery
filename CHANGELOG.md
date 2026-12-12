@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Removed
+- The **Mac storage** cleanup (developer caches, build folders and old installers). **Clean up** now opens Duplicates. For developer disk space, use [Project Purge](https://davin-x.github.io/project-purge/). Anything already moved to the Trash stays there.
+
 ## [0.8.0] - 2026-12-12
 
 ### Added

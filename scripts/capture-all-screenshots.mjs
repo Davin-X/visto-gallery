@@ -75,15 +75,9 @@ const SCREENS = [
     name: "duplicates",
     steps: [
       { press: "Clean up" },
-      { press: "Duplicates" },
       { press: "Scan library", whenPresent: "Scan library" },
       { wait: 4 },
     ],
-    expect: "Clean up",
-  },
-  {
-    name: "cleanup",
-    steps: [{ press: "Clean up" }, { press: "Mac storage" }, { wait: 10 }],
     expect: "Clean up",
   },
   { name: "hidden", steps: [{ press: "Hidden" }], expect: "Hidden" },
@@ -125,7 +119,6 @@ const SCREENS = [
     name: "duplicates-compare",
     steps: [
       { press: "Clean up" },
-      { press: "Duplicates" },
       { press: "Scan library", whenPresent: "Scan library" },
       { wait: 4 },
       { pressPrefix: "Compare " },
