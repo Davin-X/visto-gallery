@@ -32,6 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The viewer no longer blows small photos up to fill the screen: Fit stops at 1:1. The zoom value now counts real pixels, so 100% means 1:1 and a large photo fitted to the window shows how far it is scaled down.
 - The Trash notice says how much was moved rather than “reclaimed”: the space is freed only when the Trash is emptied.
 - While the Map loads, its title shows in place instead of a bare “Loading map…” line in the corner.
+- Comparing any files for duplicates now works when the library folder is a symlink, for example to an external drive, instead of saying “Only folders can be compared”.
 - Files opened from outside the library now have a right-click menu: Open in default app, Show in Finder, Copy path, Copy image and Move to Trash.
 - Map place names no longer hide under photo markers or get cut off at the edge of the map.
 - The viewer's bottom bar no longer loses buttons in medium-sized windows; its text labels hide when there is no room. The player's timeline has its own row, so it stays usable in narrow windows and with extra audio or subtitle tracks.
