@@ -11,7 +11,7 @@
 }
 
 .albums-list-view {
-  --list-columns: 34px 72px minmax(0, 1fr) minmax(0, 92px) minmax(0, 104px) minmax(0, 140px) 168px;
+  --list-columns: 34px 72px minmax(0, 1fr) minmax(0, 92px) minmax(0, 104px) minmax(0, 140px) 244px;
   /* Fixed columns (610px) + six 12px gaps + 20px row padding + the 2px frame,
      which leaves the name track 110px — the same floor the details table
      keeps. Below this the page scrolls sideways instead of squeezing the
@@ -164,6 +164,7 @@
 /* In the list row the actions sit in their own rightmost track, vertically
    centred and always visible — nothing overlaps the Updated cell. */
 .album-list-actions {
+  flex-wrap: wrap;
   display: inline-flex;
   gap: 3px;
   align-items: center;
@@ -287,7 +288,7 @@
 @container (max-width: 820px) {
   .albums-list-view > .list-view,
   .albums-list-view > .list-view-header {
-    --list-columns: 34px 72px minmax(0, 1fr) minmax(0, 92px) minmax(0, 104px) 0px 168px;
+    --list-columns: 34px 72px minmax(0, 1fr) minmax(0, 92px) minmax(0, 104px) 0px 244px;
   }
   .albums-list-view .albums-col-updated,
   .albums-list-view .albums-cell-updated {
@@ -297,7 +298,7 @@
 @container (max-width: 670px) {
   .albums-list-view > .list-view,
   .albums-list-view > .list-view-header {
-    --list-columns: 34px 72px minmax(0, 1fr) minmax(0, 92px) 0px 0px 168px;
+    --list-columns: 34px 72px minmax(0, 1fr) minmax(0, 92px) 0px 0px 244px;
   }
   .albums-list-view .albums-col-size,
   .albums-list-view .albums-cell-size {

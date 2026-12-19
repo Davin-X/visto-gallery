@@ -278,7 +278,7 @@
 
 .settings-row-desc {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -1366,7 +1366,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1809,7 +1809,7 @@
   }
 
   .settings-row-desc {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .quick-filter {
@@ -1994,7 +1994,7 @@
 }
 
 .settings-row-desc {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -2190,4 +2190,32 @@
 .default-apps-list li b {
   color: var(--ink);
   font-weight: 600;
+}
+
+.sources-scanned {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.settings-callout {
+  display: block;
+  margin: 6px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-slider-number {
+  width: 5em;
+  font: inherit;
+  text-align: right;
+}
+
+.sources-path.is-full {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

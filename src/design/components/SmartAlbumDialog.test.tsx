@@ -38,6 +38,8 @@ const blankDraft: Editable = {
   orientation: undefined,
   dateFrom: null,
   dateTo: null,
+  rules: [],
+  ruleMatch: "all",
 };
 
 const BYTES_IN_MB = 1024 * 1024;
@@ -58,6 +60,8 @@ test("editableFrom reads the fields the dialog edits and defaults the rest", () 
     orientation: undefined,
     dateFrom: Date.UTC(2026, 0, 1),
     dateTo: Date.UTC(2026, 0, 31),
+    rules: [],
+    ruleMatch: "all",
   });
 
   expect(editableFrom({})).toEqual(blankDraft);

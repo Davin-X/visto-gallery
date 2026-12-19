@@ -15,6 +15,7 @@ import VideoPlayerScreen from "../screens/VideoPlayerScreen";
 import BatchScreen from "../screens/BatchScreen";
 import AlbumsScreen from "../screens/AlbumsScreen";
 import DuplicatesScreen, { type ScanMode } from "../screens/DuplicatesScreen";
+import { RecentlyTrashed } from "../screens/duplicates/RecentlyTrashed";
 import { SettingsScreen } from "../design/components/SettingsScreen";
 import type { LibraryFolder, LibraryStats, SmartAlbum } from "../engine/types/commands";
 import type { LibraryState } from "../engine/stores/useLibraryStore";
@@ -51,6 +52,7 @@ interface AppScreenRouterProps {
   itemPendingDeleteRef: MutableRefObject<DeleteRequest | null>;
   setItemPendingDeleteCount: (count: number) => void;
   setItemPendingDeleteSummary: (summary: string | null) => void;
+  restoreTrashedItems: (items: { path: string; name: string; size: number }[]) => Promise<void>;
   requestLooseDelete: (item: MediaItem) => void;
   setFolderPendingRemove: (folder: LibraryFolder | null) => void;
   setRemoveAllSourcesDialogOpen: (open: boolean) => void;
@@ -120,6 +122,7 @@ export function AppScreenRouter({
   setItemPendingDeleteCount,
   setItemPendingDeleteSummary,
   requestLooseDelete,
+  restoreTrashedItems,
   setFolderPendingRemove,
   setRemoveAllSourcesDialogOpen,
   rescanSources,
@@ -237,7 +240,11 @@ export function AppScreenRouter({
           activeAlbum={library.activeAlbum}
           albums={library.albums}
           onInspectItem={library.inspectItem}
-          onToggleSelect={library.toggleSelection}
+          onToggleSelect={(id: string) => {
+            // Ticking an item inspects it, so the panel shows what was just picked.
+            if (!library.selectedIds.includes(id)) library.inspectItem(id);
+            library.toggleSelection(id);
+          }}
           onSelectRange={library.selectRange}
           onSetSelection={library.setSelectedIds}
           onToggleSelectAll={library.toggleSelectAll}
@@ -627,65 +634,68 @@ export function AppScreenRouter({
       )}
 
       {screen === "Duplicates" && (
-        <DuplicatesScreen
-          groups={library.duplicates}
-          scanned={library.duplicatesScanned}
-          burstGroups={library.burstGroups}
-          burstScanned={library.burstScanned}
-          onSetBurstGroups={library.setBurstGroups}
-          onSetBurstScanned={library.setBurstScanned}
-          onClearBursts={library.clearBurstGroups}
-          onScanSimilar={library.scanSimilar}
-          mode={duplicatesMode}
-          onModeChange={setDuplicatesMode}
-          items={library.items}
-          onScan={library.scanDuplicates}
-          onClear={library.clearDuplicates}
-          busy={library.busy}
-          progress={library.progress ?? null}
-          assetUrl={assetUrl}
-          onRequestDeleteItems={(ids: string[]) => {
-            // Gather what the confirmation needs to say *what* is going
-            // away, and what an undo would need to put the files back.
-            const idSet = new Set(ids);
-            // Use the scan on screen: burst picks are not in the exact-duplicate groups.
-            const groups = (
-              duplicatesMode === "bursts" ? library.burstGroups : (library.duplicates ?? [])
-            ) as Array<{ items?: MediaItem[] }>;
-            const itemById = new Map<string, MediaItem>();
-            for (const group of groups) {
-              for (const item of group.items ?? []) itemById.set(item.id, item);
-            }
-            const undoItems = ids
-              .map((id) => itemById.get(id))
-              .filter((item): item is MediaItem => item != null);
-            const movedBytes = undoItems.reduce((total, item) => total + (item.size || 0), 0);
-            const affectedGroups = groups.filter((group) =>
-              (group.items ?? []).some((item) => idSet.has(item.id)),
-            ).length;
-            const summary = `${affectedGroups} group${
-              affectedGroups === 1 ? "" : "s"
-            } · ${ids.length} file${ids.length === 1 ? "" : "s"} · ${formatBytesSimple(
-              movedBytes,
-            )} to Trash`;
-            itemPendingDeleteRef.current = { ids, undoItems, summary };
-            setItemPendingDeleteCount(ids.length);
-            setItemPendingDeleteSummary(summary);
-          }}
-          onHideIds={async (ids: string[]) => {
-            if (!ids.length) return;
-            library.showNotice(`Hiding ${ids.length.toLocaleString()} item(s)…`);
-            await library.setHiddenForIds(ids, true);
-            library.showNotice(`Hidden ${ids.length.toLocaleString()} item(s).`);
-            await library.scanDuplicates();
-          }}
-          onOpenItem={(id: string) => openViewer(id, "Duplicates")}
-          onError={showErrorNotice}
-          onFilesTrashed={() => void library.refresh()}
-          folders={library.folders}
-          scope={library.duplicateScope}
-          onChangeScope={library.setDuplicateScope}
-        />
+        <>
+          {duplicatesMode !== "files" && <RecentlyTrashed onRestore={restoreTrashedItems} />}
+          <DuplicatesScreen
+            groups={library.duplicates}
+            scanned={library.duplicatesScanned}
+            burstGroups={library.burstGroups}
+            burstScanned={library.burstScanned}
+            onSetBurstGroups={library.setBurstGroups}
+            onSetBurstScanned={library.setBurstScanned}
+            onClearBursts={library.clearBurstGroups}
+            onScanSimilar={library.scanSimilar}
+            mode={duplicatesMode}
+            onModeChange={setDuplicatesMode}
+            items={library.items}
+            onScan={library.scanDuplicates}
+            onClear={library.clearDuplicates}
+            busy={library.busy}
+            progress={library.progress ?? null}
+            assetUrl={assetUrl}
+            onRequestDeleteItems={(ids: string[]) => {
+              // Gather what the confirmation needs to say *what* is going
+              // away, and what an undo would need to put the files back.
+              const idSet = new Set(ids);
+              // Use the scan on screen: burst picks are not in the exact-duplicate groups.
+              const groups = (
+                duplicatesMode === "bursts" ? library.burstGroups : (library.duplicates ?? [])
+              ) as Array<{ items?: MediaItem[] }>;
+              const itemById = new Map<string, MediaItem>();
+              for (const group of groups) {
+                for (const item of group.items ?? []) itemById.set(item.id, item);
+              }
+              const undoItems = ids
+                .map((id) => itemById.get(id))
+                .filter((item): item is MediaItem => item != null);
+              const movedBytes = undoItems.reduce((total, item) => total + (item.size || 0), 0);
+              const affectedGroups = groups.filter((group) =>
+                (group.items ?? []).some((item) => idSet.has(item.id)),
+              ).length;
+              const summary = `${affectedGroups} group${
+                affectedGroups === 1 ? "" : "s"
+              } · ${ids.length} file${ids.length === 1 ? "" : "s"} · ${formatBytesSimple(
+                movedBytes,
+              )} to Trash`;
+              itemPendingDeleteRef.current = { ids, undoItems, summary };
+              setItemPendingDeleteCount(ids.length);
+              setItemPendingDeleteSummary(summary);
+            }}
+            onHideIds={async (ids: string[]) => {
+              if (!ids.length) return;
+              library.showNotice(`Hiding ${ids.length.toLocaleString()} item(s)…`);
+              await library.setHiddenForIds(ids, true);
+              library.showNotice(`Hidden ${ids.length.toLocaleString()} item(s).`);
+              await library.scanDuplicates();
+            }}
+            onOpenItem={(id: string) => openViewer(id, "Duplicates")}
+            onError={showErrorNotice}
+            onFilesTrashed={() => void library.refresh()}
+            folders={library.folders}
+            scope={library.duplicateScope}
+            onChangeScope={library.setDuplicateScope}
+          />
+        </>
       )}
 
       {screen === "Settings" && (

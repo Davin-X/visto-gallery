@@ -179,26 +179,14 @@
 .smart-album-item {
   display: flex;
   flex: 0 0 auto;
-  position: relative;
+  flex-direction: column;
 }
 
-/* Same affordance as a regular album card: the tile itself opens, the row
-   behind it edits or deletes. Revealed on hover and on keyboard focus. */
+/* Under the tile, where the labelled buttons cannot cover the artwork. */
 .smart-album-actions {
-  top: 6px;
-  right: 6px;
-  gap: 3px;
-}
-
-.smart-album-item:hover .smart-album-actions,
-.smart-album-item:focus-within .smart-album-actions {
-  opacity: 1;
-  visibility: visible;
-}
-
-.smart-album-actions .album-card-action {
-  width: 24px;
-  height: 24px;
+  position: static;
+  justify-content: center;
+  margin-top: 4px;
 }
 
 .smart-album-tile {

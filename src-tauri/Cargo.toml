@@ -74,6 +74,7 @@ objc2 = "0.6"
 block2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSError", "NSDistributedNotificationCenter", "NSNotification", "NSOperation", "NSURL", "NSArray", "NSDictionary", "NSValue"] }
 objc2-local-authentication = { version = "0.3", default-features = false, features = ["std", "block2", "LAContext", "LAError", "LABiometryType"] }
+objc2-vision = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "VNRequest", "VNRequestHandler", "VNObservation", "VNRecognizeTextRequest", "VNClassifyImageRequest", "VNTypes"] }
 
 [patch.crates-io]
 wry = { path = "vendor/wry" }

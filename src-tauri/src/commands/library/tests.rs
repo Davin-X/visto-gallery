@@ -303,7 +303,7 @@ mod pagination_tests {
         .await
         .expect("create media table");
         sqlx::query(
-            "CREATE TABLE library_folders (path TEXT PRIMARY KEY, added_at INTEGER NOT NULL)",
+            "CREATE TABLE library_folders (path TEXT PRIMARY KEY, added_at INTEGER NOT NULL, last_scanned_at INTEGER)",
         )
         .execute(&db)
         .await

@@ -1703,3 +1703,47 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.trash-history summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.trash-history ul {
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+
+.trash-history li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.trash-history-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trash-history-meta {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.delete-review-list {
+  max-height: 180px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 8px 8px 8px 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}

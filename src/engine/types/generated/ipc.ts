@@ -55,7 +55,15 @@ export type LibraryFolder = { path: string, name: string, itemCount: number, tot
  * False when the folder no longer exists on disk (registered source was
  * deleted or moved outside the app).
  */
-available: boolean, };
+available: boolean, 
+/**
+ * The folder exists but macOS will not let the app read it.
+ */
+accessDenied: boolean, 
+/**
+ * Unix milliseconds of the last scan that walked the whole source.
+ */
+lastScannedAt: number | null, };
 
 export type OpenPath = { 
 /**
@@ -96,7 +104,11 @@ orientation?: "landscape" | "portrait" | "square", dateFrom?: number, dateTo?: n
 /**
  * `YYYY-MM`: only items in that Timeline month (see `TIMELINE_MONTH_SQL`).
  */
-month?: string, sourcePath?: string, rating?: number, colorLabel?: string, camera?: string, lens?: string, limit?: number, 
+month?: string, sourcePath?: string, rating?: number, colorLabel?: string, camera?: string, lens?: string, 
+/**
+ * Smart Album rules (see `smart_rules`).
+ */
+rules?: Array<SmartRule>, ruleMatch?: "all" | "any", limit?: number, 
 /**
  * Opaque cursor returned by a previous `get_library_items` page.
  */
@@ -181,6 +193,12 @@ export type BatchExportProgress = { current: number, total: number, currentFile:
 
 export type BatchExportResult = { exported: number, failed: Array<BatchExportError>, outputs: Array<string>, cancelled: boolean, };
 
+export type BatchPreviewRow = { id: string, outputSize: number | null, 
+/**
+ * What happens to the file's metadata.
+ */
+changes: Array<string>, error: string | null, };
+
 export type BatchExportError = { itemId: string, 
 /**
  * Stable class of the failure, so the UI can branch without reading text.
@@ -225,6 +243,16 @@ export type TrashError = { id: string,
  * Stable class of the failure, so the UI can branch without reading text.
  */
 code: ErrorCode, error: string, };
+
+export type TrashHistoryItem = { path: string, name: string, size: number, 
+/**
+ * Unix seconds.
+ */
+trashedAt: number, 
+/**
+ * Unix seconds after which the saved albums, tags and edits are dropped.
+ */
+expiresAt: number, };
 
 export type TrashRestoreItem = { 
 /**
@@ -294,7 +322,26 @@ hasLocation?: boolean | null,
 /**
  * Frame shape from width and height.
  */
-orientation?: "landscape" | "portrait" | "square", dateFrom?: number | null, dateTo?: number | null, sourcePath?: string | null, rating?: number | null, colorLabel?: string | null, camera?: string | null, lens?: string | null, sortBy?: "capturedAt" | "modifiedAt" | "name" | "size" | "kind", sortOrder?: "asc" | "desc", };
+orientation?: "landscape" | "portrait" | "square", dateFrom?: number | null, dateTo?: number | null, sourcePath?: string | null, rating?: number | null, colorLabel?: string | null, camera?: string | null, lens?: string | null, 
+/**
+ * AND/OR/NOT rules, combined with each other by `rule_match` and then
+ * ANDed with the fields above.
+ */
+rules?: Array<SmartRule> | null, ruleMatch?: "all" | "any", sortBy?: "capturedAt" | "modifiedAt" | "name" | "size" | "kind", sortOrder?: "asc" | "desc", };
+
+export type SmartRule = { field: "source" | "size" | "duration", 
+/**
+ * NOT.
+ */
+negate: boolean, 
+/**
+ * Source folder, for `source` rules.
+ */
+path?: string | null, 
+/**
+ * Inclusive bounds: bytes for `size`, milliseconds for `duration`.
+ */
+min?: number | null, max?: number | null, };
 
 export type SmartAlbum = { id: string, name: string, filter: SmartAlbumFilter, itemCount: number, coverItems: Array<MediaItem>, createdAt: number, updatedAt: number, };
 
@@ -314,6 +361,18 @@ export type RootPathMappingResult = { oldRoot: string, newRoot: string, updatedI
 export type AlbumOverview = { id: string, name: string, colorIndex: number, createdAt: number, updatedAt: number, itemCount: number, coverItems: Array<MediaItem>, itemSize: number, };
 
 export type EditRecipe = { mediaId: string, edits: EditValues, crop?: CropState | null, history: EditValues[], historyIndex: number, createdAt: number, updatedAt: number, };
+
+export type EditVersion = { id: number, edits: EditValues, crop: CropState | null, createdAt: number, 
+/**
+ * The file has changed since, so these adjustments were made on other pixels.
+ */
+stale: boolean, };
+
+export type SearchIndexStatus = { supported: boolean, enabled: boolean, running: boolean, 
+/**
+ * Photos already looked at, including the unreadable ones.
+ */
+indexed: number, total: number, failed: number, };
 
 export type EditPreset = { id: string, name: string, edits: EditValues, crop?: CropState | null, createdAt: number, updatedAt: number, };
 

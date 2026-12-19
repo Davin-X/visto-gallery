@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useKeyboard } from "../engine/hooks/useKeyboard";
 import {
-  CheckIcon,
   ChevronDownIcon,
   ColumnsIcon,
   DuplicatesIcon,
@@ -15,7 +14,6 @@ import { formatBytesSimple } from "../engine/utils/mediaTypes";
 import type { DuplicateGroup, MediaItem, SimilarGroup } from "../engine/types/media";
 import type {
   FileDuplicateGroup,
-  FileDuplicateItem,
   FileDuplicateScan,
   LibraryFolder,
 } from "../engine/types/commands";
@@ -27,10 +25,12 @@ import {
 } from "../engine/duplicates/grouping";
 import { CompareOverlay } from "../design/components/CompareOverlay";
 import { MiddleTruncate } from "../design/components/MiddleTruncate";
-import { parentFolder } from "../engine/utils/fileName";
 
 import { DuplicateGroupCard, INLINE_COPIES } from "./duplicates/DuplicateGroupCard";
 import { DuplicateModeTabs, type ScanMode } from "./duplicates/ModeTabs";
+import { SelectionScope } from "./duplicates/SelectionScope";
+import { FileGroup } from "./duplicates/FileGroup";
+import { ReviewList } from "../app/trashReview";
 
 export type { ScanMode } from "./duplicates/ModeTabs";
 
@@ -121,17 +121,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
 function folderName(path: string): string {
   const trimmed = path.replace(/\/+$/, "");
   return trimmed.slice(trimmed.lastIndexOf("/") + 1) || trimmed || "/";
-}
-
-/** The row's folder relative to the folder being scanned, so one scan does not
- *  print the same absolute prefix on every line. */
-function folderWithin(path: string, scope: string | undefined): string {
-  const folder = parentFolder(path);
-  if (!scope) return folder;
-  const base = scope.replace(/\/+$/, "");
-  if (folder === base) return "This folder";
-  if (folder.startsWith(`${base}/`)) return folder.slice(base.length + 1);
-  return folder;
 }
 
 /** The item to keep in a group. The first item stands in when no keeper is
@@ -287,11 +276,16 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
     let total = 0;
     groupViews.forEach((view) => {
       view.ordered.forEach((item) => {
-        if (selected.has(item.id) && copyIdSet.has(item.id)) total += item.size;
+        if (selected.has(item.id)) total += item.size;
       });
     });
     return total;
-  }, [groupViews, selected, copyIdSet]);
+  }, [groupViews, selected]);
+
+  const selectedKeeperCount = useMemo(
+    () => groupViews.filter((view) => selected.has(view.keeper.id)).length,
+    [groupViews, selected],
+  );
 
   const libraryTotals = useMemo(() => {
     let copies = 0;
@@ -851,79 +845,6 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
       </div>
     ) : null;
 
-  const renderFileRow = (item: FileDuplicateItem) => {
-    const isSelected = fileSelected.has(item.id);
-    return (
-      <li key={item.id} className={`file-duplicate-row${isSelected ? " is-selected" : ""}`}>
-        <button
-          type="button"
-          className="file-duplicate-pick"
-          aria-pressed={isSelected}
-          aria-label={`${isSelected ? "Deselect" : "Select"} ${item.name} in ${folderWithin(item.path, fileScan?.scope)}`}
-          onClick={() => toggleFileItem(item.id)}
-        >
-          <span className={`file-duplicate-check${isSelected ? " is-on" : ""}`} aria-hidden="true">
-            {isSelected ? <CheckIcon size={11} /> : null}
-          </span>
-        </button>
-        <span className="file-duplicate-ext" aria-hidden="true">
-          {item.extension || "file"}
-        </span>
-        <span className="file-duplicate-main">
-          <span className="file-duplicate-name" title={item.path}>
-            {item.name}
-          </span>
-          <MiddleTruncate
-            text={folderWithin(item.path, fileScan?.scope)}
-            className="file-duplicate-path"
-          />
-        </span>
-        <span className="file-duplicate-size">{formatBytesSimple(item.size)}</span>
-        {item.keeper ? <span className="file-duplicate-keep">Keep</span> : null}
-        <button
-          type="button"
-          className="duplicate-tile-tool"
-          title="Show in Finder"
-          aria-label={`Show ${item.name} in Finder`}
-          onClick={() => revealFileItem(item.id)}
-        >
-          <FolderIcon size={13} />
-        </button>
-      </li>
-    );
-  };
-
-  const renderFileGroup = (group: FileDuplicateGroup) => {
-    const keeper = keeperIdOf(group);
-    const reclaimable = group.items
-      .filter((item) => item.id !== keeper)
-      .reduce((sum, item) => sum + item.size, 0);
-    return (
-      <section className="duplicate-group" key={group.id}>
-        <header className="duplicate-group-head">
-          <div className="duplicate-group-copy">
-            <span className="duplicate-group-title">{group.items.length} identical copies</span>
-            <span className="duplicate-group-sub">
-              {formatBytesSimple(group.size)} each · <b>{formatBytesSimple(reclaimable)}</b>{" "}
-              reclaimable
-            </span>
-          </div>
-          <div className="duplicate-group-actions">
-            <button
-              type="button"
-              className="quiet-button"
-              disabled={fileBusy}
-              onClick={() => selectFileCopies(group)}
-            >
-              Select copies
-            </button>
-          </div>
-        </header>
-        <ul className="file-duplicate-rows">{group.items.map(renderFileRow)}</ul>
-      </section>
-    );
-  };
-
   const fileHeadingActionsClass =
     mode === "files" ? "duplicate-heading-actions is-file-mode" : "duplicate-heading-actions";
   const fileHeading = (
@@ -1061,6 +982,19 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
                 extra copies selected
               </span>
               {fileSelected.size > 0 && (
+                <SelectionScope
+                  total={fileSelected.size}
+                  keepers={
+                    fileGroups.flatMap((group) => {
+                      const copies = new Set(copyIdsOf(group));
+                      return group.items.filter(
+                        (item) => !copies.has(item.id) && fileSelected.has(item.id),
+                      );
+                    }).length
+                  }
+                />
+              )}
+              {fileSelected.size > 0 && (
                 <span className="duplicate-selection-savings">
                   {formatBytesSimple(fileSelectedBytes)} reclaimable
                 </span>
@@ -1102,7 +1036,29 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
               </button>
             </div>
           </div>
-          <div className="duplicate-groups">{renderedFileGroups.map(renderFileGroup)}</div>
+          {confirmFileTrash && (
+            <ReviewList
+              paths={fileGroups
+                .flatMap((group) => group.items)
+                .filter((item) => fileSelected.has(item.id))
+                .map((item) => item.path)}
+            />
+          )}
+          <div className="duplicate-groups">
+            {renderedFileGroups.map((group) => (
+              <FileGroup
+                key={group.id}
+                group={group}
+                keeperId={keeperIdOf(group)}
+                selected={fileSelected}
+                scope={fileScan?.scope}
+                busy={fileBusy}
+                onToggle={toggleFileItem}
+                onReveal={revealFileItem}
+                onSelectCopies={selectFileCopies}
+              />
+            ))}
+          </div>
           {fileRenderLimit < fileGroups.length && (
             <div className="duplicate-load-more">
               <button
@@ -1319,7 +1275,10 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
               <b>{selectedCopyCount.toLocaleString()}</b> of {totalCopies.toLocaleString()} extra
               copies selected
             </span>
-            {selectedCopyCount > 0 && (
+            {selected.size > 0 && (
+              <SelectionScope total={selected.size} keepers={selectedKeeperCount} />
+            )}
+            {selected.size > 0 && (
               <span className="duplicate-selection-savings">
                 {formatBytesSimple(selectedBytes)} reclaimable
               </span>

@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Search what is in photos** (Settings, off by default): finds text and subjects, recognised on this Mac.
+- Smart albums: AND / OR / NOT rules for source, size and video length.
+- Batch: preview output size, metadata changes and failures before exporting.
+- Editing: saved versions of an edit, and side-by-side before/after with shared zoom.
+- Clean up: why a copy is kept, a review of every file before it moves to the Trash, and a **Recently trashed** list with Restore.
+- Sources: no-access state, last scan time and full paths.
+
+### Changed
+- Sidebar has Browse, Tools and Sources headings; ticking an item also shows it in the inspector; larger text, targets and controls in Settings and Albums.
+- A search or filter with no matches says **No results** instead of "Your library is empty".
+
 ## [0.9.0] - 2026-12-12
 
 ### Changed

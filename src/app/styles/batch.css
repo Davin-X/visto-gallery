@@ -1179,3 +1179,15 @@
 .batch-all-files li span {
   overflow-wrap: anywhere;
 }
+
+.batch-preview-name em {
+  display: block;
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.batch-preview-name em.batch-preview-fail {
+  color: var(--danger, #c0392b);
+  opacity: 1;
+}

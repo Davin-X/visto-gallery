@@ -419,6 +419,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                         onClick={() => props.onEditSmartAlbum?.(album)}
                       >
                         <PencilIcon size={14} />
+                        <span aria-hidden="true">Edit</span>
                       </button>
                       <button
                         type="button"
@@ -428,6 +429,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                         onClick={() => props.onDeleteSmartAlbum?.(album)}
                       >
                         <TrashIcon size={14} />
+                        <span aria-hidden="true">Delete</span>
                       </button>
                     </div>
                   </div>
@@ -635,6 +637,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                     onClick={() => props.onPlayAlbum?.(album.id)}
                   >
                     <SlideshowIcon size={14} />
+                    <span aria-hidden="true">Play</span>
                   </button>
                   <button
                     type="button"
@@ -644,6 +647,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                     onClick={() => props.onAddItemsToAlbum?.(album.id)}
                   >
                     <PlusIcon size={14} />
+                    <span aria-hidden="true">Add</span>
                   </button>
                   <button
                     type="button"
@@ -654,6 +658,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                     onClick={() => moveAlbum(album.id, -1)}
                   >
                     <ChevronUpIcon size={14} />
+                    <span aria-hidden="true">Earlier</span>
                   </button>
                   <button
                     type="button"
@@ -664,6 +669,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                     onClick={() => moveAlbum(album.id, 1)}
                   >
                     <ChevronDownIcon size={14} />
+                    <span aria-hidden="true">Later</span>
                   </button>
                   <button
                     type="button"
@@ -673,6 +679,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                     onClick={() => props.onRenameAlbum?.(album)}
                   >
                     <PencilIcon size={14} />
+                    <span aria-hidden="true">Edit</span>
                   </button>
                   <button
                     type="button"
@@ -682,6 +689,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                     onClick={() => props.onDeleteAlbum?.(album)}
                   >
                     <TrashIcon size={14} />
+                    <span aria-hidden="true">Delete</span>
                   </button>
                 </div>
               </div>
@@ -746,6 +754,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                   onClick={() => props.onPlayAlbum?.(album.id)}
                 >
                   <SlideshowIcon size={14} />
+                  <span aria-hidden="true">Play</span>
                 </button>
                 <button
                   type="button"
@@ -755,6 +764,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                   onClick={() => props.onAddItemsToAlbum?.(album.id)}
                 >
                   <PlusIcon size={14} />
+                  <span aria-hidden="true">Add</span>
                 </button>
                 <button
                   type="button"
@@ -765,6 +775,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                   onClick={() => moveAlbum(album.id, -1)}
                 >
                   <ChevronUpIcon size={14} />
+                  <span aria-hidden="true">Earlier</span>
                 </button>
                 <button
                   type="button"
@@ -775,6 +786,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                   onClick={() => moveAlbum(album.id, 1)}
                 >
                   <ChevronDownIcon size={14} />
+                  <span aria-hidden="true">Later</span>
                 </button>
                 <button
                   type="button"
@@ -784,6 +796,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                   onClick={() => props.onRenameAlbum?.(album)}
                 >
                   <PencilIcon size={14} />
+                  <span aria-hidden="true">Edit</span>
                 </button>
                 <button
                   type="button"
@@ -793,6 +806,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                   onClick={() => props.onDeleteAlbum?.(album)}
                 >
                   <TrashIcon size={14} />
+                  <span aria-hidden="true">Delete</span>
                 </button>
               </div>
             </div>

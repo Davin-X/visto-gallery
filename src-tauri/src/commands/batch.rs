@@ -3,12 +3,14 @@ use crate::errors::CommandError;
 use std::path::PathBuf;
 use tauri_plugin_dialog::DialogExt;
 
+mod preview;
+pub use preview::*;
+
 #[tauri::command]
 pub async fn cancel_batch_export(state: State<'_, crate::AppState>) -> Result<(), CommandError> {
     state.batch_cancel.cancel_all();
     Ok(())
 }
-
 #[tauri::command]
 pub async fn export_bytes(
     app: tauri::AppHandle,
@@ -349,6 +351,8 @@ mod thumbnail_cache_tests {
             "CREATE TABLE media_tags (media_id TEXT NOT NULL REFERENCES media_items (id) ON DELETE CASCADE, tag_id TEXT NOT NULL, PRIMARY KEY (media_id, tag_id))",
             "CREATE TABLE album_items (media_id TEXT NOT NULL REFERENCES media_items (id) ON DELETE CASCADE, album_id TEXT NOT NULL, PRIMARY KEY (media_id, album_id))",
             "CREATE TABLE edit_recipes (media_id TEXT PRIMARY KEY REFERENCES media_items (id) ON DELETE CASCADE, recipe TEXT, updated_at INTEGER)",
+            "CREATE TABLE media_search_index (media_id TEXT, text TEXT, labels TEXT, failed INTEGER, media_size INTEGER)",
+            "CREATE TABLE edit_versions (id INTEGER PRIMARY KEY, media_id TEXT, edits TEXT, crop TEXT, media_size INTEGER, created_at INTEGER)",
             "CREATE TABLE edit_backups (media_id TEXT PRIMARY KEY REFERENCES media_items (id) ON DELETE CASCADE, original_path TEXT NOT NULL, backup_path TEXT NOT NULL, size INTEGER NOT NULL, sha256 TEXT, created_at INTEGER NOT NULL)",
         ] {
             sqlx::query(statement)
@@ -358,7 +362,6 @@ mod thumbnail_cache_tests {
         }
         db
     }
-
     #[tokio::test]
     async fn a_moved_file_keeps_its_id_and_relations() {
         use super::{relink_moved_items, upsert_media_batch, MediaItem};
@@ -1212,23 +1215,7 @@ pub async fn batch_export(
     // never trusted, so a crafted request cannot read a file outside the
     // library (or one the user has not selected in this app).
     let db = super::get_db(&catalog)?;
-    let ids: Vec<String> = request.items.iter().map(|item| item.id.clone()).collect();
-    let mut query = sqlx::QueryBuilder::new("SELECT id, path FROM media_items WHERE id IN (");
-    {
-        let mut separated = query.separated(", ");
-        for id in &ids {
-            separated.push_bind(id);
-        }
-    }
-    query.push(")");
-    let rows = query.build().fetch_all(&db).await?;
-    let catalog_paths: std::collections::HashMap<String, String> = rows
-        .into_iter()
-        .map(|row| (row.get("id"), row.get("path")))
-        .collect();
-
-    let (items, mut failed) =
-        resolve_batch_items(std::mem::take(&mut request.items), &catalog_paths);
+    let (items, mut failed) = resolve_from_catalog(&db, std::mem::take(&mut request.items)).await?;
     request.items = items;
 
     let total = request.items.len() as u32;

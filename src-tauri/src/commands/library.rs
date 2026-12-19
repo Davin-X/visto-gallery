@@ -12,9 +12,15 @@ use tauri::{State, Window};
 use ts_rs::TS;
 use walkdir::WalkDir;
 
+mod durations;
+mod filters;
+use filters::push_library_filters;
+mod folders;
+pub(crate) use durations::backfill_durations;
 mod item_flags;
 mod source_split;
 mod thumbnails;
+pub use folders::*;
 pub use item_flags::*;
 pub use source_split::*;
 pub use thumbnails::*;
@@ -190,7 +196,11 @@ pub async fn scan_library(
     // walk saw, and a row re-pointed above no longer exists under its old id,
     // so pruning it by that id is a no-op.
     let cancelled = job.is_cancelled();
-    let removed_count = if !cancelled && !had_walk_error {
+    let completed_scan = !cancelled && !had_walk_error;
+    if completed_scan {
+        folders::mark_scanned(&db, &root_path).await?;
+    }
+    let removed_count = if completed_scan {
         prune_missing_items_from(&db, &catalog, &root_path, &seen_paths).await?
     } else {
         0
@@ -408,6 +418,7 @@ pub async fn import_files(
         }
     }
 
+    backfill_durations(&db).await?;
     items.sort_by_key(|a| std::cmp::Reverse(a.modified_at));
 
     // Remember any folders the user picked wholesale, so they can be removed
@@ -705,163 +716,6 @@ pub(crate) async fn timeline_months(
             count,
         })
         .collect())
-}
-
-fn push_library_filters(qb: &mut QueryBuilder<Sqlite>, f: &super::LibraryFilterDTO) {
-    if let Some(kind) = &f.kind {
-        qb.push(" AND kind = ").push_bind(kind.clone());
-    }
-    if let Some(favorite) = f.favorite {
-        qb.push(" AND favorite = ")
-            .push_bind(if favorite { 1i32 } else { 0i32 });
-    }
-    if let Some(hidden) = f.hidden {
-        qb.push(" AND hidden = ")
-            .push_bind(if hidden { 1i32 } else { 0i32 });
-    }
-    if let Some(animated) = f.animated {
-        qb.push(" AND is_animated = ")
-            .push_bind(if animated { 1i32 } else { 0i32 });
-    }
-    if let Some(album_id) = &f.album_id {
-        qb.push(" AND id IN (SELECT media_id FROM album_items WHERE album_id = ")
-            .push_bind(album_id.clone())
-            .push(")");
-    }
-    if let Some(tags) = &f.tags {
-        if !tags.is_empty() {
-            // push_bind writes its own `?`, so the IN list is built from binds
-            // only; writing literal placeholders as well produced `IN (?)) ?`.
-            qb.push(
-                " AND id IN (SELECT mt.media_id FROM media_tags mt JOIN tags t ON t.id = mt.tag_id WHERE t.name COLLATE NOCASE IN (",
-            );
-            let mut names = qb.separated(", ");
-            for tag in tags {
-                names.push_bind(tag.clone());
-            }
-            qb.push(")");
-            if f.tag_match.as_deref() == Some("all") {
-                // Tags are unique ignoring case (ASCII, like NOCASE), so
-                // `Beach` and `beach` in one request count as one tag.
-                let needed = tags
-                    .iter()
-                    .map(|tag| tag.to_ascii_lowercase())
-                    .collect::<std::collections::HashSet<_>>()
-                    .len() as i64;
-                qb.push(" GROUP BY mt.media_id HAVING COUNT(DISTINCT lower(t.name)) = ")
-                    .push_bind(needed);
-            }
-            qb.push(")");
-        }
-    }
-    if let Some(size_min) = f.size_min {
-        qb.push(" AND size >= ").push_bind(size_min);
-    }
-    if let Some(size_max) = f.size_max {
-        qb.push(" AND size <= ").push_bind(size_max);
-    }
-    if let Some(extension) = &f.extension {
-        // Normalise here, at the single choke point, so a direct
-        // `LibraryFilterDTO { extension: Some(".JPG") }` caller still matches
-        // the dot-less lowercase value stored in `media_items`.
-        let extension = extension.trim().trim_start_matches('.').to_lowercase();
-        if !extension.is_empty() {
-            qb.push(" AND lower(extension) = ").push_bind(extension);
-        }
-    }
-    if let Some(has_location) = f.has_location {
-        qb.push(if has_location {
-            " AND latitude IS NOT NULL AND longitude IS NOT NULL"
-        } else {
-            " AND (latitude IS NULL OR longitude IS NULL)"
-        });
-    }
-    if let Some(orientation) = &f.orientation {
-        match orientation.as_str() {
-            "landscape" => {
-                qb.push(" AND width IS NOT NULL AND height IS NOT NULL AND width > height");
-            }
-            "portrait" => {
-                qb.push(" AND width IS NOT NULL AND height IS NOT NULL AND width < height");
-            }
-            "square" => {
-                qb.push(" AND width IS NOT NULL AND height IS NOT NULL AND width = height AND width > 0");
-            }
-            _ => {}
-        }
-    }
-    if let Some(query) = &f.query {
-        // `%` and `_` typed by the user are literal characters, not wildcards.
-        let like = format!("%{}%", escape_like(query));
-        // A file picked on its own has no registered root, so only the name of
-        // the folder it sits in is searchable: never the home-directory prefix.
-        let dir = "rtrim(rtrim(media_items.path, replace(media_items.path, '/', '')), '/')";
-        let loose_parent =
-            format!("substr({dir}, length(rtrim({dir}, replace({dir}, '/', ''))) + 1)");
-        qb.push(" AND (name LIKE ")
-            .push_bind(like.clone())
-            .push(" ESCAPE '\\'")
-            // Only the part of the path inside a registered library folder is
-            // searchable. Matching the raw absolute path let a query like
-            // `dev` hit the home-directory prefix and return the library.
-            .push(" OR EXISTS (SELECT 1 FROM library_folders lf WHERE substr(media_items.path, 1, length(rtrim(lf.path, '/')))")
-            .push(" = rtrim(lf.path, '/') AND substr(media_items.path, length(rtrim(lf.path, '/')) + 2) LIKE ")
-            .push_bind(like.clone())
-            .push(" ESCAPE '\\')")
-            .push(" OR (NOT EXISTS (SELECT 1 FROM library_folders lf WHERE substr(media_items.path, 1, length(rtrim(lf.path, '/'))) = rtrim(lf.path, '/'))")
-            .push(format!(" AND {loose_parent} LIKE "))
-            .push_bind(like.clone())
-            .push(" ESCAPE '\\')")
-            .push(" OR extension LIKE ")
-            .push_bind(like.clone())
-            .push(" ESCAPE '\\' OR kind LIKE ")
-            .push_bind(like.clone())
-            .push(" ESCAPE '\\' OR COALESCE(camera, '') LIKE ")
-            .push_bind(like.clone())
-            .push(" ESCAPE '\\' OR COALESCE(lens, '') LIKE ")
-            .push_bind(like.clone())
-            .push(" ESCAPE '\\' OR EXISTS (SELECT 1 FROM media_tags mt JOIN tags t ON t.id = mt.tag_id WHERE mt.media_id = media_items.id AND t.name LIKE ")
-            .push_bind(like)
-            .push(" ESCAPE '\\')")
-            .push(")");
-    }
-    if let Some(from) = f.date_from {
-        qb.push(" AND COALESCE(captured_at, modified_at) >= ")
-            .push_bind(from);
-    }
-    if let Some(to) = f.date_to {
-        qb.push(" AND COALESCE(captured_at, modified_at) <= ")
-            .push_bind(to);
-    }
-    if let Some(month) = &f.month {
-        qb.push(" AND ")
-            .push(TIMELINE_MONTH_SQL)
-            .push(" = ")
-            .push_bind(month.clone());
-    }
-    if let Some(source_path) = &f.source_path {
-        let prefix = format!("{}/", source_path.trim_end_matches('/'));
-        qb.push(" AND (path = ")
-            .push_bind(source_path.clone())
-            .push(" OR substr(path, 1, length(")
-            .push_bind(prefix.clone())
-            .push(")) = ")
-            .push_bind(prefix)
-            .push(")");
-    }
-    if let Some(rating) = f.rating {
-        qb.push(" AND rating >= ").push_bind(rating);
-    }
-    if let Some(color_label) = &f.color_label {
-        qb.push(" AND color_label = ")
-            .push_bind(color_label.clone());
-    }
-    if let Some(camera) = &f.camera {
-        qb.push(" AND camera = ").push_bind(camera.clone());
-    }
-    if let Some(lens) = &f.lens {
-        qb.push(" AND lens = ").push_bind(lens.clone());
-    }
 }
 
 pub(crate) async fn get_library_items_page(
@@ -1177,100 +1031,6 @@ pub(crate) fn inferred_folder_root(path: &str) -> Option<String> {
     }
     let take = parts.len().min(2);
     Some(format!("/{}", parts[..take].join("/")))
-}
-
-/// List the folders the library is made of.
-///
-/// Explicitly imported folders come from `library_folders`. Items imported
-/// before folder tracking existed are folded into [`inferred_folder_root`]
-/// buckets, and each item is counted exactly once under the most specific
-/// folder that contains it.
-#[tauri::command]
-pub async fn get_library_folders(
-    catalog: State<'_, crate::Catalog>,
-) -> Result<Vec<LibraryFolder>, CommandError> {
-    let db = super::get_db(&catalog)?;
-    get_library_folders_inner(&db).await
-}
-
-pub(crate) async fn get_library_folders_inner(
-    db: &SqlitePool,
-) -> Result<Vec<LibraryFolder>, CommandError> {
-    let registered: Vec<String> =
-        sqlx::query_scalar("SELECT path FROM library_folders ORDER BY path ASC")
-            .fetch_all(db)
-            .await?;
-
-    let rows = sqlx::query("SELECT path, size FROM media_items WHERE hidden = 0")
-        .fetch_all(db)
-        .await?;
-
-    // One pass over the catalog: each item lands in exactly one folder.
-    let mut registered_sorted = registered.clone();
-    registered_sorted.sort_by_key(|a| std::cmp::Reverse(a.len()));
-
-    let mut tallies: HashMap<String, (i64, i64)> = HashMap::new();
-    for row in &rows {
-        let item_path: String = row.get("path");
-        let size: i64 = row.get("size");
-
-        let owner = registered_sorted
-            .iter()
-            .find(|root| super::path_is_inside(&item_path, root))
-            .cloned()
-            .or_else(|| inferred_folder_root(&item_path));
-
-        if let Some(folder) = owner {
-            let tally = tallies.entry(folder).or_insert((0, 0));
-            tally.0 += 1;
-            tally.1 += size;
-        }
-    }
-
-    let mut folders: Vec<LibraryFolder> = tallies
-        .into_iter()
-        .map(|(path, (item_count, total_size))| {
-            let name = Path::new(&path)
-                .file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .filter(|n| !n.is_empty())
-                .unwrap_or_else(|| path.clone());
-            let available = Path::new(&path).is_dir();
-            LibraryFolder {
-                path,
-                name,
-                item_count,
-                total_size,
-                available,
-            }
-        })
-        .collect();
-
-    // Keep explicitly imported folders visible even when they are empty, so a
-    // stale/missing entry can still be removed.
-    for root in &registered {
-        if !folders.iter().any(|folder| &folder.path == root) {
-            let name = Path::new(root)
-                .file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .filter(|n| !n.is_empty())
-                .unwrap_or_else(|| root.clone());
-            folders.push(LibraryFolder {
-                path: root.clone(),
-                name,
-                item_count: 0,
-                total_size: 0,
-                available: Path::new(root).is_dir(),
-            });
-        }
-    }
-
-    folders.sort_by(|a, b| {
-        b.item_count
-            .cmp(&a.item_count)
-            .then_with(|| a.path.to_lowercase().cmp(&b.path.to_lowercase()))
-    });
-    Ok(folders)
 }
 
 #[derive(Serialize, TS)]

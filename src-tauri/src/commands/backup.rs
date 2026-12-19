@@ -1,8 +1,10 @@
+mod tables;
 use crate::errors::{CommandError, ErrorCode};
 use serde::Serialize;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteConnection, SqlitePool};
 use sqlx::{Connection, Row};
 use std::path::{Path, PathBuf};
+use tables::{copy_table, table_exists};
 use tauri::{Manager, State};
 use ts_rs::TS;
 
@@ -163,22 +165,6 @@ impl Drop for IsolatedBackup {
             let _ = std::fs::remove_file(file);
         }
     }
-}
-
-async fn table_exists(
-    conn: &mut SqliteConnection,
-    schema: &str,
-    table: &str,
-) -> Result<bool, CommandError> {
-    let sql = format!(
-        "SELECT 1 FROM {}.sqlite_master WHERE type = 'table' AND name = ? LIMIT 1",
-        quote_ident(schema)
-    );
-    let found: Option<i64> = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
-        .bind(table)
-        .fetch_optional(&mut *conn)
-        .await?;
-    Ok(found.is_some())
 }
 
 /// Validate a snapshot without modifying it. Returns metadata only when the
@@ -402,50 +388,6 @@ pub async fn validate_catalog_backup(path: String) -> Result<BackupInfo, Command
     inspect_backup(&isolated.path_str()).await
 }
 
-/// Copies one table between the two attached databases, keeping only the
-/// columns the backup actually carries. Backups written by older builds may
-/// lack columns this build has (e.g. hidden_reason before 2026-11); restore
-/// what is present rather than fail the whole restore.
-async fn copy_table(
-    tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
-    table: &str,
-    columns: &[&str],
-) -> Result<(), CommandError> {
-    // The schema argument selects *which* database's table to describe. A
-    // schema prefix on the pragma function itself (`restore_src.pragma_table_info`)
-    // is ignored and would describe the main catalog instead, so a backup
-    // missing a column would silently look complete.
-    let present: std::collections::HashSet<String> =
-        sqlx::query_scalar::<_, String>("SELECT name FROM pragma_table_info(?, 'restore_src')")
-            .bind(table)
-            .fetch_all(&mut **tx)
-            .await
-            .map_err(|e| CommandError::database(format!("Could not read {table}'s schema: {e}")))?
-            .into_iter()
-            .collect();
-    let kept: Vec<String> = columns
-        .iter()
-        .filter(|column| present.contains(**column))
-        .map(|column| column.to_string())
-        .collect();
-    if kept.is_empty() {
-        return Ok(());
-    }
-    let quoted_table = quote_ident(table);
-    let columns = kept
-        .iter()
-        .map(|column| quote_ident(column))
-        .collect::<Vec<_>>()
-        .join(", ");
-    sqlx::query(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO {quoted_table} ({columns}) SELECT {columns} FROM restore_src.{quoted_table}"
-    )))
-    .execute(&mut **tx)
-    .await
-    .map_err(|e| CommandError::database(format!("Could not restore {table}: {e}")))?;
-    Ok(())
-}
-
 async fn restore_backup_into_catalog(db: &SqlitePool, path: &str) -> Result<(), CommandError> {
     let mut conn = db.acquire().await?;
     sqlx::query("ATTACH DATABASE ? AS restore_src")
@@ -461,6 +403,7 @@ async fn restore_backup_into_catalog(db: &SqlitePool, path: &str) -> Result<(), 
         for statement in [
             "DELETE FROM edit_backups",
             "DELETE FROM edit_recipes",
+            "DELETE FROM edit_versions",
             "DELETE FROM smart_albums",
             "DELETE FROM media_tags",
             "DELETE FROM album_items",
@@ -547,6 +490,21 @@ async fn restore_backup_into_catalog(db: &SqlitePool, path: &str) -> Result<(), 
                     "history_index",
                     "created_at",
                     "updated_at",
+                ],
+            )
+            .await?;
+        }
+        if table_exists(&mut tx, "restore_src", "edit_versions").await? {
+            copy_table(
+                &mut tx,
+                "edit_versions",
+                &[
+                    "id",
+                    "media_id",
+                    "edits",
+                    "crop",
+                    "media_size",
+                    "created_at",
                 ],
             )
             .await?;
@@ -824,6 +782,10 @@ mod tests {
         .await
         .unwrap();
         sqlx::query("CREATE TABLE edit_recipes (media_id TEXT PRIMARY KEY, edits TEXT NOT NULL, crop TEXT, history TEXT NOT NULL, history_index INTEGER NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)")
+            .execute(&db)
+            .await
+            .unwrap();
+        sqlx::query("CREATE TABLE edit_versions (id INTEGER PRIMARY KEY, media_id TEXT, edits TEXT, crop TEXT, media_size INTEGER, created_at INTEGER)")
             .execute(&db)
             .await
             .unwrap();

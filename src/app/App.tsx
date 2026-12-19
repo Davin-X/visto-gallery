@@ -839,6 +839,7 @@ function App() {
       }
     >
       <AppScreenRouter
+        restoreTrashedItems={deletion.restoreTrashedItems}
         screen={screen}
         changeLibraryLayout={changeLibraryLayout}
         library={library}

@@ -36,20 +36,20 @@
   margin-top: 18px;
 }
 
-/* Seven buttons share the row on a regular album card (slideshow, add, two
-   move buttons, rename, delete), so the whole row gets a denser density
-   rather than letting it run off the card. */
-.albums-grid .album-card-actions {
-  top: 8px;
-  right: 8px;
-  gap: 3px;
-  max-width: calc(100% - 16px);
+/* The labelled row sits under the card, where it cannot cover the artwork. */
+.albums-grid .album-card-wrap {
+  flex-direction: column;
 }
 
-.albums-grid .album-card-action,
+.albums-grid .album-card-actions {
+  position: static;
+  justify-content: flex-start;
+  margin-top: 6px;
+}
+
 .albums-grid .album-card-reorder {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
 }
 
 .album-card {
@@ -327,37 +327,31 @@ body.is-dragging-albums * {
   line-height: 1.3;
 }
 
-/* Hidden until the card is hovered or something inside it takes focus. The
-   buttons stay out of the tab order until then via `visibility`, so keyboard
-   users do not tab through four invisible controls per card. */
+/* Always shown: hover-only actions are easy to miss. */
 .album-card-actions {
   position: absolute;
   top: 8px;
   right: 8px;
+  left: 8px;
   /* The hover fan lifts the top print past this row; the stack assigns the
      prints z-index 1–3, so the buttons sit at 4 to stay above the whole fan. */
   z-index: 4;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.12s ease,
-    visibility 0.12s ease;
-}
-
-.album-card-wrap:hover .album-card-actions,
-.album-card-wrap:focus-within .album-card-actions {
-  opacity: 1;
-  visibility: visible;
 }
 
 .album-card-action {
-  display: grid;
-  place-items: center;
-  width: 27px;
-  height: 27px;
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 44px;
+  height: 42px;
+  padding: 0 4px;
+  font-size: 11px;
   border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   border-radius: 8px;
   background: color-mix(in srgb, var(--surface) 82%, transparent);

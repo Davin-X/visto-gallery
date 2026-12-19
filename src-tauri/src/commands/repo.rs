@@ -34,6 +34,8 @@ pub(crate) async fn purge_catalog(db: &SqlitePool) -> Result<(), CommandError> {
         "media_tags",
         "album_items",
         "edit_recipes",
+        "edit_versions",
+        "media_search_index",
         "edit_backups",
         "media_items",
         "albums",
@@ -267,7 +269,14 @@ pub(crate) async fn relink_moved_items_from(
         .execute(&mut *transaction)
         .await
         ?;
-        for table in ["media_tags", "album_items", "edit_recipes", "edit_backups"] {
+        for table in [
+            "media_tags",
+            "album_items",
+            "edit_recipes",
+            "edit_versions",
+            "media_search_index",
+            "edit_backups",
+        ] {
             sqlx::query(sqlx::AssertSqlSafe(format!(
                 "UPDATE {table} SET media_id = ? WHERE media_id = ?"
             )))

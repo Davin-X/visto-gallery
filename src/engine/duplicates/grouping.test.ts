@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 import type { DuplicateGroup, MediaItem } from "../types/media";
-import { buildBurstGroupViews, buildGroupViews, keeperQuality, orderGroup } from "./grouping";
+import {
+  buildBurstGroupViews,
+  buildGroupViews,
+  keeperQuality,
+  keeperReason,
+  orderGroup,
+} from "./grouping";
 import type { SimilarGroup } from "../types/media";
 
 function makeItem(overrides: Partial<MediaItem> & { id: string }): MediaItem {
@@ -173,5 +179,20 @@ describe("buildGroupViews", () => {
     expect(views[0].copies).toHaveLength(1);
     expect(views[0].copies[0].id).toBe("b2");
     expect(views[0].reclaimable).toBe(4800);
+  });
+});
+
+describe("keeperReason", () => {
+  const reason = (a: Partial<MediaItem>, b: Partial<MediaItem>) =>
+    keeperReason(
+      orderGroup([makeItem({ id: "a", ...a }), makeItem({ id: "b", ...b })], "best"),
+      "best",
+    );
+
+  test("names the rule that ordered the keeper first", () => {
+    expect(reason({ extension: "png" }, {})).toBe("Kept for the better format (PNG)");
+    expect(reason({ width: 2000 }, {})).toBe("Kept for the higher resolution");
+    expect(reason({ size: 2000 }, {})).toBe("Kept for the larger file");
+    expect(reason({ createdAt: 1 }, {})).toBe("Kept as the oldest copy");
   });
 });

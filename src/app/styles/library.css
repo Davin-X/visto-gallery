@@ -1019,15 +1019,15 @@
   top: 10px;
   right: 10px;
   z-index: 4;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.5);
   border: 1px solid rgba(255, 255, 255, 0.3);
   color: transparent;
-  opacity: 0;
+  opacity: 0.7;
   transform: scale(0.95);
   transition:
     opacity 0.16s ease,
@@ -1037,16 +1037,11 @@
 }
 
 .gallery-tile:hover .tile-select-check,
+.gallery-tile:focus-within .tile-select-check,
 .gallery-tile.selected .tile-select-check,
 .gallery-tile.inspected .tile-select-check {
   opacity: 1;
   transform: scale(1);
-}
-
-.gallery-grid.layout-grid .gallery-tile.inspected:not(:hover):not(.selected)
-  .tile-select-check:not(:focus-within) {
-  opacity: 0;
-  transform: scale(0.95);
 }
 
 .gallery-tile.selected .tile-select-check {
