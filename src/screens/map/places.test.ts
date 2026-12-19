@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WORLD_VIEW } from "./geometry";
-import { boxesOverlap, labelBox, labelsInView, nearestPlace } from "./places";
+import { boxesOverlap, labelBox, labelsInView, groupByPlace, nearestPlace } from "./places";
 
 const size = { width: 900, height: 500 };
 const width = (text: string) => text.length * 6;
@@ -51,5 +51,16 @@ describe("labelsInView", () => {
     for (const label of labels) {
       expect(boxesOverlap(labelBox(label, width), marker)).toBe(false);
     }
+  });
+});
+
+describe("groupByPlace", () => {
+  it("keeps photos in order under their nearest place", () => {
+    const paris = { latitude: 48.8566, longitude: 2.3522 };
+    const sea = { latitude: -45, longitude: -120 };
+    expect(groupByPlace([paris, sea, paris])).toEqual([
+      ["Paris, France", [paris, paris]],
+      ["Elsewhere", [sea]],
+    ]);
   });
 });

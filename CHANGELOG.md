@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+- Map: the map now fills the window, with photos in a strip underneath grouped by place, larger photo markers, less Antarctica in the world view, a preview you can close, clearer land and sea, and a slimmer zoom toolbar.
+
 ## [0.9.0] - 2026-12-12
 
 ### Changed
