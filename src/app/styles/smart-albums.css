@@ -177,16 +177,10 @@
 }
 
 .smart-album-item {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-}
-
-/* Under the tile, where the labelled buttons cannot cover the artwork. */
-.smart-album-actions {
-  position: static;
-  justify-content: center;
-  margin-top: 4px;
 }
 
 .smart-album-tile {

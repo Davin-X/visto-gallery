@@ -30,7 +30,7 @@ test("smart albums strip is visible, collapsible and expandable", async ({ page 
 
 // Card affordances: the updated date is visible without a right-click, and the
 // action row only exists while the card is hovered or focused.
-test("album cards show the updated date and reveal actions on hover", async ({ page }) => {
+test("album cards show the updated date and hold every action in one menu", async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 900 });
   await page.goto("/harness.html?benchmark=40", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".gallery-tile");
@@ -38,12 +38,15 @@ test("album cards show the updated date and reveal actions on hover", async ({ p
 
   const card = page.locator(".album-card-wrap").first();
   await expect(card.locator(".album-updated")).toContainText("Updated");
-  await expect(card.locator(".album-card-actions")).toBeHidden();
 
-  await card.hover();
-  const actions = card.locator(".album-card-actions");
-  await expect(actions).toBeVisible();
-  await expect(card.getByRole("button", { name: /Play slideshow of/ })).toBeVisible();
-  await expect(card.getByRole("button", { name: /Rename / })).toBeVisible();
-  await expect(card.getByRole("button", { name: /Delete / })).toBeVisible();
+  // Keyboard: open from the button, Escape closes and hands focus back.
+  const more = card.getByRole("button", { name: /More actions for/ });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  for (const name of ["Play slideshow", "Add items…", "Rename album…", "Delete album…"]) {
+    await expect(page.getByRole("menuitem", { name })).toBeVisible();
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(more).toBeFocused();
 });

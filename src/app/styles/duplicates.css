@@ -1747,3 +1747,62 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
+
+/* Recently trashed: a quiet disclosure card under the heading. */
+.trash-history {
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+.trash-history summary {
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trash-history summary:hover {
+  color: var(--text);
+}
+
+.trash-history summary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.trash-history p {
+  margin: 0;
+  padding: 0 14px 12px;
+  color: var(--muted);
+}
+
+.trash-history ul {
+  max-height: 240px;
+  margin: 0;
+  padding: 0 14px 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.trash-history li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+.trash-history-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trash-history-meta {
+  color: var(--muted);
+}

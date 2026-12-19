@@ -49,7 +49,8 @@ test("list rows offer the same actions as the cards and reorder in place", async
   const rows = page.locator(".albums-list-view .list-view-row");
   await expect(rows.nth(0)).toContainText("Benchmark Album 0");
 
-  await rows.nth(0).getByRole("button", { name: "Move Benchmark Album 0 later" }).click();
+  await rows.nth(0).getByRole("button", { name: "More actions for Benchmark Album 0" }).click();
+  await page.getByRole("menuitem", { name: "Move later" }).click();
   await expect(rows.nth(0)).toContainText("Benchmark Album 1");
   await expect(rows.nth(1)).toContainText("Benchmark Album 0");
 

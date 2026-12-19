@@ -7,17 +7,17 @@ import {
   DragIcon,
   GridIcon,
   HeartIcon,
-  PencilIcon,
+  MoreIcon,
   PlayIcon,
   PlusIcon,
   SlideshowIcon,
   SearchIcon,
   SparkleIcon,
   TagIcon,
-  TrashIcon,
   ViewerIcon,
 } from "../design/components/icons";
 import { AlbumPhotoStack } from "../design/components/AlbumPhotoStack";
+import type { ContextMenuItem } from "../design/components/ContextMenu";
 import { MiddleTruncate } from "../design/components/MiddleTruncate";
 import { CachedThumbnail } from "../design/components/CachedThumbnail";
 import { useLibraryStore } from "../engine/stores/useLibraryStore";
@@ -34,18 +34,12 @@ interface AlbumsScreenProps {
   smartAlbums?: SmartAlbum[];
   assetUrl: (path: string) => string;
   onCreateAlbum: () => void;
-  onAlbumContextMenu: (album: AlbumTarget, e: React.MouseEvent) => void;
+  onAlbumContextMenu: (album: AlbumTarget, e: React.MouseEvent, extra?: ContextMenuItem[]) => void;
   onOpenAlbum: (albumId: string) => void;
   onOpenSmartAlbum?: (albumId: string) => void;
   onSmartAlbumContextMenu?: (album: SmartAlbum, e: React.MouseEvent) => void;
   onCreateSmartAlbum?: () => void;
-  onEditSmartAlbum?: (album: SmartAlbum) => void;
-  onDeleteSmartAlbum?: (album: SmartAlbum) => void;
-  /** Same actions as the card's right-click menu, reachable without one. */
   onPlayAlbum?: (albumId: string) => void;
-  onRenameAlbum?: (album: AlbumTarget) => void;
-  onAddItemsToAlbum?: (albumId: string) => void;
-  onDeleteAlbum?: (album: AlbumTarget) => void;
 }
 
 /** Counts in smart-album overviews can arrive undefined; treat anything
@@ -245,6 +239,40 @@ function AlbumsScreen(props: AlbumsScreenProps) {
     };
   }, [dragId]);
 
+  // One menu for the "…" button and right-click, so neither hides an action.
+  const openMenu = (album: AlbumTarget, index: number, e: React.MouseEvent) =>
+    props.onAlbumContextMenu(album, e, [
+      {
+        label: "Play slideshow",
+        icon: <SlideshowIcon size={14} />,
+        onClick: () => props.onPlayAlbum?.(album.id),
+      },
+      {
+        label: "Move earlier",
+        icon: <ChevronUpIcon size={14} />,
+        disabled: albumsSort !== null || index === 0,
+        onClick: () => moveAlbum(album.id, -1),
+      },
+      {
+        label: "Move later",
+        icon: <ChevronDownIcon size={14} />,
+        disabled: albumsSort !== null || index === albums.length - 1,
+        onClick: () => moveAlbum(album.id, 1),
+      },
+    ]);
+  const moreButton = (album: AlbumTarget, index: number) => (
+    <button
+      type="button"
+      className="album-more"
+      title="More actions"
+      aria-label={`More actions for ${album.name}`}
+      aria-haspopup="menu"
+      onClick={(e) => openMenu(album, index, e)}
+    >
+      <MoreIcon size={16} />
+    </button>
+  );
+
   // The film strip shows one row; "View all" expands it into the full
   // multi-row grid. Shown only when there is something to expand into.
   const smartAlbums = props.smartAlbums ?? [];
@@ -406,32 +434,16 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                       </span>
                       <AlbumMeta name={album.name} count={formatAlbumCount(album.itemCount)} />
                     </button>
-                    <div
-                      className="album-card-actions smart-album-actions"
-                      role="group"
-                      aria-label={`${album.name} actions`}
+                    <button
+                      type="button"
+                      className="album-more"
+                      title="More actions"
+                      aria-label={`More actions for ${album.name}`}
+                      aria-haspopup="menu"
+                      onClick={(e) => props.onSmartAlbumContextMenu?.(album, e)}
                     >
-                      <button
-                        type="button"
-                        className="album-card-action"
-                        title="Edit Smart Album"
-                        aria-label={`Edit ${album.name}`}
-                        onClick={() => props.onEditSmartAlbum?.(album)}
-                      >
-                        <PencilIcon size={14} />
-                        <span aria-hidden="true">Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="album-card-action is-danger"
-                        title="Delete Smart Album"
-                        aria-label={`Delete ${album.name}`}
-                        onClick={() => props.onDeleteSmartAlbum?.(album)}
-                      >
-                        <TrashIcon size={14} />
-                        <span aria-hidden="true">Delete</span>
-                      </button>
-                    </div>
+                      <MoreIcon size={16} />
+                    </button>
                   </div>
                 );
               })}
@@ -554,7 +566,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                 key={album.id}
                 role="row"
                 data-album-id={album.id}
-                onContextMenu={(e) => props.onAlbumContextMenu?.(album, e)}
+                onContextMenu={(e) => openMenu(album, index, e)}
               >
                 <button
                   type="button"
@@ -562,7 +574,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                   role="gridcell"
                   aria-label={`Open ${album.name}`}
                   onClick={() => props.onOpenAlbum(album.id)}
-                  onContextMenu={(e) => props.onAlbumContextMenu?.(album, e)}
+                  onContextMenu={(e) => openMenu(album, index, e)}
                 />
                 <button
                   type="button"
@@ -624,74 +636,9 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                 >
                   {album.updatedAt ? formatFileDate(album.updatedAt) : "—"}
                 </span>
-                <div
-                  className="album-card-actions album-list-actions"
-                  role="gridcell"
-                  aria-label={`${album.name} actions`}
-                >
-                  <button
-                    type="button"
-                    className="album-card-action"
-                    title="Play slideshow"
-                    aria-label={`Play slideshow of ${album.name}`}
-                    onClick={() => props.onPlayAlbum?.(album.id)}
-                  >
-                    <SlideshowIcon size={14} />
-                    <span aria-hidden="true">Play</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="album-card-action"
-                    title="Add items"
-                    aria-label={`Add items to ${album.name}`}
-                    onClick={() => props.onAddItemsToAlbum?.(album.id)}
-                  >
-                    <PlusIcon size={14} />
-                    <span aria-hidden="true">Add</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="album-card-action"
-                    title="Move earlier"
-                    aria-label={`Move ${album.name} earlier`}
-                    disabled={albumsSort !== null || index === 0}
-                    onClick={() => moveAlbum(album.id, -1)}
-                  >
-                    <ChevronUpIcon size={14} />
-                    <span aria-hidden="true">Earlier</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="album-card-action"
-                    title="Move later"
-                    aria-label={`Move ${album.name} later`}
-                    disabled={albumsSort !== null || index === albums.length - 1}
-                    onClick={() => moveAlbum(album.id, 1)}
-                  >
-                    <ChevronDownIcon size={14} />
-                    <span aria-hidden="true">Later</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="album-card-action"
-                    title="Rename album"
-                    aria-label={`Rename ${album.name}`}
-                    onClick={() => props.onRenameAlbum?.(album)}
-                  >
-                    <PencilIcon size={14} />
-                    <span aria-hidden="true">Edit</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="album-card-action is-danger"
-                    title="Delete Album"
-                    aria-label={`Delete ${album.name}`}
-                    onClick={() => props.onDeleteAlbum?.(album)}
-                  >
-                    <TrashIcon size={14} />
-                    <span aria-hidden="true">Delete</span>
-                  </button>
-                </div>
+                <span className="album-list-actions" role="gridcell">
+                  {moreButton(album, index)}
+                </span>
               </div>
             ))}
           </div>
@@ -724,7 +671,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                 type="button"
                 className="album-card"
                 onClick={() => props.onOpenAlbum(album.id)}
-                onContextMenu={(e) => props.onAlbumContextMenu?.(album, e)}
+                onContextMenu={(e) => openMenu(album, index, e)}
                 title={`Open ${album.name}`}
               >
                 <span className={`album-cover ${album.photos.length ? "" : "is-empty"}`}>
@@ -745,70 +692,7 @@ function AlbumsScreen(props: AlbumsScreenProps) {
                   <span className="album-updated">Updated {formatFileDate(album.updatedAt)}</span>
                 ) : null}
               </button>
-              <div className="album-card-actions" role="group" aria-label={`${album.name} actions`}>
-                <button
-                  type="button"
-                  className="album-card-action"
-                  title="Play slideshow"
-                  aria-label={`Play slideshow of ${album.name}`}
-                  onClick={() => props.onPlayAlbum?.(album.id)}
-                >
-                  <SlideshowIcon size={14} />
-                  <span aria-hidden="true">Play</span>
-                </button>
-                <button
-                  type="button"
-                  className="album-card-action"
-                  title="Add items"
-                  aria-label={`Add items to ${album.name}`}
-                  onClick={() => props.onAddItemsToAlbum?.(album.id)}
-                >
-                  <PlusIcon size={14} />
-                  <span aria-hidden="true">Add</span>
-                </button>
-                <button
-                  type="button"
-                  className="album-card-action"
-                  title="Move earlier"
-                  aria-label={`Move ${album.name} earlier`}
-                  disabled={albumsSort !== null || index === 0}
-                  onClick={() => moveAlbum(album.id, -1)}
-                >
-                  <ChevronUpIcon size={14} />
-                  <span aria-hidden="true">Earlier</span>
-                </button>
-                <button
-                  type="button"
-                  className="album-card-action"
-                  title="Move later"
-                  aria-label={`Move ${album.name} later`}
-                  disabled={albumsSort !== null || index === albums.length - 1}
-                  onClick={() => moveAlbum(album.id, 1)}
-                >
-                  <ChevronDownIcon size={14} />
-                  <span aria-hidden="true">Later</span>
-                </button>
-                <button
-                  type="button"
-                  className="album-card-action"
-                  title="Rename album"
-                  aria-label={`Rename ${album.name}`}
-                  onClick={() => props.onRenameAlbum?.(album)}
-                >
-                  <PencilIcon size={14} />
-                  <span aria-hidden="true">Edit</span>
-                </button>
-                <button
-                  type="button"
-                  className="album-card-action is-danger"
-                  title="Delete Album"
-                  aria-label={`Delete ${album.name}`}
-                  onClick={() => props.onDeleteAlbum?.(album)}
-                >
-                  <TrashIcon size={14} />
-                  <span aria-hidden="true">Delete</span>
-                </button>
-              </div>
+              {moreButton(album, index)}
             </div>
           ))}
           {albums.length === 0 && (

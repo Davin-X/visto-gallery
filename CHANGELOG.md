@@ -15,6 +15,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sources: no-access state, last scan time and full paths.
 
 ### Changed
+- Albums: one **…** button per card and row holds every album action (also on right-click), replacing the rows of buttons.
+- Clean up: **Recently trashed** sits under the page heading as a card instead of above the page.
 - Sidebar has Browse, Tools and Sources headings; ticking an item also shows it in the inspector; larger text, targets and controls in Settings and Albums.
 - A search or filter with no matches says **No results** instead of "Your library is empty".
 

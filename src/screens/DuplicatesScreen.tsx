@@ -135,7 +135,7 @@ function copyIdsOf(group: FileDuplicateGroup): string[] {
   return group.items.filter((item) => item.id !== keeper).map((item) => item.id);
 }
 
-function DuplicatesScreen(props: DuplicatesScreenProps) {
+function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>) {
   const {
     groups: groupsProp,
     progress: progressProp,
@@ -1086,11 +1086,11 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
     return (
       <div className="feature-page duplicates-page" ref={pageRef}>
         {fileHeading}
+        {props.children}
         {fileBody}
       </div>
     );
   }
-
   const hasGroups = mode === "bursts" ? burstGroups.length > 0 : groups.length > 0;
   const hasVisibleGroups = groupViews.length > 0;
   const isCurrentBusy = mode === "bursts" ? burstBusy : busy;
@@ -1174,7 +1174,7 @@ function DuplicatesScreen(props: DuplicatesScreenProps) {
   return (
     <div className="feature-page duplicates-page" ref={pageRef} onScroll={handleScroll}>
       {pageHeading}
-
+      {props.children}
       {hasGroups && (
         <div className="duplicate-toolbar">
           <div className="duplicate-filter-tabs" role="group" aria-label="Filter by media type">

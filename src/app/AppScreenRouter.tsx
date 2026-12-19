@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from "react";
+import type { ContextMenuItem } from "../design/components/ContextMenu";
 import type { MutableRefObject, RefObject } from "react";
 import { tauri } from "../engine/commands/tauri";
 import { clearEditDraft } from "../engine/stores";
@@ -87,14 +88,10 @@ interface AppScreenRouterProps {
   onLoadMoreQueue: () => unknown;
   playSlideshow: (ids?: string[]) => void;
   playAlbumSlideshow: (albumId: string) => void;
-  openAlbumMenu: (album: AlbumTarget, e: React.MouseEvent) => void;
-  openRenameAlbumDialog: (album: AlbumTarget) => void;
-  setAlbumPendingDelete: (album: AlbumTarget | null) => void;
+  openAlbumMenu: (album: AlbumTarget, e: React.MouseEvent, extra?: ContextMenuItem[]) => void;
   openSmartAlbum: (albumId: string) => Promise<void>;
   openSmartAlbumMenu: (album: SmartAlbum, e: React.MouseEvent) => void;
   openSmartAlbumCreate: () => void;
-  openSmartAlbumEdit: (album: SmartAlbum) => void;
-  deleteSmartAlbum: (album: SmartAlbum) => void;
   setAlbumRemovePending: (pending: { albumId: string; itemIds: string[] } | null) => void;
   copyTagsToFinderForIds: (ids: string[]) => Promise<void>;
   playVideoInBackground: (id?: string, scope?: "library" | "hidden") => void;
@@ -157,13 +154,9 @@ export function AppScreenRouter({
   playSlideshow,
   playAlbumSlideshow,
   openAlbumMenu,
-  openRenameAlbumDialog,
-  setAlbumPendingDelete,
   openSmartAlbum,
   openSmartAlbumMenu,
   openSmartAlbumCreate,
-  openSmartAlbumEdit,
-  deleteSmartAlbum,
   setAlbumRemovePending,
   copyTagsToFinderForIds,
   playVideoInBackground,
@@ -324,13 +317,8 @@ export function AppScreenRouter({
           onCreateAlbum={openAlbumDialog}
           onAlbumContextMenu={openAlbumMenu}
           onPlayAlbum={playAlbumSlideshow}
-          onRenameAlbum={openRenameAlbumDialog}
-          onAddItemsToAlbum={addItemsToAlbum}
-          onDeleteAlbum={setAlbumPendingDelete}
           onSmartAlbumContextMenu={openSmartAlbumMenu}
           onCreateSmartAlbum={openSmartAlbumCreate}
-          onEditSmartAlbum={openSmartAlbumEdit}
-          onDeleteSmartAlbum={deleteSmartAlbum}
           onOpenSmartAlbum={(albumId: string) => void openSmartAlbum(albumId)}
           onOpenAlbum={async (albumId: string) => {
             library.setActiveAlbum(albumId);
@@ -634,68 +622,67 @@ export function AppScreenRouter({
       )}
 
       {screen === "Duplicates" && (
-        <>
-          {duplicatesMode !== "files" && <RecentlyTrashed onRestore={restoreTrashedItems} />}
-          <DuplicatesScreen
-            groups={library.duplicates}
-            scanned={library.duplicatesScanned}
-            burstGroups={library.burstGroups}
-            burstScanned={library.burstScanned}
-            onSetBurstGroups={library.setBurstGroups}
-            onSetBurstScanned={library.setBurstScanned}
-            onClearBursts={library.clearBurstGroups}
-            onScanSimilar={library.scanSimilar}
-            mode={duplicatesMode}
-            onModeChange={setDuplicatesMode}
-            items={library.items}
-            onScan={library.scanDuplicates}
-            onClear={library.clearDuplicates}
-            busy={library.busy}
-            progress={library.progress ?? null}
-            assetUrl={assetUrl}
-            onRequestDeleteItems={(ids: string[]) => {
-              // Gather what the confirmation needs to say *what* is going
-              // away, and what an undo would need to put the files back.
-              const idSet = new Set(ids);
-              // Use the scan on screen: burst picks are not in the exact-duplicate groups.
-              const groups = (
-                duplicatesMode === "bursts" ? library.burstGroups : (library.duplicates ?? [])
-              ) as Array<{ items?: MediaItem[] }>;
-              const itemById = new Map<string, MediaItem>();
-              for (const group of groups) {
-                for (const item of group.items ?? []) itemById.set(item.id, item);
-              }
-              const undoItems = ids
-                .map((id) => itemById.get(id))
-                .filter((item): item is MediaItem => item != null);
-              const movedBytes = undoItems.reduce((total, item) => total + (item.size || 0), 0);
-              const affectedGroups = groups.filter((group) =>
-                (group.items ?? []).some((item) => idSet.has(item.id)),
-              ).length;
-              const summary = `${affectedGroups} group${
-                affectedGroups === 1 ? "" : "s"
-              } · ${ids.length} file${ids.length === 1 ? "" : "s"} · ${formatBytesSimple(
-                movedBytes,
-              )} to Trash`;
-              itemPendingDeleteRef.current = { ids, undoItems, summary };
-              setItemPendingDeleteCount(ids.length);
-              setItemPendingDeleteSummary(summary);
-            }}
-            onHideIds={async (ids: string[]) => {
-              if (!ids.length) return;
-              library.showNotice(`Hiding ${ids.length.toLocaleString()} item(s)…`);
-              await library.setHiddenForIds(ids, true);
-              library.showNotice(`Hidden ${ids.length.toLocaleString()} item(s).`);
-              await library.scanDuplicates();
-            }}
-            onOpenItem={(id: string) => openViewer(id, "Duplicates")}
-            onError={showErrorNotice}
-            onFilesTrashed={() => void library.refresh()}
-            folders={library.folders}
-            scope={library.duplicateScope}
-            onChangeScope={library.setDuplicateScope}
-          />
-        </>
+        <DuplicatesScreen
+          groups={library.duplicates}
+          scanned={library.duplicatesScanned}
+          burstGroups={library.burstGroups}
+          burstScanned={library.burstScanned}
+          onSetBurstGroups={library.setBurstGroups}
+          onSetBurstScanned={library.setBurstScanned}
+          onClearBursts={library.clearBurstGroups}
+          onScanSimilar={library.scanSimilar}
+          mode={duplicatesMode}
+          onModeChange={setDuplicatesMode}
+          items={library.items}
+          onScan={library.scanDuplicates}
+          onClear={library.clearDuplicates}
+          busy={library.busy}
+          progress={library.progress ?? null}
+          assetUrl={assetUrl}
+          onRequestDeleteItems={(ids: string[]) => {
+            // Gather what the confirmation needs to say *what* is going
+            // away, and what an undo would need to put the files back.
+            const idSet = new Set(ids);
+            // Use the scan on screen: burst picks are not in the exact-duplicate groups.
+            const groups = (
+              duplicatesMode === "bursts" ? library.burstGroups : (library.duplicates ?? [])
+            ) as Array<{ items?: MediaItem[] }>;
+            const itemById = new Map<string, MediaItem>();
+            for (const group of groups) {
+              for (const item of group.items ?? []) itemById.set(item.id, item);
+            }
+            const undoItems = ids
+              .map((id) => itemById.get(id))
+              .filter((item): item is MediaItem => item != null);
+            const movedBytes = undoItems.reduce((total, item) => total + (item.size || 0), 0);
+            const affectedGroups = groups.filter((group) =>
+              (group.items ?? []).some((item) => idSet.has(item.id)),
+            ).length;
+            const summary = `${affectedGroups} group${
+              affectedGroups === 1 ? "" : "s"
+            } · ${ids.length} file${ids.length === 1 ? "" : "s"} · ${formatBytesSimple(
+              movedBytes,
+            )} to Trash`;
+            itemPendingDeleteRef.current = { ids, undoItems, summary };
+            setItemPendingDeleteCount(ids.length);
+            setItemPendingDeleteSummary(summary);
+          }}
+          onHideIds={async (ids: string[]) => {
+            if (!ids.length) return;
+            library.showNotice(`Hiding ${ids.length.toLocaleString()} item(s)…`);
+            await library.setHiddenForIds(ids, true);
+            library.showNotice(`Hidden ${ids.length.toLocaleString()} item(s).`);
+            await library.scanDuplicates();
+          }}
+          onOpenItem={(id: string) => openViewer(id, "Duplicates")}
+          onError={showErrorNotice}
+          onFilesTrashed={() => void library.refresh()}
+          folders={library.folders}
+          scope={library.duplicateScope}
+          onChangeScope={library.setDuplicateScope}
+        >
+          <RecentlyTrashed onRestore={restoreTrashedItems} />
+        </DuplicatesScreen>
       )}
 
       {screen === "Settings" && (
