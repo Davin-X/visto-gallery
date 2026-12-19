@@ -140,6 +140,11 @@ export default function MapScreen({
       top: y - 30,
       bottom: y + 30,
     }));
+    // shortcut: fixed sizes of the toolbar and credit in map.css; measure them if either can change.
+    markers.push(
+      { left: size.width - 190, right: size.width, top: 0, bottom: 52 },
+      { left: size.width - 165, right: size.width, top: size.height - 30, bottom: size.height },
+    );
     const paint = () => drawAtlas(canvas, view, size, markers);
     paint();
     const theme = new MutationObserver(paint);
@@ -537,7 +542,7 @@ export default function MapScreen({
                   <div className="photo-map-preview-actions">
                     <button
                       type="button"
-                      className="quiet-button"
+                      className="primary-button"
                       disabled={opening}
                       onClick={() => void openInViewer(selected.id)}
                     >
