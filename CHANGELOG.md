@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Clean up: **Recently trashed** sits under the page heading as a card instead of above the page.
 - Sidebar has Browse, Tools and Sources headings; ticking an item also shows it in the inspector; larger text, targets and controls in Settings and Albums.
 - A search or filter with no matches says **No results** instead of "Your library is empty".
+- Map: the map now fills the window, with photos in a strip underneath grouped by place, larger photo markers, less Antarctica in the world view, a preview you can close, clearer land and sea, and a slimmer zoom toolbar.
 
 ## [0.9.0] - 2026-12-12
 

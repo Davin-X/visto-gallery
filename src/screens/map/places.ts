@@ -97,3 +97,25 @@ export function labelsInView(
   }
   return labels;
 }
+
+const placeNames = new Map<string, string>();
+
+/** Photos under the name of their nearest place, in the order given. */
+export function groupByPlace<T extends { latitude: number; longitude: number }>(
+  photos: T[],
+): [place: string, photos: T[]][] {
+  const groups = new Map<string, T[]>();
+  for (const photo of photos) {
+    // To about 1 km, so a burst from one spot searches the place list once.
+    const key = `${photo.latitude.toFixed(2)},${photo.longitude.toFixed(2)}`;
+    let name = placeNames.get(key);
+    if (name === undefined) {
+      name = nearestPlace(photo.latitude, photo.longitude)?.replace(/^Near /, "") ?? "Elsewhere";
+      placeNames.set(key, name);
+    }
+    const group = groups.get(name);
+    if (group) group.push(photo);
+    else groups.set(name, [photo]);
+  }
+  return [...groups];
+}
