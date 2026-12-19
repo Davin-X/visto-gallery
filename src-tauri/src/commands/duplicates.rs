@@ -9,6 +9,14 @@ use std::sync::Arc;
 use tauri::{Emitter, State, Window};
 
 #[tauri::command]
+pub async fn list_trash_history(
+    catalog: State<'_, crate::Catalog>,
+) -> Result<Vec<super::TrashHistoryItem>, CommandError> {
+    let db = super::get_db(&catalog)?;
+    super::trash_history(&db).await
+}
+
+#[tauri::command]
 pub async fn cancel_find_duplicates(state: State<'_, crate::AppState>) -> Result<(), CommandError> {
     state.duplicate_cancel.cancel_all();
     Ok(())

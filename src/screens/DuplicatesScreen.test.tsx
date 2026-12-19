@@ -140,6 +140,14 @@ describe("DuplicatesScreen", () => {
     expect(selectedSummary()).toContain("0 of 1 extra copies selected");
   });
 
+  it("says a selected keeper would be trashed too", () => {
+    renderScreen([makeGroup([item({ id: "keep", size: 4_200_000 }), item({ id: "copy" })])]);
+
+    fireEvent.click(screen.getByLabelText(/Select keep\.jpg/i));
+
+    expect(selectedSummary()).toContain("1 selected for Trash · includes 1 keeper");
+  });
+
   it("puts a real thumbnail on every sheet of the fan", () => {
     const items = ["a", "b", "c", "d"].map((id) => item({ id }));
 

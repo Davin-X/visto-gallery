@@ -1,4 +1,4 @@
-use super::LibraryFilterDTO;
+use super::{LibraryFilterDTO, SmartRule};
 use crate::errors::CommandError;
 use crate::models::MediaItem;
 use serde::{Deserialize, Serialize};
@@ -44,6 +44,13 @@ pub struct SmartAlbumFilter {
     pub color_label: Option<String>,
     pub camera: Option<String>,
     pub lens: Option<String>,
+    /// AND/OR/NOT rules, combined with each other by `rule_match` and then
+    /// ANDed with the fields above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<Vec<SmartRule>>,
+    #[ts(optional, type = "\"all\" | \"any\"")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_match: Option<String>,
     #[ts(
         optional,
         type = "\"capturedAt\" | \"modifiedAt\" | \"name\" | \"size\" | \"kind\""
@@ -54,7 +61,7 @@ pub struct SmartAlbumFilter {
 }
 
 impl SmartAlbumFilter {
-    fn validate(&self) -> Result<(), CommandError> {
+    pub(crate) fn validate(&self) -> Result<(), CommandError> {
         if let Some(kind) = &self.kind {
             if !matches!(kind.as_str(), "photo" | "video" | "raw") {
                 return Err(CommandError::invalid(format!(
@@ -97,6 +104,14 @@ impl SmartAlbumFilter {
                 )));
             }
         }
+        SmartRule::validate(self.rules.as_deref().unwrap_or_default())?;
+        if let Some(rule_match) = &self.rule_match {
+            if !matches!(rule_match.as_str(), "any" | "all") {
+                return Err(CommandError::invalid(format!(
+                    "Unsupported Smart Album rule match: {rule_match}"
+                )));
+            }
+        }
         if let Some(tag_match) = &self.tag_match {
             if !matches!(tag_match.as_str(), "any" | "all") {
                 return Err(CommandError::invalid(format!(
@@ -131,7 +146,7 @@ impl SmartAlbumFilter {
         Ok(())
     }
 
-    fn to_library_filter(&self) -> LibraryFilterDTO {
+    pub(crate) fn to_library_filter(&self) -> LibraryFilterDTO {
         LibraryFilterDTO {
             kind: self.kind.clone(),
             favorite: self.favorite,
@@ -154,6 +169,8 @@ impl SmartAlbumFilter {
             color_label: self.color_label.clone(),
             camera: self.camera.clone(),
             lens: self.lens.clone(),
+            rules: self.rules.clone(),
+            rule_match: self.rule_match.clone(),
             limit: None,
             cursor: None,
             sort_by: self.sort_by.clone(),

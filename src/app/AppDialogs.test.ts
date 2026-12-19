@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeTrashTargets } from "./AppDialogs";
+import { describeTrashTargets } from "./trashReview";
 
 describe("describeTrashTargets", () => {
   it("names a single item", () => {

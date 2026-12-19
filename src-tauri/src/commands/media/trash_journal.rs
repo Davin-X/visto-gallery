@@ -1,14 +1,16 @@
 //! Keeps a trashed item's catalog rows so Undo can put them back.
 
+use crate::commands::TrashHistoryItem;
 use crate::errors::CommandError;
 
 /// Tables that hold an item's catalog state, with the column that names it.
 /// `media_items` comes first so a restore recreates the item before its rows.
-const JOURNALED_TABLES: [(&str, &str); 5] = [
+const JOURNALED_TABLES: [(&str, &str); 6] = [
     ("media_items", "id"),
     ("album_items", "media_id"),
     ("media_tags", "media_id"),
     ("edit_recipes", "media_id"),
+    ("edit_versions", "media_id"),
     ("edit_backups", "media_id"),
 ];
 
@@ -149,6 +151,35 @@ pub(crate) async fn journaled_mtimes(
     Ok(mtimes)
 }
 
+/// Items trashed through the library that can still be restored, newest first.
+pub(crate) async fn trash_history(
+    db: &sqlx::SqlitePool,
+) -> Result<Vec<TrashHistoryItem>, CommandError> {
+    let rows: Vec<(String, String, i64, i64)> = sqlx::query_as(
+        "SELECT path, json_extract(row_json, '$.name'), json_extract(row_json, '$.size'),
+                MAX(trashed_at)
+         FROM trash_journal
+         WHERE tbl = 'media_items'
+           AND COALESCE(json_extract(row_json, '$.hidden'), 0) = 0
+           AND trashed_at >= CAST(strftime('%s', 'now', ?) AS INTEGER)
+           AND path NOT IN (SELECT path FROM media_items)
+         GROUP BY path ORDER BY MAX(trashed_at) DESC LIMIT 200",
+    )
+    .bind(format!("-{TRASH_JOURNAL_DAYS} days"))
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(path, name, size, trashed_at)| TrashHistoryItem {
+            path,
+            name,
+            size,
+            trashed_at,
+            expires_at: trashed_at + TRASH_JOURNAL_DAYS * 86_400,
+        })
+        .collect())
+}
+
 /// Put back the journaled catalog rows for files Undo returned to `paths`.
 /// If the file was re-imported meanwhile, its albums, tags and edits attach to
 /// that row. Rows whose album or tag was deleted since are skipped.
@@ -236,7 +267,7 @@ pub(crate) async fn restore_journaled_rows(
 
 #[cfg(test)]
 mod tests {
-    use super::{remove_trashed_rows, restore_journaled_rows};
+    use super::{remove_trashed_rows, restore_journaled_rows, trash_history};
 
     async fn catalog() -> sqlx::SqlitePool {
         let options = sqlx::sqlite::SqliteConnectOptions::new()
@@ -259,6 +290,20 @@ mod tests {
             .fetch_one(db)
             .await
             .expect("count")
+    }
+
+    /// The history list has no Touch ID lock, so Hidden names stay out of it.
+    #[tokio::test]
+    async fn trash_history_leaves_out_hidden_items() {
+        let db = catalog().await;
+        sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at, hidden) VALUES ('h1', '/lib/h.jpg', 'h.jpg', 'jpg', 'photo', 4, 1, 1, 1, 1)")
+            .execute(&db)
+            .await
+            .expect("insert");
+        remove_trashed_rows(&db, &["h1".to_string()])
+            .await
+            .expect("trash rows");
+        assert!(trash_history(&db).await.expect("history").is_empty());
     }
 
     /// Undo after Trash must bring back albums, tags, rating, edit recipe and
@@ -284,9 +329,14 @@ mod tests {
         assert_eq!(count(&db, "SELECT COUNT(*) FROM media_items").await, 0);
         assert_eq!(count(&db, "SELECT COUNT(*) FROM album_items").await, 0);
 
+        let history = trash_history(&db).await.expect("history");
+        assert_eq!(history.len(), 1);
+        assert_eq!((history[0].name.as_str(), history[0].size), ("a.jpg", 4));
+
         restore_journaled_rows(&db, &["/lib/a.jpg".to_string()])
             .await
             .expect("restore rows");
+        assert!(trash_history(&db).await.expect("history").is_empty());
         assert_eq!(
             count(
                 &db,

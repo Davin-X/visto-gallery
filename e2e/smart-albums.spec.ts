@@ -1,21 +1,18 @@
 import { expect, test } from "@playwright/test";
 
 // Smart Albums are edited from the Albums screen: the head row owns creation,
-// and each tile reveals edit/delete on hover or focus. The dialog is the only
-// editor — no window.prompt.
-test("smart album tiles reveal edit and delete actions on hover", async ({ page }) => {
+// and each tile's menu holds edit/delete. The dialog is the only editor — no
+// window.prompt.
+test("smart album tiles hold edit and delete in one menu", async ({ page }) => {
   await page.setViewportSize({ width: 1500, height: 900 });
   await page.goto("/harness.html?benchmark=40", { waitUntil: "domcontentloaded" });
   await page.waitForSelector(".gallery-tile");
   await page.getByRole("button", { name: "Albums", exact: true }).click();
 
   const tile = page.locator(".smart-album-item").first();
-  await expect(tile.locator(".smart-album-actions")).toBeHidden();
-
-  await tile.hover();
-  await expect(tile.locator(".smart-album-actions")).toBeVisible();
-  await expect(tile.getByRole("button", { name: /^Edit / })).toBeVisible();
-  await expect(tile.getByRole("button", { name: /^Delete / })).toBeVisible();
+  await tile.getByRole("button", { name: /^More actions for / }).click();
+  await expect(page.getByRole("menuitem", { name: "Edit smart album…" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Delete smart album…" })).toBeVisible();
 });
 
 test("editing a smart album keeps its tile and applies the new definition", async ({ page }) => {
@@ -25,8 +22,8 @@ test("editing a smart album keeps its tile and applies the new definition", asyn
   await page.getByRole("button", { name: "Albums", exact: true }).click();
 
   const tile = page.locator(".smart-album-item", { hasText: "Autumn shots" });
-  await tile.hover();
-  await tile.getByRole("button", { name: "Edit Autumn shots" }).click();
+  await tile.getByRole("button", { name: "More actions for Autumn shots" }).click();
+  await page.getByRole("menuitem", { name: "Edit smart album…" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Edit Smart Album" });
   await expect(dialog).toBeVisible();
@@ -43,8 +40,8 @@ test("editing a smart album keeps its tile and applies the new definition", asyn
   const renamed = page.locator(".smart-album-item", { hasText: "Autumn 2026" });
   await expect(renamed).toHaveCount(1);
 
-  await renamed.hover();
-  await renamed.getByRole("button", { name: "Edit Autumn 2026" }).click();
+  await renamed.getByRole("button", { name: "More actions for Autumn 2026" }).click();
+  await page.getByRole("menuitem", { name: "Edit smart album…" }).click();
   await expect(page.getByRole("dialog").getByLabel("Contains text")).toHaveValue("autumn");
   await expect(
     page.getByRole("dialog").getByRole("button", { name: "5 stars and up" }),

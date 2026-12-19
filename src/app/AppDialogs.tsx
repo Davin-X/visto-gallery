@@ -16,6 +16,7 @@ import type { LibraryFolder, UpdateCheckResult } from "../engine/types/commands"
 import type { DeleteRequest } from "../engine/types/deleteRequest";
 import type { LibraryState } from "../engine/stores/useLibraryStore";
 import type { Screen } from "./screen";
+import { ReviewList, describeTrashTargets } from "./trashReview";
 
 type AlbumDialogMode = "create" | "rename";
 
@@ -626,28 +627,11 @@ export function DeleteAlbumDialog({
   );
 }
 
-/**
- * What the Move to Trash dialog calls the items: the name for one, up to
- * three names, or two names and "N more". Falls back to the count when the
- * items aren't loaded.
- */
-export function describeTrashTargets(count: number, names: string[]): string {
-  const known = names.filter(Boolean);
-  if (known.length === 0 || known.length < Math.min(count, 2)) {
-    return count === 1 ? "1 item" : `${count.toLocaleString()} items`;
-  }
-  const quoted = known.map((name) => `“${name}”`);
-  if (count === 1) return quoted[0];
-  if (count <= 3 && known.length === count) {
-    return `${quoted.slice(0, -1).join(", ")} and ${quoted[quoted.length - 1]}`;
-  }
-  return `${quoted.slice(0, 2).join(", ")} and ${(count - 2).toLocaleString()} more`;
-}
-
 function DeleteItemDialog({
   open,
   count,
   names = [],
+  review,
   summary,
   onClose,
   onConfirm,
@@ -657,6 +641,7 @@ function DeleteItemDialog({
   count: number;
   /** Names of the items going to the Trash, when known. */
   names?: string[];
+  review?: string[];
   /** Optional breakdown shown under the count, e.g. "2 groups · 412 MB". */
   summary?: string | null;
   onClose: () => void;
@@ -689,6 +674,7 @@ function DeleteItemDialog({
           {count === 1 ? "it" : "them"} back from Finder.
         </p>
         {summary ? <p className="delete-album-summary">{summary}</p> : null}
+        {review && <ReviewList paths={review} />}
         <div className="dialog-actions">
           <button type="button" className="quiet-button" onClick={onClose}>
             Cancel
@@ -1047,6 +1033,7 @@ export function AppDialogs(props: AppDialogsProps) {
         open={itemPendingDeleteCount > 0}
         count={itemPendingDeleteCount}
         names={pendingDeleteNames}
+        review={itemPendingDeleteRef.current?.undoItems?.map((item) => item.path)}
         summary={itemPendingDeleteSummary}
         onClose={closeItemDialog}
         onConfirm={confirmDeleteItem}

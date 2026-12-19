@@ -7,8 +7,8 @@ async function openAlbumSlideshow(page: Page, query = "benchmark=12") {
   await page.waitForSelector(".gallery-tile");
   await page.getByRole("button", { name: "Albums", exact: true }).click();
   const card = page.locator(".album-card-wrap").first();
-  await card.hover();
-  await card.getByRole("button", { name: /Play slideshow of/ }).click();
+  await card.getByRole("button", { name: /More actions for/ }).click();
+  await page.getByRole("menuitem", { name: "Play slideshow" }).click();
   await expect(page.locator(".slideshow-overlay")).toBeVisible();
 }
 

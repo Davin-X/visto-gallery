@@ -63,6 +63,9 @@ pub(crate) struct AppState {
     pub(crate) batch_cancel: commands::CancelGroup,
     pub(crate) duplicate_cancel: commands::CancelGroup,
     pub(crate) similar_cancel: commands::CancelGroup,
+    pub(crate) search_index_cancel: commands::CancelGroup,
+    /// Held while the search index is being built.
+    pub(crate) search_index_running: tokio::sync::Mutex<()>,
     /// The last any-file duplicate scan (id -> path), kept in memory only.
     pub(crate) file_duplicates: Mutex<commands::FileDuplicateSession>,
     /// Files and folders Finder handed to the app ("Open With" or a
@@ -83,6 +86,8 @@ impl Default for AppState {
             batch_cancel: commands::CancelGroup::default(),
             duplicate_cancel: commands::CancelGroup::default(),
             similar_cancel: commands::CancelGroup::default(),
+            search_index_cancel: commands::CancelGroup::default(),
+            search_index_running: tokio::sync::Mutex::new(()),
             file_duplicates: Mutex::new(commands::FileDuplicateSession::default()),
             pending_open_paths: Mutex::new(Vec::new()),
             loose_files: commands::LooseFiles::default(),
@@ -445,6 +450,7 @@ pub fn run() {
             update_item_tags,
             move_to_trash,
             restore_trashed_items,
+            list_trash_history,
             reveal_in_finder,
             open_file,
             copy_image,
@@ -488,6 +494,12 @@ pub fn run() {
             render_edited,
             save_exported_file,
             save_edit_recipe,
+            save_edit_version,
+            list_edit_versions,
+            search_index_status,
+            set_search_index_enabled,
+            build_search_index,
+            cancel_search_index,
             get_edit_recipe,
             list_edit_recipes,
             delete_edit_recipe,
@@ -501,6 +513,7 @@ pub fn run() {
             vacuum_catalog,
             // Batch
             batch_export,
+            preview_batch_export,
             choose_export_folder,
             cancel_batch_export,
             // Duplicates

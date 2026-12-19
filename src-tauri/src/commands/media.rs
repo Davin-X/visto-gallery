@@ -1707,6 +1707,6 @@ pub use folder::*;
 #[cfg(test)]
 mod tests;
 mod trash_journal;
-pub(crate) use trash_journal::{remove_trashed_rows, restore_journaled_rows};
+pub(crate) use trash_journal::{remove_trashed_rows, restore_journaled_rows, trash_history};
 #[cfg(test)]
 mod tests_trash;

@@ -1,3 +1,4 @@
+import { defaultSettings } from "../../../engine/types/settings";
 import { CpuIcon, TrashIcon } from "../icons";
 import type { ErrorCode } from "../../../engine/types/commands";
 import { RootPathMapping } from "./RootPathMapping";
@@ -36,6 +37,7 @@ export function AdvancedPanel(props: {
           label="Maximum cache size"
           description="Limit for each cache: thumbnails, and videos converted for playback"
           value={props.maxCacheSize}
+          defaultValue={defaultSettings.maxCacheSizeGB}
           min={1}
           max={50}
           step={1}
@@ -47,6 +49,7 @@ export function AdvancedPanel(props: {
           label="Thumbnail quality"
           description="JPEG quality for generated thumbnails (higher = larger files)"
           value={props.thumbnailQuality}
+          defaultValue={defaultSettings.thumbnailQuality}
           min={50}
           max={100}
           step={5}
@@ -80,6 +83,7 @@ export function AdvancedPanel(props: {
         <h2 className="settings-section-title">
           <CpuIcon size={14} /> Catalog backup
         </h2>
+        <p className="settings-callout">A catalog backup does not include your photos or videos.</p>
         <p className="settings-section-desc">
           Back up albums, tags, ratings, Smart Albums, and library settings in one versioned SQLite
           snapshot. Original media files are never copied or modified, and neither are the originals

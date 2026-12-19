@@ -1,3 +1,4 @@
+import { defaultSettings } from "../../../engine/types/settings";
 import { GearIcon } from "../icons";
 import type { AppSettings } from "../../../engine/types/settings";
 import { SettingsSliderRow } from "./SettingsSliderRow";
@@ -54,6 +55,7 @@ export function GeneralPanel(props: {
           label="Sidebar width"
           description="Adjust the navigation sidebar size"
           value={props.sidebarWidth}
+          defaultValue={defaultSettings.sidebarWidth}
           min={180}
           max={360}
           step={4}
@@ -65,6 +67,7 @@ export function GeneralPanel(props: {
           label="Inspector width"
           description="Adjust the right-hand inspector size"
           value={props.inspectorWidth}
+          defaultValue={defaultSettings.inspectorWidth}
           min={240}
           max={480}
           step={4}
