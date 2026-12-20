@@ -91,22 +91,35 @@ async fn index_pending(
             .unwrap_or_else(|e| Err(e.to_string()));
         let failed = found.is_err();
         let (text, labels) = found.unwrap_or_default();
-        // The opt-in is re-checked in the same statement, so turning it off
-        // while a photo is being read cannot leave that photo's text behind.
-        sqlx::query(
-            "INSERT OR REPLACE INTO media_search_index (media_id, text, labels, failed, media_size) \
-             SELECT ?, ?, ?, ?, ? WHERE EXISTS \
-             (SELECT 1 FROM settings WHERE key = ? AND value = 'true')",
-        )
-        .bind(id)
-        .bind(text)
-        .bind(labels)
-        .bind(failed)
-        .bind(size)
-        .bind(ENABLED_KEY)
-        .execute(db)
-        .await?;
+        // Check opt-in and row existence in the same statement so opting out or
+        // deleting a photo mid-run skips it without aborting the loop.
+        save_entry(db, &id, &text, &labels, failed, size).await?;
     }
+    Ok(())
+}
+
+async fn save_entry(
+    db: &SqlitePool,
+    id: &str,
+    text: &str,
+    labels: &str,
+    failed: bool,
+    size: i64,
+) -> Result<(), CommandError> {
+    sqlx::query(
+        "INSERT OR REPLACE INTO media_search_index (media_id, text, labels, failed, media_size) \
+         SELECT m.id, ?2, ?3, ?4, ?5 FROM media_items m \
+         WHERE m.id = ?1 AND EXISTS \
+         (SELECT 1 FROM settings WHERE key = ?6 AND value = 'true')",
+    )
+    .bind(id)
+    .bind(text)
+    .bind(labels)
+    .bind(failed)
+    .bind(size)
+    .bind(ENABLED_KEY)
+    .execute(db)
+    .await?;
     Ok(())
 }
 
@@ -283,5 +296,18 @@ mod tests {
 
         set_enabled(&db, false).await.expect("off again");
         assert_eq!(counts(&db).await.expect("counts").0, 0);
+    }
+
+    #[tokio::test]
+    async fn skips_photo_deleted_while_being_indexed() {
+        let db = sqlx::SqlitePool::connect("sqlite::memory:")
+            .await
+            .expect("db");
+        sqlx::migrate!().run(&db).await.expect("migrate");
+        set_enabled(&db, true).await.expect("on");
+        save_entry(&db, "gone-mid-run", "text", "labels", false, 1)
+            .await
+            .expect("skip deleted row without FK error");
+        assert_eq!(counts(&db).await.expect("counts"), (0, 0, 0));
     }
 }

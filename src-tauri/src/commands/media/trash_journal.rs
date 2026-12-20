@@ -156,14 +156,17 @@ pub(crate) async fn trash_history(
     db: &sqlx::SqlitePool,
 ) -> Result<Vec<TrashHistoryItem>, CommandError> {
     let rows: Vec<(String, String, i64, i64)> = sqlx::query_as(
-        "SELECT path, json_extract(row_json, '$.name'), json_extract(row_json, '$.size'),
+        "SELECT path,
+                COALESCE(json_extract(row_json, '$.name'), ''),
+                COALESCE(json_extract(row_json, '$.size'), 0),
                 MAX(trashed_at)
          FROM trash_journal
          WHERE tbl = 'media_items'
-           AND COALESCE(json_extract(row_json, '$.hidden'), 0) = 0
            AND trashed_at >= CAST(strftime('%s', 'now', ?) AS INTEGER)
            AND path NOT IN (SELECT path FROM media_items)
-         GROUP BY path ORDER BY MAX(trashed_at) DESC LIMIT 200",
+         GROUP BY path
+         HAVING MAX(CASE WHEN COALESCE(json_extract(row_json, '$.hidden'), 0) != 0 THEN trashed_at ELSE -1 END) < MAX(trashed_at)
+         ORDER BY MAX(trashed_at) DESC LIMIT 200",
     )
     .bind(format!("-{TRASH_JOURNAL_DAYS} days"))
     .fetch_all(db)
@@ -303,6 +306,32 @@ mod tests {
         remove_trashed_rows(&db, &["h1".to_string()])
             .await
             .expect("trash rows");
+        assert!(trash_history(&db).await.expect("history").is_empty());
+    }
+
+    #[tokio::test]
+    async fn trash_history_hides_item_trashed_visible_then_hidden() {
+        let db = catalog().await;
+        sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at, hidden) VALUES ('h2', '/lib/h2.jpg', 'h2.jpg', 'jpg', 'photo', 4, 1, 1, 1, 0)")
+            .execute(&db)
+            .await
+            .expect("insert visible");
+        remove_trashed_rows(&db, &["h2".to_string()])
+            .await
+            .expect("trash visible");
+        sqlx::query(
+            "UPDATE trash_journal SET trashed_at = trashed_at - 10 WHERE path = '/lib/h2.jpg'",
+        )
+        .execute(&db)
+        .await
+        .expect("age visible entry");
+        sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at, hidden) VALUES ('h2b', '/lib/h2.jpg', 'h2.jpg', 'jpg', 'photo', 4, 1, 1, 1, 1)")
+            .execute(&db)
+            .await
+            .expect("insert hidden");
+        remove_trashed_rows(&db, &["h2b".to_string()])
+            .await
+            .expect("trash hidden");
         assert!(trash_history(&db).await.expect("history").is_empty());
     }
 

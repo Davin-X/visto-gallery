@@ -125,11 +125,16 @@ export function SmartRulesEditor({ rules, match, onChange, disabled }: SmartRule
                 {rule.path && !folders.some((folder) => folder.path === rule.path) && (
                   <option value={rule.path}>{rule.path}</option>
                 )}
-                {folders.map((folder) => (
-                  <option key={folder.path} value={folder.path}>
-                    {folder.name}
-                  </option>
-                ))}
+                {folders.map((folder) => {
+                  const duplicate = folders.some(
+                    (other) => other.path !== folder.path && other.name === folder.name,
+                  );
+                  return (
+                    <option key={folder.path} value={folder.path}>
+                      {duplicate ? `${folder.name} — ${folder.path}` : folder.name}
+                    </option>
+                  );
+                })}
               </select>
             ) : (
               <>

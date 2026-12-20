@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { tauri } from "../../engine/commands/tauri";
 import { makeMediaItem } from "../../test/fixtures";
 import { EditReview } from "./EditReview";
+import { cssFilter } from "./editedStyle";
 
 const values = {
   exposure: 10,
@@ -70,5 +71,11 @@ describe("EditReview", () => {
     expect(zoomed).toHaveLength(2);
     expect(zoomed[0]).toContain("scale(1.5)");
     expect(zoomed[1]).toBe(zoomed[0]);
+  });
+
+  it("cools negative warmth smoothly without a 180deg hue flip", () => {
+    expect(cssFilter({ warmth: -1 })).toContain("hue-rotate(-0.2deg)");
+    expect(cssFilter({ warmth: -1 })).not.toContain("180deg");
+    expect(cssFilter({ warmth: 25 })).toContain("hue-rotate(0deg)");
   });
 });

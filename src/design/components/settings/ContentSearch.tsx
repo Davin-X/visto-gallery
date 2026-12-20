@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { tauri } from "../../../engine/commands/tauri";
 import type { SearchIndexStatus } from "../../../engine/types/commands";
 
@@ -6,38 +6,64 @@ import type { SearchIndexStatus } from "../../../engine/types/commands";
 export function ContentSearch() {
   const [status, setStatus] = useState<SearchIndexStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const restartRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (): Promise<SearchIndexStatus | null> => {
     try {
-      setStatus((await tauri.searchIndex.status()) ?? null);
+      const next = (await tauri.searchIndex.status()) ?? null;
+      setStatus(next);
+      return next;
     } catch {
       setStatus(null);
+      return null;
     }
+  }, []);
+
+  const run = useCallback(
+    async (
+      action: () => Promise<void>,
+    ): Promise<{ ok: boolean; status: SearchIndexStatus | null }> => {
+      setError(null);
+      let ok = true;
+      try {
+        await action();
+      } catch (e) {
+        ok = false;
+        setError(e instanceof Error ? e.message : String(e));
+      }
+      return { ok, status: await refresh() };
+    },
+    [refresh],
+  );
+  const build = useCallback(() => {
+    const done = run(() => tauri.searchIndex.build());
+    // Shows the running state while the call is still pending.
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => void refresh(), 200);
+    return done;
+  }, [refresh, run]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
   }, []);
 
   const running = status?.running ?? false;
   useEffect(() => {
     void refresh();
-    if (!running) return;
+    if (!running) {
+      // Finish a queued opt-in that arrived while the previous run was stopping.
+      if (restartRef.current && status?.enabled) {
+        restartRef.current = false;
+        void build();
+      }
+      return;
+    }
     const timer = setInterval(() => void refresh(), 1000);
     return () => clearInterval(timer);
-  }, [refresh, running]);
-
-  const run = async (action: () => Promise<void>) => {
-    setError(null);
-    try {
-      await action();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    await refresh();
-  };
-  const build = () => {
-    const done = run(() => tauri.searchIndex.build());
-    // Shows the running state while the call is still pending.
-    setTimeout(() => void refresh(), 200);
-    return done;
-  };
+  }, [build, refresh, running, status?.enabled]);
 
   if (!status?.supported) return null;
   return (
@@ -86,12 +112,15 @@ export function ContentSearch() {
             checked={status.enabled}
             onChange={(e) => {
               const on = e.target.checked;
-              void run(() => tauri.searchIndex.setEnabled(on)).then(() =>
-                on ? build() : undefined,
-              );
+              if (!on) restartRef.current = false;
+              void run(() => tauri.searchIndex.setEnabled(on)).then(({ ok, status: next }) => {
+                if (!ok || !on) return;
+                if (next?.running) restartRef.current = true;
+                else void build();
+              });
             }}
           />
-          <span className="toggle-slider" />
+          <span className="toggle-track" />
         </label>
       </div>
     </div>
