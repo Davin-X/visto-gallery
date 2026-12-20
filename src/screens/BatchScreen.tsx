@@ -8,6 +8,7 @@ import {
 } from "../design/components/icons";
 import { CachedThumbnail } from "../design/components/CachedThumbnail";
 import { BatchMetadataPanel } from "./batch/BatchMetadataPanel";
+import { BatchOutputPreview } from "./batch/BatchOutputPreview";
 import { BatchPresetSelect } from "./batch/BatchPresetSelect";
 import { useBatchStore } from "../engine/stores/useBatchStore";
 import type { MediaItem } from "../engine/types/media";
@@ -827,36 +828,13 @@ function BatchScreen(props: BatchScreenProps) {
                   ))}
                 </div>
 
-                <div className="batch-summary-preview">
-                  <div className="batch-preview-head">
-                    <b>File names</b>
-                    <small>{total > 6 ? `first 6 of ${total}` : "in order"}</small>
-                  </div>
-                  {items.length === 0 ? (
-                    <div className="batch-preview-empty">
-                      <b>Nothing to preview</b>
-                      <small>Select files in the Library to see their new names.</small>
-                    </div>
-                  ) : (
-                    items.slice(0, 6).map((item, index) => (
-                      <div key={item.id} className="batch-preview-row">
-                        <span className="batch-preview-thumb">
-                          {item.kind === "photo" ? (
-                            <CachedThumbnail itemId={item.id} name={item.name} size={128} />
-                          ) : (
-                            <span>{item.kind === "raw" ? "RAW" : "VID"}</span>
-                          )}
-                        </span>
-                        <span className="batch-preview-name">
-                          <small title={item.name}>{item.name}</small>
-                          <b title={batchPreviewName(item, config.pattern, index, config.format)}>
-                            {batchPreviewName(item, config.pattern, index, config.format)}
-                          </b>
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
+                <BatchOutputPreview
+                  items={items}
+                  config={config}
+                  nameOf={(item, index) =>
+                    batchPreviewName(item, config.pattern, index, config.format)
+                  }
+                />
 
                 {error && <p className="batch-error">{error}</p>}
                 {disabledReason && <p className="batch-hint">{disabledReason}</p>}

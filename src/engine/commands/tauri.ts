@@ -22,6 +22,7 @@ import type {
   ExportResult,
   BatchExportRequest,
   BatchExportResult,
+  BatchPreviewRow,
   BatchMetadataRequest,
   BatchMetadataResult,
   BatchProgressEvent,
@@ -38,8 +39,11 @@ import type {
   EditValues,
   CropState,
   EditRecipe,
+  EditVersion,
+  SearchIndexStatus,
   EditPreset,
   TrashResult,
+  TrashHistoryItem,
   TrashRestoreItem,
   TrashRestoreResult,
   UpdateCheckResult,
@@ -61,6 +65,13 @@ import type { SimilarGroup, SimilarScanOptions } from "../types/media";
 
 // Type-safe command wrappers
 export const tauri = {
+  searchIndex: {
+    status: () => invoke<SearchIndexStatus>("search_index_status"),
+    setEnabled: (enabled: boolean) => invoke<void>("set_search_index_enabled", { enabled }),
+    build: () => invoke<void>("build_search_index"),
+    cancel: () => invoke<void>("cancel_search_index"),
+  },
+
   library: {
     scan: (rootPath: string, force = false): Promise<ScanResult> =>
       invoke("scan_library", { rootPath, force }),
@@ -163,6 +174,8 @@ export const tauri = {
      *  were. Returns the paths actually moved; the caller re-imports them. */
     restoreTrashedItems: (items: TrashRestoreItem[]): Promise<TrashRestoreResult> =>
       invoke("restore_trashed_items", { items }),
+
+    trashHistory: (): Promise<TrashHistoryItem[]> => invoke("list_trash_history"),
 
     cancelMoveToTrash: (): Promise<void> => invoke("cancel_move_to_trash"),
 
@@ -293,6 +306,9 @@ export const tauri = {
     export: (request: BatchExportRequest): Promise<BatchExportResult> =>
       invoke("batch_export", { request }),
 
+    preview: (request: BatchExportRequest): Promise<BatchPreviewRow[]> =>
+      invoke("preview_batch_export", { request }),
+
     editMetadata: (request: BatchMetadataRequest): Promise<BatchMetadataResult> =>
       invoke("batch_edit_metadata", { request }),
 
@@ -392,6 +408,11 @@ export const tauri = {
       history: EditValues[];
       historyIndex: number;
     }) => invoke<EditRecipe>("save_edit_recipe", req),
+
+    saveVersion: (req: { mediaId: string; edits: EditValues; crop: CropState | null }) =>
+      invoke<void>("save_edit_version", req),
+
+    listVersions: (mediaId: string) => invoke<EditVersion[]>("list_edit_versions", { mediaId }),
 
     getRecipe: (mediaId: string) => invoke<EditRecipe | null>("get_edit_recipe", { mediaId }),
 

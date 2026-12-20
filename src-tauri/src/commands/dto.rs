@@ -39,6 +39,10 @@ pub struct LibraryFolder {
     /// False when the folder no longer exists on disk (registered source was
     /// deleted or moved outside the app).
     pub available: bool,
+    /// The folder exists but macOS will not let the app read it.
+    pub access_denied: bool,
+    /// Unix milliseconds of the last scan that walked the whole source.
+    pub last_scanned_at: Option<i64>,
 }
 
 #[derive(Deserialize, Default, TS)]
@@ -76,6 +80,10 @@ pub struct LibraryFilterDTO {
     pub color_label: Option<String>,
     pub camera: Option<String>,
     pub lens: Option<String>,
+    /// Smart Album rules (see `smart_rules`).
+    pub rules: Option<Vec<super::SmartRule>>,
+    #[ts(optional, type = "\"all\" | \"any\"")]
+    pub rule_match: Option<String>,
     pub limit: Option<i32>,
     /// Opaque cursor returned by a previous `get_library_items` page.
     pub cursor: Option<String>,
@@ -219,6 +227,17 @@ pub struct BatchExportProgress {
     pub current_file: String,
 }
 
+/// One file of a batch export dry run.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct BatchPreviewRow {
+    pub id: String,
+    pub output_size: Option<i64>,
+    /// What happens to the file's metadata.
+    pub changes: Vec<String>,
+    pub error: Option<String>,
+}
+
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct BatchExportResult {
@@ -256,6 +275,18 @@ pub struct TrashError {
     /// Stable class of the failure, so the UI can branch without reading text.
     pub code: ErrorCode,
     pub error: String,
+}
+
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct TrashHistoryItem {
+    pub path: String,
+    pub name: String,
+    pub size: i64,
+    /// Unix seconds.
+    pub trashed_at: i64,
+    /// Unix seconds after which the saved albums, tags and edits are dropped.
+    pub expires_at: i64,
 }
 
 #[derive(Serialize, TS)]

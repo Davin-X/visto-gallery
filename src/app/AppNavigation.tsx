@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NowPlaying } from "../design/components/NowPlaying";
 import {
@@ -486,7 +486,7 @@ export function AppSidebar({
       <div className="sidebar-scroll">
         <div className="sidebar-header">
           <div className="sidebar-label">
-            <span className="sidebar-label-text">WORKSPACE</span>
+            <span className="sidebar-label-text">Browse</span>
             <button
               type="button"
               className="sidebar-collapse-toggle"
@@ -508,22 +508,25 @@ export function AppSidebar({
             {NAV_ITEMS.map(({ label, Icon, screens }) => {
               const active = screens.includes(screen);
               return (
-                <button
-                  key={label}
-                  type="button"
-                  className={`nav-item ${label === "Clean up" ? "nav-tools-start" : ""} ${active ? "active" : ""}`}
-                  aria-label={label}
-                  title={label}
-                  aria-current={active ? "page" : undefined}
-                  onClick={() => onOpenScreen(screens[0])}
-                >
-                  <span className="nav-icon">
-                    <Icon size={18} />
-                  </span>
-                  <span>{label}</span>
-                </button>
+                <Fragment key={label}>
+                  {label === "Clean up" && <h2 className="nav-heading">Tools</h2>}
+                  <button
+                    type="button"
+                    className={`nav-item ${active ? "active" : ""}`}
+                    aria-label={label}
+                    title={label}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => onOpenScreen(screens[0])}
+                  >
+                    <span className="nav-icon">
+                      <Icon size={18} />
+                    </span>
+                    <span>{label}</span>
+                  </button>
+                </Fragment>
               );
             })}
+            <h2 className="nav-heading">Sources</h2>
             <button
               type="button"
               className="nav-item nav-sources"
@@ -536,7 +539,7 @@ export function AppSidebar({
               <span className="nav-icon">
                 <FolderIcon size={18} />
               </span>
-              <span>Sources</span>
+              <span>Folders</span>
               <span className="nav-count">{folderCount.toLocaleString()}</span>
             </button>
           </nav>

@@ -19,11 +19,15 @@ mod filter_and_scale_tests {
         .await
         .expect("create media table");
         sqlx::query(
-            "CREATE TABLE library_folders (path TEXT PRIMARY KEY, added_at INTEGER NOT NULL)",
+            "CREATE TABLE library_folders (path TEXT PRIMARY KEY, added_at INTEGER NOT NULL, last_scanned_at INTEGER)",
         )
         .execute(&db)
         .await
         .expect("create library folders table");
+        sqlx::query("CREATE TABLE media_search_index (media_id TEXT, text TEXT, labels TEXT)")
+            .execute(&db)
+            .await
+            .expect("create search index table");
         sqlx::query("CREATE TABLE tags (id TEXT PRIMARY KEY, name TEXT NOT NULL)")
             .execute(&db)
             .await
@@ -199,6 +203,27 @@ mod filter_and_scale_tests {
         .await
         .expect("extension filter query must be valid SQL");
         assert_eq!(none.total_count, Some(0));
+    }
+
+    #[tokio::test]
+    async fn search_matches_recognised_text_and_subjects() {
+        let db = filter_db().await;
+        insert_item(&db, "IMG_0001", "photo", Some(1), 1, None).await;
+        insert_item(&db, "IMG_0002", "photo", Some(2), 2, None).await;
+        sqlx::query("INSERT INTO media_search_index VALUES ('IMG_0002', 'Gate 42', 'beach, sky')")
+            .execute(&db)
+            .await
+            .expect("index row");
+        for query in ["gate 42", "beach"] {
+            let filter = LibraryFilterDTO {
+                query: Some(query.to_string()),
+                limit: Some(10),
+                ..Default::default()
+            };
+            let page = get_library_items_page(&db, filter).await.expect("search");
+            let ids: Vec<String> = page.items.into_iter().map(|i| i.id).collect();
+            assert_eq!(ids, ["IMG_0002"], "{query}");
+        }
     }
 
     #[tokio::test]

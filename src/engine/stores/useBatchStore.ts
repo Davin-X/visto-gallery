@@ -4,6 +4,7 @@ import type { BatchExportRequest, BatchExportResult, EditPreset } from "../types
 import { tauri, events } from "../commands/tauri";
 import { useLibraryStore } from "./useLibraryStore";
 import { lookOf } from "../utils/editLook";
+import type { MediaItem } from "../types/media";
 
 export type BatchFormat = "jpeg" | "png" | "webp" | "heic" | "avif" | "source";
 
@@ -54,6 +55,27 @@ const defaultConfig = {
   preset: null,
 };
 
+/** The request both the preview and the export send, so they cannot drift apart. */
+export function buildBatchRequest(config: BatchState, items: MediaItem[]): BatchExportRequest {
+  return {
+    items: items.map((item, index) => ({
+      id: item.id,
+      sourcePath: item.path,
+      index,
+      kind: item.kind,
+      date: item.capturedAt ?? item.modifiedAt,
+    })),
+    outputFolder: config.outputFolder.trim(),
+    pattern: config.pattern.trim() || defaultConfig.pattern,
+    format: config.format,
+    quality: config.quality / 100,
+    stripMetadata: config.stripMetadata,
+    removeLocation: config.removeLocation,
+    maxDimension: config.maxDimension ?? undefined,
+    look: config.preset ? lookOf(config.preset.edits) : undefined,
+  };
+}
+
 export const useBatchStore = create<BatchState>()(
   devtools(
     (set, get) => ({
@@ -96,8 +118,7 @@ export const useBatchStore = create<BatchState>()(
           });
           return;
         }
-        const { outputFolder, pattern, format, quality, stripMetadata, removeLocation } = get();
-        const { maxDimension, preset } = get();
+        const { outputFolder } = get();
 
         if (items.length === 0) {
           set({
@@ -154,23 +175,7 @@ export const useBatchStore = create<BatchState>()(
         }
 
         try {
-          const request: BatchExportRequest = {
-            items: items.map((item, index) => ({
-              id: item.id,
-              sourcePath: item.path,
-              index,
-              kind: item.kind,
-              date: item.capturedAt ?? item.modifiedAt,
-            })),
-            outputFolder: outputFolder.trim(),
-            pattern: pattern.trim() || defaultConfig.pattern,
-            format,
-            quality: quality / 100,
-            stripMetadata,
-            removeLocation,
-            maxDimension: maxDimension ?? undefined,
-            look: preset ? lookOf(preset.edits) : undefined,
-          };
+          const request = buildBatchRequest(get(), items);
 
           const result = await tauri.batch.export(request);
           clearWatchdog();

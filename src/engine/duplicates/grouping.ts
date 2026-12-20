@@ -18,6 +18,8 @@ export interface GroupView {
   /** Keeper first, then every other copy. */
   ordered: MediaItem[];
   keeper: MediaItem;
+  /** Why the keeper was chosen over the next copy. */
+  keeperReason: string;
   copies: MediaItem[];
   reclaimable: number;
   newest: number;
@@ -85,6 +87,25 @@ export function orderGroup(items: MediaItem[], keeperMode: KeeperMode): MediaIte
   });
 }
 
+/** Name the first rule in `orderGroup` that put the keeper above the runner-up. */
+export function keeperReason([keeper, next]: MediaItem[], keeperMode: KeeperMode): string {
+  if (!next) return "Only copy";
+  if (keeperMode === "best") {
+    const [format, pixels, size] = keeperQuality(keeper);
+    const [nextFormat, nextPixels, nextSize] = keeperQuality(next);
+    if (format !== nextFormat)
+      return `Kept for the better format (${keeper.extension.toUpperCase()})`;
+    if (pixels !== nextPixels) return "Kept for the higher resolution";
+    if (size !== nextSize) return "Kept for the larger file";
+    if (looksLikeCopy(keeper) !== looksLikeCopy(next))
+      return "Kept because its name does not look like a copy";
+  }
+  if (copyOrderValue(keeper) !== copyOrderValue(next))
+    return `Kept as the ${keeperMode === "newest" ? "newest" : "oldest"} copy`;
+  if (keeper.path.length !== next.path.length) return "Kept for the shortest path";
+  return "Copies are equal; first by name is kept";
+}
+
 /** Build the displayed groups: filter by kind, pick a keeper, then sort. */
 export function buildGroupViews(
   groups: DuplicateGroup[],
@@ -99,6 +120,7 @@ export function buildGroupViews(
       group,
       ordered,
       keeper: ordered[0],
+      keeperReason: keeperReason(ordered, keeperMode),
       copies,
       reclaimable: copies.reduce((sum, item) => sum + item.size, 0),
       newest: group.items.reduce((latest, item) => Math.max(latest, copyOrderValue(item)), 0),

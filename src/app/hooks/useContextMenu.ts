@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import type { ContextMenuItem } from "../../design/components/ContextMenu";
 
@@ -17,13 +17,23 @@ export function useContextMenu() {
 
   // Opening our own menu has to cancel the event, otherwise the webview shows
   // its default menu (Reload / Copy / Open in new tab) on top of it.
+  const openerRef = useRef<HTMLElement | null>(null);
   const openContextMenu = useCallback((items: ContextMenuItem[], e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setContextMenu({ items, x: e.clientX, y: e.clientY });
+    // A button pressed from the keyboard has no pointer position: hang the menu
+    // under the button and hand focus back to it on close.
+    const fromKeyboard = e.type === "click" && e.detail === 0;
+    openerRef.current = fromKeyboard ? (e.currentTarget as HTMLElement) : null;
+    const box = openerRef.current?.getBoundingClientRect();
+    setContextMenu({ items, x: box?.left ?? e.clientX, y: box?.bottom ?? e.clientY });
   }, []);
 
-  const closeContextMenu = useCallback(() => setContextMenu(null), []);
+  const closeContextMenu = useCallback(() => {
+    openerRef.current?.focus();
+    openerRef.current = null;
+    setContextMenu(null);
+  }, []);
 
   // Suppress the webview's default menu everywhere else too, so the app never
   // exposes browser chrome. Editable fields keep it, for Paste / Select All.

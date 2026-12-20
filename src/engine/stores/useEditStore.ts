@@ -417,6 +417,13 @@ export const useEditStore = create<EditState>()(
           (hasEditChanges(values, crop) || useDraftMetaStore.getState().ids.has(item.id))
         ) {
           await persistDraft(item.id, values, history, historyIndex, crop);
+          // Leaving a photo is when its edit becomes a version worth keeping.
+          try {
+            await tauri.edit.saveVersion({ mediaId: item.id, edits: values, crop });
+          } catch (error) {
+            // eslint-disable-next-line no-console
+            console.error(`Failed to record a version of ${item.id}:`, error);
+          }
         }
         set({
           item: null,

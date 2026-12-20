@@ -2,7 +2,8 @@ import { useCallback, useRef, useState, type FormEvent } from "react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { useKeyboard } from "../../engine/hooks/useKeyboard";
 import { endOfLocalDay, startOfLocalDay, toDateInputValue } from "../../engine/utils/dateRange";
-import type { SmartAlbumFilter } from "../../engine/types/commands";
+import type { SmartAlbumFilter, SmartRule } from "../../engine/types/commands";
+import { SmartRulesEditor, isRuleComplete } from "./SmartRulesEditor";
 
 /** Fields the dialog edits. Everything else in a saved definition (camera,
  *  lens, colour label, source, sort) is carried through untouched, so editing
@@ -23,6 +24,8 @@ export type Editable = {
   orientation: "landscape" | "portrait" | "square" | undefined;
   dateFrom: number | null;
   dateTo: number | null;
+  rules: SmartRule[];
+  ruleMatch: "all" | "any";
 };
 
 const KINDS: Array<{ value: SmartAlbumFilter["kind"] | undefined; label: string }> = [
@@ -89,6 +92,8 @@ export function editableFrom(filter: SmartAlbumFilter): Editable {
     orientation: filter.orientation,
     dateFrom: filter.dateFrom ?? null,
     dateTo: filter.dateTo ?? null,
+    rules: filter.rules ?? [],
+    ruleMatch: filter.ruleMatch === "any" ? "any" : "all",
   };
 }
 
@@ -112,6 +117,8 @@ export function filterFrom(base: SmartAlbumFilter, draft: Editable): SmartAlbumF
     orientation: draft.orientation,
     dateFrom: draft.dateFrom ?? undefined,
     dateTo: draft.dateTo ?? undefined,
+    rules: draft.rules.length > 0 ? draft.rules : undefined,
+    ruleMatch: draft.rules.length > 1 && draft.ruleMatch === "any" ? "any" : undefined,
   };
 }
 
@@ -518,6 +525,13 @@ export function SmartAlbumDialog({
           </span>
         </div>
 
+        <SmartRulesEditor
+          rules={draft.rules}
+          match={draft.ruleMatch}
+          onChange={(rules, ruleMatch) => patch({ rules, ruleMatch })}
+          disabled={busy}
+        />
+
         <p className="dialog-hint smart-album-summary">{summary}</p>
         {error && (
           <p className="dialog-error" role="alert">
@@ -532,7 +546,9 @@ export function SmartAlbumDialog({
           <button
             type="submit"
             className="primary-button"
-            disabled={!name.trim() || busy || sizeError !== null}
+            disabled={
+              !name.trim() || busy || sizeError !== null || !draft.rules.every(isRuleComplete)
+            }
           >
             {busy
               ? mode === "edit"
@@ -601,6 +617,10 @@ function describeFilter(draft: Editable): string {
     if (from && to) parts.push(`captured between ${from} and ${to}`);
     else if (from) parts.push(`captured on or after ${from}`);
     else if (to) parts.push(`captured on or before ${to}`);
+  }
+  if (draft.rules.length > 0) {
+    const count = `${draft.rules.length} rule${draft.rules.length === 1 ? "" : "s"}`;
+    parts.push(draft.ruleMatch === "any" ? `any of ${count}` : `all of ${count}`);
   }
   return `${parts.join(" · ")}. Updates automatically as the library changes.`;
 }

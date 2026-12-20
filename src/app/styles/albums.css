@@ -36,20 +36,9 @@
   margin-top: 18px;
 }
 
-/* Seven buttons share the row on a regular album card (slideshow, add, two
-   move buttons, rename, delete), so the whole row gets a denser density
-   rather than letting it run off the card. */
-.albums-grid .album-card-actions {
-  top: 8px;
-  right: 8px;
-  gap: 3px;
-  max-width: calc(100% - 16px);
-}
-
-.albums-grid .album-card-action,
 .albums-grid .album-card-reorder {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
 }
 
 .album-card {
@@ -206,7 +195,7 @@
   padding: 11px 12px 12px;
 }
 
-/* Cards are wrapped so the hover action row can sit over the cover without
+/* Cards are wrapped so the "…" button can sit over the cover without
    nesting buttons inside the card's own <button>. */
 .album-card-wrap {
   position: relative;
@@ -214,9 +203,8 @@
   min-width: 0;
 }
 
-/* Drag handle sits in the top-left corner so the hover action row keeps the
-   top-right; same reveal rules so it stays out of the way until it is
-   wanted. */
+/* Drag handle sits in the top-left corner, opposite "…"; hidden until the card
+   is hovered or focused. */
 .album-card-reorder {
   position: absolute;
   top: 8px;
@@ -297,17 +285,6 @@ body.is-dragging-albums * {
   right: -7px;
 }
 
-.album-card-action:disabled {
-  cursor: default;
-  opacity: 0.4;
-}
-
-.album-card-action:disabled:hover {
-  border-color: color-mix(in srgb, var(--line) 70%, transparent);
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
-  color: inherit;
-}
-
 .album-card-wrap > .album-card {
   width: 100%;
 }
@@ -327,62 +304,35 @@ body.is-dragging-albums * {
   line-height: 1.3;
 }
 
-/* Hidden until the card is hovered or something inside it takes focus. The
-   buttons stay out of the tab order until then via `visibility`, so keyboard
-   users do not tab through four invisible controls per card. */
-.album-card-actions {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  /* The hover fan lifts the top print past this row; the stack assigns the
-     prints z-index 1–3, so the buttons sit at 4 to stay above the whole fan. */
-  z-index: 4;
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.12s ease,
-    visibility 0.12s ease;
-}
-
-.album-card-wrap:hover .album-card-actions,
-.album-card-wrap:focus-within .album-card-actions {
-  opacity: 1;
-  visibility: visible;
-}
-
-.album-card-action {
+/* The one action control: always shown (hover-only actions are easy to miss),
+   in the card's corner and a sibling of the card button, never nested in it. */
+.album-more {
   display: grid;
   place-items: center;
-  width: 27px;
-  height: 27px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  background: var(--surface);
   color: var(--text);
   cursor: pointer;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  transition:
-    background 0.12s ease,
-    border-color 0.12s ease,
-    color 0.12s ease;
 }
 
-.album-card-action:hover {
+.album-card-wrap > .album-more,
+.smart-album-item > .album-more {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  /* Above the hover fan, whose prints take z-index 1–3. */
+  z-index: 4;
+}
+
+.album-more:hover {
   border-color: color-mix(in srgb, var(--blue) 45%, var(--line));
-  background: var(--surface);
 }
 
-.album-card-action.is-danger:hover {
-  border-color: color-mix(in srgb, #d6455f 55%, var(--line));
-  background: color-mix(in srgb, #d6455f 12%, var(--surface));
-  color: #c23b54;
-}
-
-.album-card-action:focus-visible {
+.album-more:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }

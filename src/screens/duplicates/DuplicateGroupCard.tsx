@@ -87,7 +87,7 @@ function DuplicateTile({
           {isSelected ? <CheckIcon size={11} /> : null}
         </span>
         <span className={`duplicate-tile-role${isKeeper ? " is-keeper" : ""}`}>
-          {isKeeper ? "Keep" : "Copy"}
+          {isKeeper ? (isSelected ? "Keeper selected" : "Keep") : "Copy"}
         </span>
         {item.kind === "video" && (
           <span className="duplicate-tile-kind">
@@ -214,12 +214,16 @@ export function DuplicateGroupCard({
                   {burst.timeSpanMs != null
                     ? `${(burst.timeSpanMs / 1000).toFixed(1)}s burst`
                     : "burst"}
-                  <span className="duplicate-group-burst-badge">
+                  <span
+                    className="duplicate-group-burst-badge"
+                    title="Visual similarity estimate. These files are not byte-identical copies."
+                  >
                     {Math.round(burst.confidence * 100)}% match
                   </span>
                 </span>
                 <span className="duplicate-group-sub">
-                  {burst.reason} · <b>{formatBytesSimple(view.reclaimable)}</b> reclaimable
+                  {burst.reason} · {view.keeperReason} ·{" "}
+                  <b>{formatBytesSimple(view.reclaimable)}</b> reclaimable
                 </span>
               </>
             ) : (
@@ -233,7 +237,7 @@ export function DuplicateGroupCard({
                   {view.ordered.length} identical copies
                 </span>
                 <span className="duplicate-group-sub">
-                  {formatBytesSimple(group.size)} each ·{" "}
+                  {formatBytesSimple(group.size)} each · {view.keeperReason} ·{" "}
                   <b>{formatBytesSimple(view.reclaimable)}</b> reclaimable
                 </span>
               </>

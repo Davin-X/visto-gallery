@@ -9,6 +9,7 @@ export function SettingsSliderRow({
   max,
   step,
   unit,
+  defaultValue,
   ariaLabel,
   onChange,
 }: {
@@ -19,6 +20,7 @@ export function SettingsSliderRow({
   max: number;
   step: number;
   unit: string;
+  defaultValue: number;
   ariaLabel: string;
   onChange: (value: number) => void;
 }) {
@@ -42,9 +44,37 @@ export function SettingsSliderRow({
           aria-label={ariaLabel}
         />
         <span className="settings-slider-value">
-          {value}
+          {/* Commits on blur or Enter, so a half-typed number is not clamped. */}
+          <input
+            key={value}
+            type="number"
+            className="settings-slider-number"
+            aria-label={`${ariaLabel} value`}
+            min={min}
+            max={max}
+            step={step}
+            defaultValue={value}
+            onBlur={(e) => {
+              const typed = e.target.value === "" ? value : Number(e.target.value);
+              const next = Math.min(max, Math.max(min, typed));
+              e.target.value = String(next);
+              if (next !== value) onChange(next);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+          />
           {unit}
         </span>
+        <button
+          type="button"
+          className="quiet-button"
+          aria-label={`Reset ${ariaLabel}`}
+          disabled={value === defaultValue}
+          onClick={() => onChange(defaultValue)}
+        >
+          Reset
+        </button>
       </div>
     </div>
   );
