@@ -27,9 +27,14 @@ export function RecentlyTrashed({ onRestore }: RecentlyTrashedProps) {
 
   const restore = async (item: TrashHistoryItem) => {
     setBusyPath(item.path);
-    await onRestore([item]);
-    await load();
-    setBusyPath(null);
+    try {
+      await onRestore([item]);
+      await load();
+    } catch (reason) {
+      setError(describeError(reason));
+    } finally {
+      setBusyPath(null);
+    }
   };
 
   return (

@@ -7,7 +7,7 @@ export function cssFilter(values: Partial<EditValues>) {
     `brightness(${100 + (values.exposure || 0) + (values.shadows || 0) * 0.22 + (values.highlights || 0) * 0.1}%)`,
     `contrast(${100 + (values.contrast || 0) - (values.shadows || 0) * 0.08 + (values.highlights || 0) * 0.12}%)`,
     `saturate(${100 + (values.saturation || 0)}%)`,
-    `sepia(${Math.abs(warmth) * 0.004})`,
-    `hue-rotate(${warmth < 0 ? 180 : 0}deg)`,
+    `sepia(${warmth > 0 ? warmth * 0.004 : 0})`,
+    `hue-rotate(${warmth < 0 ? warmth * 0.2 : 0}deg)`,
   ].join(" ");
 }

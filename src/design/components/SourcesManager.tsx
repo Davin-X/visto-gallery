@@ -241,16 +241,6 @@ export function SourcesManager(props: {
               />
             </div>
           )}
-          {folders.length > 0 && (
-            <label>
-              <input
-                type="checkbox"
-                checked={fullPaths}
-                onChange={(e) => setFullPaths(e.target.checked)}
-              />{" "}
-              Full paths
-            </label>
-          )}
           {onRescan && (
             <button
               className="secondary-button"
@@ -340,7 +330,17 @@ export function SourcesManager(props: {
             <thead>
               <tr>
                 <th scope="col" aria-sort={sort.column === "name" ? sort.direction : undefined}>
-                  {sortHeader("name", "Source")}
+                  <div className="sources-col-header">
+                    {sortHeader("name", "Source")}
+                    <button
+                      type="button"
+                      className="sources-path-toggle"
+                      aria-pressed={fullPaths}
+                      onClick={() => setFullPaths((v) => !v)}
+                    >
+                      Full paths
+                    </button>
+                  </div>
                 </th>
                 <th
                   scope="col"

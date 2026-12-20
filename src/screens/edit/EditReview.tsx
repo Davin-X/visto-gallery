@@ -63,9 +63,13 @@ export function EditReview({
   };
 
   const restore = async (version: EditVersion) => {
-    await onSetValues(version.edits);
-    await onSetCrop(version.crop ?? NO_CROP);
-    setHistory(undefined);
+    try {
+      await onSetValues(version.edits);
+      await onSetCrop(version.crop ?? NO_CROP);
+      setHistory(undefined);
+    } catch (e) {
+      setError(String(e));
+    }
   };
 
   return (
@@ -225,6 +229,7 @@ function SideBySide({
               drag.current = { x: e.clientX, y: e.clientY };
             }}
             onPointerUp={() => (drag.current = null)}
+            onPointerCancel={() => (drag.current = null)}
           >
             <div style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}>
               <img src={src} alt={`${name}, ${side.label}`} draggable={false} style={side.style} />
