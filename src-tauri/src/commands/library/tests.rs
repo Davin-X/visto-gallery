@@ -712,13 +712,20 @@ mod inspect_open_files_tests {
     async fn folder_listing_needs_the_opened_file_and_puts_it_first() {
         let root = std::env::temp_dir().join(format!("visto-open-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&root).unwrap();
-        let (a, b, note) = (root.join("a.jpg"), root.join("b.jpg"), root.join("note.txt"));
+        let (a, b, note) = (
+            root.join("a.jpg"),
+            root.join("b.jpg"),
+            root.join("note.txt"),
+        );
         for file in [&a, &b, &note] {
             fs::write(file, b"x").unwrap();
         }
         let grants = GrantedPaths::default();
         let loose = LooseFiles::default();
-        let (a_path, b_path) = (a.to_string_lossy().to_string(), b.to_string_lossy().to_string());
+        let (a_path, b_path) = (
+            a.to_string_lossy().to_string(),
+            b.to_string_lossy().to_string(),
+        );
 
         // Nothing was opened, so neither the file nor its folder can be listed.
         assert!(list_granted_folder(&a_path, &grants, &loose).await.is_err());
@@ -734,6 +741,15 @@ mod inspect_open_files_tests {
 
         let folder = grant_folder_of_granted_file(&b_path, &grants).unwrap();
         assert!(grants.covers(std::path::Path::new(&folder)));
+
+        // The folder is granted now, but a granted folder must not open its parent.
+        let parent = root.parent().unwrap().to_string_lossy().to_string();
+        let folder_path = root.to_string_lossy().to_string();
+        assert!(list_granted_folder(&folder_path, &grants, &loose)
+            .await
+            .is_err());
+        assert!(grant_folder_of_granted_file(&folder_path, &grants).is_err());
+        assert!(!grants.covers(std::path::Path::new(&parent)));
         let _ = fs::remove_dir_all(&root);
     }
 }

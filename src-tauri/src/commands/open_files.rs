@@ -81,7 +81,8 @@ pub(crate) async fn list_granted_folder(
     let opened = PathBuf::from(path);
     // Only the exact file Finder handed over opens its folder, never a path the
     // page names on its own.
-    if !grants.is_exact(&opened) {
+    // is_file: a granted folder is exact too, and must not open its parent.
+    if !opened.is_file() || !grants.is_exact(&opened) {
         return Err(CommandError::path(format!(
             "'{path}' was not opened with the app."
         )));
@@ -91,16 +92,19 @@ pub(crate) async fn list_granted_folder(
     };
     let now = super::now_ms();
     let items = tokio::task::spawn_blocking(move || {
-        let mut siblings: Vec<MediaItem> = std::fs::read_dir(&folder)
+        let mut paths: Vec<PathBuf> = std::fs::read_dir(&folder)
             .into_iter()
             .flatten()
             .flatten()
             .map(|entry| entry.path())
             .filter(|candidate| *candidate != opened)
-            .filter_map(|candidate| inspect_media_file(&candidate, now).map(|(item, _, _)| item))
             .collect();
-        siblings.sort_by(|a, b| a.name.cmp(&b.name));
-        siblings.truncate(MAX_FOLDER_SIBLINGS);
+        paths.sort_by_key(|path| path.file_name().map(|n| n.to_string_lossy().to_lowercase()));
+        // Inspect in name order and stop at the cap, so a huge folder is not fully read.
+        let siblings = paths
+            .iter()
+            .filter_map(|candidate| inspect_media_file(candidate, now).map(|(item, _, _)| item))
+            .take(MAX_FOLDER_SIBLINGS);
         let mut items: Vec<MediaItem> = inspect_media_file(&opened, now)
             .map(|(item, _, _)| item)
             .into_iter()
@@ -131,7 +135,7 @@ pub(crate) fn grant_folder_of_granted_file(
     grants: &GrantedPaths,
 ) -> Result<String, CommandError> {
     let file = Path::new(path);
-    if !grants.is_exact(file) {
+    if !file.is_file() || !grants.is_exact(file) {
         return Err(CommandError::path(format!(
             "'{path}' was not opened with the app."
         )));
