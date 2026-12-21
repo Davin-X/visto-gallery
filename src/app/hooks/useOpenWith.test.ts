@@ -10,6 +10,11 @@ const mocks = vi.hoisted(() => ({
   inspectOpenFiles: vi.fn(async (paths: string[]) =>
     paths.map((path, index) => makeMediaItem({ id: `loose-${index}`, path, name: "a.jpg" })),
   ),
+  listOpenFileFolder: vi.fn(async (path: string) => [
+    makeMediaItem({ id: "opened", path, name: "a.jpg" }),
+    makeMediaItem({ id: "next", path: "/Users/me/Pictures/b.jpg", name: "b.jpg" }),
+  ]),
+  grantOpenFileFolder: vi.fn(async (path: string) => path.slice(0, path.lastIndexOf("/"))),
   onOpenPathsPending: vi.fn(async (_callback: () => void) => () => {}),
   includeItem: vi.fn(),
   setScreen: vi.fn(),
@@ -22,6 +27,8 @@ vi.mock("../../engine/commands/tauri", () => ({
     library: {
       takePendingOpenPaths: mocks.takePendingOpenPaths,
       inspectOpenFiles: mocks.inspectOpenFiles,
+      listOpenFileFolder: mocks.listOpenFileFolder,
+      grantOpenFileFolder: mocks.grantOpenFileFolder,
     },
   },
   events: {
@@ -94,9 +101,18 @@ describe("useOpenWith", () => {
     expect(openViewer).not.toHaveBeenCalled();
 
     const action = noticeAction(showNotice);
-    expect(action?.label).toBe("Add folder");
+    expect(action?.label).toBe("View all in folder");
     action?.run();
-    expect(importPaths).toHaveBeenLastCalledWith(["/Users/me/Pictures"]);
+    await waitFor(() => expect(openLoose).toHaveBeenCalledTimes(2));
+    expect(openLoose).toHaveBeenLastCalledWith([
+      expect.objectContaining({ path: "/Users/me/Pictures/a.jpg" }),
+      expect.objectContaining({ path: "/Users/me/Pictures/b.jpg" }),
+    ]);
+
+    expect(action?.alt?.label).toBe("Add folder");
+    action?.alt?.run();
+    await waitFor(() => expect(importPaths).toHaveBeenLastCalledWith(["/Users/me/Pictures"]));
+    expect(mocks.grantOpenFileFolder).toHaveBeenCalledWith("/Users/me/Pictures/a.jpg");
   });
 
   it("plays a file inside a source as a library item", async () => {

@@ -16,6 +16,8 @@ export interface AlbumTarget {
 export interface NoticeAction {
   label: string;
   run: () => void;
+  /** A second button beside the first, for a notice with two choices. */
+  alt?: { label: string; run: () => void };
 }
 
 export type ShowNotice = (text: string, code?: ErrorCode, action?: NoticeAction) => void;
