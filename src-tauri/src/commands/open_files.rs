@@ -96,6 +96,8 @@ pub(crate) async fn list_granted_folder(
             .into_iter()
             .flatten()
             .flatten()
+            // A symlink could point outside the granted folder.
+            .filter(|entry| entry.file_type().is_ok_and(|kind| !kind.is_symlink()))
             .map(|entry| entry.path())
             .filter(|candidate| *candidate != opened)
             .collect();

@@ -720,6 +720,9 @@ mod inspect_open_files_tests {
         for file in [&a, &b, &note] {
             fs::write(file, b"x").unwrap();
         }
+        // A symlink in the folder must not be listed: it may point outside it.
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&a, root.join("link.jpg")).unwrap();
         let grants = GrantedPaths::default();
         let loose = LooseFiles::default();
         let (a_path, b_path) = (
