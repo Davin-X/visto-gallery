@@ -20,6 +20,13 @@ updates:
       - dependency-name: "eslint"
         update-types:
           - "version-update:semver-major"
+    # One PR a week for all minor and patch bumps; majors stay separate so
+    # their breaking changes get their own review.
+    groups:
+      npm-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - "dependencies"
       - "npm"
@@ -36,6 +43,13 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 10
+    # One PR a week for all minor and patch bumps; majors stay separate so
+    # their breaking changes get their own review.
+    groups:
+      cargo-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
     labels:
       - "dependencies"
       - "rust"
