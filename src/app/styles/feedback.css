@@ -43,6 +43,19 @@
     border-color 0.15s ease;
 }
 
+/* The main action of a notice stands out; extra actions stay outlined. */
+.toast-action-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+
+.toast-action-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  filter: brightness(1.1);
+}
+
 .toast-action:hover {
   background: var(--surface-3);
   border-color: var(--text);

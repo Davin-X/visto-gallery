@@ -23,7 +23,7 @@ export function NoticeToast() {
       {library.noticeAction ? (
         <button
           type="button"
-          className="toast-action"
+          className="toast-action toast-action-primary"
           onClick={(event) => {
             event.stopPropagation();
             library.noticeAction?.run();
