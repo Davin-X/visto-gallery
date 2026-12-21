@@ -1,3 +1,4 @@
+import type { ContextMenuItem } from "../../design/components/ContextMenu";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { useLibraryStore } from "../../engine/stores";
@@ -202,7 +203,11 @@ export function useAlbumDialogs({
     }
   };
 
-  const openAlbumMenu = (album: AlbumTarget, e: React.MouseEvent) => {
+  const openAlbumMenu = (
+    album: AlbumTarget,
+    e: React.MouseEvent,
+    extra: ContextMenuItem[] = [],
+  ) => {
     openContextMenu(
       [
         {
@@ -217,6 +222,7 @@ export function useAlbumDialogs({
         },
         { label: "Rename album…", onClick: () => openRenameAlbumDialog(album) },
         { label: "Add items…", onClick: () => addItemsToAlbum(album.id) },
+        ...extra,
         { divider: true },
         {
           label: "Delete album…",

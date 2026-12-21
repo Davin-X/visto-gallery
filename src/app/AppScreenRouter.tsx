@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from "react";
+import type { ContextMenuItem } from "../design/components/ContextMenu";
 import type { MutableRefObject, RefObject } from "react";
 import { tauri } from "../engine/commands/tauri";
 import { clearEditDraft } from "../engine/stores";
@@ -15,6 +16,7 @@ import VideoPlayerScreen from "../screens/VideoPlayerScreen";
 import BatchScreen from "../screens/BatchScreen";
 import AlbumsScreen from "../screens/AlbumsScreen";
 import DuplicatesScreen, { type ScanMode } from "../screens/DuplicatesScreen";
+import { RecentlyTrashed } from "../screens/duplicates/RecentlyTrashed";
 import { SettingsScreen } from "../design/components/SettingsScreen";
 import type { LibraryFolder, LibraryStats, SmartAlbum } from "../engine/types/commands";
 import type { LibraryState } from "../engine/stores/useLibraryStore";
@@ -51,6 +53,7 @@ interface AppScreenRouterProps {
   itemPendingDeleteRef: MutableRefObject<DeleteRequest | null>;
   setItemPendingDeleteCount: (count: number) => void;
   setItemPendingDeleteSummary: (summary: string | null) => void;
+  restoreTrashedItems: (items: { path: string; name: string; size: number }[]) => Promise<void>;
   requestLooseDelete: (item: MediaItem) => void;
   setFolderPendingRemove: (folder: LibraryFolder | null) => void;
   setRemoveAllSourcesDialogOpen: (open: boolean) => void;
@@ -85,14 +88,10 @@ interface AppScreenRouterProps {
   onLoadMoreQueue: () => unknown;
   playSlideshow: (ids?: string[]) => void;
   playAlbumSlideshow: (albumId: string) => void;
-  openAlbumMenu: (album: AlbumTarget, e: React.MouseEvent) => void;
-  openRenameAlbumDialog: (album: AlbumTarget) => void;
-  setAlbumPendingDelete: (album: AlbumTarget | null) => void;
+  openAlbumMenu: (album: AlbumTarget, e: React.MouseEvent, extra?: ContextMenuItem[]) => void;
   openSmartAlbum: (albumId: string) => Promise<void>;
   openSmartAlbumMenu: (album: SmartAlbum, e: React.MouseEvent) => void;
   openSmartAlbumCreate: () => void;
-  openSmartAlbumEdit: (album: SmartAlbum) => void;
-  deleteSmartAlbum: (album: SmartAlbum) => void;
   setAlbumRemovePending: (pending: { albumId: string; itemIds: string[] } | null) => void;
   copyTagsToFinderForIds: (ids: string[]) => Promise<void>;
   playVideoInBackground: (id?: string, scope?: "library" | "hidden") => void;
@@ -120,6 +119,7 @@ export function AppScreenRouter({
   setItemPendingDeleteCount,
   setItemPendingDeleteSummary,
   requestLooseDelete,
+  restoreTrashedItems,
   setFolderPendingRemove,
   setRemoveAllSourcesDialogOpen,
   rescanSources,
@@ -154,13 +154,9 @@ export function AppScreenRouter({
   playSlideshow,
   playAlbumSlideshow,
   openAlbumMenu,
-  openRenameAlbumDialog,
-  setAlbumPendingDelete,
   openSmartAlbum,
   openSmartAlbumMenu,
   openSmartAlbumCreate,
-  openSmartAlbumEdit,
-  deleteSmartAlbum,
   setAlbumRemovePending,
   copyTagsToFinderForIds,
   playVideoInBackground,
@@ -237,7 +233,11 @@ export function AppScreenRouter({
           activeAlbum={library.activeAlbum}
           albums={library.albums}
           onInspectItem={library.inspectItem}
-          onToggleSelect={library.toggleSelection}
+          onToggleSelect={(id: string) => {
+            // Ticking an item inspects it, so the panel shows what was just picked.
+            if (!library.selectedIds.includes(id)) library.inspectItem(id);
+            library.toggleSelection(id);
+          }}
           onSelectRange={library.selectRange}
           onSetSelection={library.setSelectedIds}
           onToggleSelectAll={library.toggleSelectAll}
@@ -317,13 +317,8 @@ export function AppScreenRouter({
           onCreateAlbum={openAlbumDialog}
           onAlbumContextMenu={openAlbumMenu}
           onPlayAlbum={playAlbumSlideshow}
-          onRenameAlbum={openRenameAlbumDialog}
-          onAddItemsToAlbum={addItemsToAlbum}
-          onDeleteAlbum={setAlbumPendingDelete}
           onSmartAlbumContextMenu={openSmartAlbumMenu}
           onCreateSmartAlbum={openSmartAlbumCreate}
-          onEditSmartAlbum={openSmartAlbumEdit}
-          onDeleteSmartAlbum={deleteSmartAlbum}
           onOpenSmartAlbum={(albumId: string) => void openSmartAlbum(albumId)}
           onOpenAlbum={async (albumId: string) => {
             library.setActiveAlbum(albumId);
@@ -685,7 +680,9 @@ export function AppScreenRouter({
           folders={library.folders}
           scope={library.duplicateScope}
           onChangeScope={library.setDuplicateScope}
-        />
+        >
+          <RecentlyTrashed onRestore={restoreTrashedItems} />
+        </DuplicatesScreen>
       )}
 
       {screen === "Settings" && (

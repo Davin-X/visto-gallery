@@ -26,7 +26,7 @@
 }
 
 /* Inline expand/collapse toggle for the left sidebar. Sits in the sidebar's
-   WORKSPACE row: right of the label when expanded, and in the label's own
+   BROWSE row: right of the label when expanded, and in the label's own
    slot (left) when collapsed, so the nav list never moves vertically. */
 .sidebar-collapse-toggle {
   display: grid;
@@ -89,7 +89,7 @@
      so it escapes both .sidebar's and .sidebar-scroll's overflow clipping
      and paints above .main-content. No overflow override is needed — the
      sidebar keeps its normal scroll containment. */
-  /* WORKSPACE hides on collapse; the toggle takes its slot on the left at
+  /* BROWSE hides on collapse; the toggle takes its slot on the left at
      the same height, so the nav list in the header never shifts. */
   .app-body.sidebar-collapsed .sidebar-label-text {
     display: none;
@@ -216,11 +216,11 @@
   align-items: center;
   justify-content: space-between;
   /* Fixed row height in both states so the nav list below never shifts
-     up or down when WORKSPACE hides and the toggle takes its place. */
+     up or down when BROWSE hides and the toggle takes its place. */
   height: 26px;
   min-height: 26px;
   padding: 0 12px;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -288,21 +288,10 @@
 /* Sources is where the photos come from, not a screen: a line sets it apart. */
 .nav-sources {
   position: relative;
-  margin-top: 17px;
 }
 .nav-sources .nav-icon {
   color: var(--accent-text);
 }
-.nav-sources::before {
-  content: "";
-  position: absolute;
-  top: -11px;
-  right: 0;
-  left: 0;
-  height: 1px;
-  background: var(--line);
-}
-
 .sidebar-section-label {
   margin-bottom: 8px;
   color: var(--faint);
@@ -502,6 +491,20 @@
   font-size: 13px;
   font-weight: 500;
 }
-.nav-tools-start {
-  margin-top: 8px;
+.nav-heading {
+  margin: 10px 0 0;
+  padding: 8px 12px 2px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.app-body.sidebar-collapsed .nav-heading {
+  /* Only the rule stays in the icon rail; the text is still read aloud. */
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  color: transparent;
 }

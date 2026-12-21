@@ -167,6 +167,8 @@ async fn new_path_for(
                 "UPDATE media_tags SET media_id = ? WHERE media_id = ?",
                 "UPDATE album_items SET media_id = ? WHERE media_id = ?",
                 "UPDATE edit_recipes SET media_id = ? WHERE media_id = ?",
+                "UPDATE edit_versions SET media_id = ? WHERE media_id = ?",
+                "UPDATE media_search_index SET media_id = ? WHERE media_id = ?",
                 "UPDATE edit_backups SET media_id = ? WHERE media_id = ?",
             ] {
                 sqlx::query(statement)

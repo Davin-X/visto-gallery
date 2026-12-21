@@ -51,6 +51,9 @@ export function drawAtlas(
   context.fill(shapes, "evenodd");
   context.strokeStyle = css.getPropertyValue("--map-coast").trim();
   context.stroke(shapes);
+  // Antarctica's data stops at the pole; carry it down instead of ending on a ruled line.
+  context.fillStyle = css.getPropertyValue("--map-land").trim();
+  context.fillRect(-180, 89.5, 360, 180);
   context.restore();
   drawLabels(context, css, view, size, markers);
 }

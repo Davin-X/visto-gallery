@@ -60,7 +60,7 @@ Use VoiceOver on the native app and record the exact output where it differs fro
 
 ## Native integration
 
-- [ ] Fresh/default profile does not contact GitHub for updates until user opts in.
+- [ ] Fresh profile checks for updates while open and shows an Update badge when a new release is available. Turning off automatic checks in Privacy stops scheduled checks, while manual checks remain available.
 - [ ] `VistoGallery > Check for Updates…` works manually.
 - [ ] `VistoGallery > Check for Updates…` announces result visually and to VoiceOver.
 - [ ] Watcher starts after app restart for registered sources.
@@ -70,7 +70,7 @@ Use VoiceOver on the native app and record the exact output where it differs fro
 - [ ] Removing a source stops watching or displays a clear failure notice.
 - [ ] Full Disk Access denial or inaccessible source produces an actionable message.
 - [ ] A bundled build appears in Finder > Open With for a JPEG, a RAW file and an MP4 — and not for an unsupported file type.
-- [ ] Double-clicking a photo opens it in the viewer, imports only that file, and leaves the sidebar sources unchanged until **Add folder** is chosen.
+- [ ] Opening a supported file from Finder shows it in the viewer or player and leaves the catalog and sources unchanged.
 - [ ] Opening a file while VistoGallery is already running reuses the open window and plays it, with no second copy in the Dock.
 - [ ] Settings → General → Default apps, **Use VistoGallery** for Photos shows the heads-up, then one macOS dialog per type not already set; keeping the current app in one skips the rest, and the row and notice match what Finder now does.
 - [ ] **Use Preview** switches the photo types back, and the row updates after a change made in Finder's Get Info once the window is focused again.
@@ -82,10 +82,12 @@ Use VoiceOver on the native app and record the exact output where it differs fro
 - [ ] Refusing the Automation prompt still deletes: the fallback (NSFileManager) trashes the files and logs that Finder automation is unavailable.
 - [ ] A trashed photo appears in Finder > Trash and "Put Back" restores it to its original folder when the Finder path was used.
 - [ ] Cancelling mid-batch keeps already-moved files out of the catalog and reports the remainder as not moved.
+- [ ] On an isolated demo catalog, Trash a tagged and rated photo from an album. Restore it from Recently trashed and confirm that the app restores its catalog details.
 - [ ] Settings → Save Backup creates a versioned snapshot.
 - [ ] Settings → Restore Backup validates before confirmation; malformed file fails without changing library.
 - [ ] Valid restore recovers albums/tags/ratings after restart.
-- [ ] Missing/moved source paths are reported; root-path mapping preview is required before applying.
+- [ ] Missing or moved source paths are reported. Root path mapping shows a preview before applying.
+- [ ] With a backed-up demo catalog, open it in a build that applies a new migration, then open it in an older build. Verify the mismatch message and confirm that the compatible build opens it again. See [catalog recovery](CATALOG.md#migration-mismatch).
 
 ## Performance
 

@@ -569,3 +569,31 @@
 .sources-remove-all:not(:disabled) {
   color: var(--danger);
 }
+
+.smart-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.smart-rule select,
+.smart-rule input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.smart-rule input {
+  width: 90px;
+}
+
+.smart-rule .smart-rule-source {
+  flex: 1;
+  min-width: 0;
+}

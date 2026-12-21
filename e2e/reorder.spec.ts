@@ -17,17 +17,24 @@ test("Move earlier / Move later buttons reorder album cards", async ({ page }) =
     "Benchmark Album 2",
   ]);
 
-  // The action row only exists while the card is hovered or focused.
-  await page.locator(".albums-grid .album-card-wrap").first().hover();
-  await page.getByRole("button", { name: "Move Benchmark Album 0 later" }).click();
+  const cards = page.locator(".albums-grid .album-card-wrap");
+  const openMenu = (i: number) =>
+    cards
+      .nth(i)
+      .getByRole("button", { name: /More actions for/ })
+      .click();
+  const item = (name: string) => page.getByRole("menuitem", { name });
+
+  await openMenu(0);
+  await item("Move later").click();
   expect((await names()).slice(0, 3)).toEqual([
     "Benchmark Album 1",
     "Benchmark Album 0",
     "Benchmark Album 2",
   ]);
 
-  await page.locator(".albums-grid .album-card-wrap").nth(1).hover();
-  await page.getByRole("button", { name: "Move Benchmark Album 0 earlier" }).click();
+  await openMenu(1);
+  await item("Move earlier").click();
   expect((await names()).slice(0, 3)).toEqual([
     "Benchmark Album 0",
     "Benchmark Album 1",
@@ -35,10 +42,11 @@ test("Move earlier / Move later buttons reorder album cards", async ({ page }) =
   ]);
 
   // Edge cards cannot move further in the direction they are already on.
-  await page.locator(".albums-grid .album-card-wrap").first().hover();
-  await expect(page.getByRole("button", { name: "Move Benchmark Album 0 earlier" })).toBeDisabled();
-  await page.locator(".albums-grid .album-card-wrap").nth(5).hover();
-  await expect(page.getByRole("button", { name: "Move Benchmark Album 5 later" })).toBeDisabled();
+  await openMenu(0);
+  await expect(item("Move earlier")).toBeDisabled();
+  await page.keyboard.press("Escape");
+  await openMenu(5);
+  await expect(item("Move later")).toBeDisabled();
 });
 
 test("dragging an album card by its handle reorders the grid", async ({ page }) => {

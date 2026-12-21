@@ -124,9 +124,11 @@ export function LibraryInspector({
                 {selectedCount > 1 && isSelected ? "SELECTED · INSPECTING" : "INSPECTING"}
               </small>
               <h2 title={name}>{name}</h2>
-              {selectedCount > 1 && (
+              {selectedCount > (isSelected ? 1 : 0) && (
                 <span className="inspector-selection-note">
-                  {selectedCount.toLocaleString()} selected · details for this one
+                  {selectedCount.toLocaleString()} selected ·{" "}
+                  {isSelected ? "details for this one" : "this item is not among them"}. Buttons
+                  here change only {name}.
                 </span>
               )}
             </div>
@@ -270,6 +272,9 @@ export function LibraryInspector({
                 ) : (
                   <PlayIcon size={16} />
                 )}
+                <span aria-hidden="true">
+                  {playingId === sel.id && isPlaying ? "Pause" : "Play"}
+                </span>
               </button>
             )}
             <button
@@ -281,6 +286,7 @@ export function LibraryInspector({
               aria-pressed={!!sel.favorite}
             >
               <HeartIcon size={16} filled={!!sel.favorite} />
+              <span aria-hidden="true">Favorite</span>
             </button>
             <button
               type="button"
@@ -290,6 +296,7 @@ export function LibraryInspector({
               title={sel.hidden ? "Unhide" : "Hide"}
             >
               {sel.hidden ? <EyeOffIcon size={16} /> : <EyeIcon size={16} />}
+              <span aria-hidden="true">{sel.hidden ? "Unhide" : "Hide"}</span>
             </button>
             {onToggleSelect && (
               <button
@@ -301,6 +308,7 @@ export function LibraryInspector({
                 aria-pressed={isSelected}
               >
                 <CheckIcon size={16} />
+                <span aria-hidden="true">{isSelected ? "Selected" : "Select"}</span>
               </button>
             )}
           </div>
@@ -347,6 +355,7 @@ export function LibraryInspector({
                       onClick={() => props.onSetColorLabelForIds([sel.id], active ? null : color)}
                     >
                       <span className={`ctx-dot ctx-dot-${color}`} />
+                      <span aria-hidden="true">{label}</span>
                     </button>
                   );
                 })}

@@ -1,5 +1,6 @@
 import { ChevronDownIcon, LockIcon, ShieldIcon } from "../icons";
 import { useHiddenLockStore } from "../../../engine/stores/useHiddenLockStore";
+import { ContentSearch } from "./ContentSearch";
 import { tauri } from "../../../engine/commands/tauri";
 
 export function PrivacyPanel(props: {
@@ -52,6 +53,8 @@ export function PrivacyPanel(props: {
         </div>
       </div>
 
+      <ContentSearch />
+
       <div className="settings-row">
         <div className="settings-row-label">
           <b>Check for updates automatically</b>
@@ -80,7 +83,10 @@ export function PrivacyPanel(props: {
           <span className="settings-row-desc">
             Hidden asks for Touch ID or your Mac password before it shows anything, and its count is
             not shown while locked. It locks again when the screen locks or the window closes.{" "}
-            {lockSummary} Hidden files are not encrypted and stay in their folders.
+            {lockSummary}
+          </span>
+          <span className="settings-callout">
+            Hidden is not encryption: hidden files stay readable in their folders.
           </span>
         </div>
         <div className="settings-row-control">

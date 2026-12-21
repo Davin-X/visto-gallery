@@ -306,10 +306,10 @@ function LibraryScreen(props: LibraryScreenProps) {
         props.dateFrom != null ||
         props.dateTo != null,
       );
-  const clearRefinements = () => {
-    if (props.hiddenView) library.clearHiddenFilters();
-    else library.clearFilters();
-  };
+  // A search or filter that matches nothing also leaves no items loaded.
+  const libraryEmpty = props.hasItems === false && !hasActiveRefinements;
+  const clearRefinements = () =>
+    (props.hiddenView ? library.clearHiddenFilters : library.clearFilters)();
   // The date chip needs a short, self-describing label because it is the only
   // place the range is shown once the Filters panel closes.
   const dateFilterLabel = (() => {
@@ -356,7 +356,7 @@ function LibraryScreen(props: LibraryScreenProps) {
         <span>
           {albumEmpty ? (
             <AlbumsIcon size={30} />
-          ) : props.hasItems === false ? (
+          ) : libraryEmpty ? (
             <ImageOffIcon size={28} />
           ) : (
             <SearchIcon size={28} />
@@ -367,14 +367,14 @@ function LibraryScreen(props: LibraryScreenProps) {
             ? props.albumDragOver
               ? "Drop to add to this album"
               : "This album is empty"
-            : props.hasItems === false
+            : libraryEmpty
               ? "Your library is empty"
-              : "No items match"}
+              : "No results"}
         </b>
         <p>
           {albumEmpty
             ? "Drag files here or use Add Items. You can also select photos in Library and choose Add to album."
-            : props.hasItems === false
+            : libraryEmpty
               ? "Add a folder to start indexing photos and videos."
               : "Nothing in this view matches your search or filters."}
         </p>
@@ -399,13 +399,13 @@ function LibraryScreen(props: LibraryScreenProps) {
               Browse Library
             </button>
           </div>
-        ) : props.hasItems === false ? (
+        ) : libraryEmpty ? (
           <button className="primary-button" type="button" onClick={() => props.onImportFolder?.()}>
             <PlusIcon size={14} /> Add a folder
           </button>
         ) : (
           <button type="button" onClick={clearRefinements}>
-            Clear filters
+            Clear search and filters
           </button>
         )}
       </div>

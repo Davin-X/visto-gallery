@@ -24,8 +24,8 @@ Not supported: Windows, Linux, iPad, and web browsers other than the bundled app
 
 - Every control is reachable with <kbd>Tab</kbd>, and focus rings are drawn on buttons, inputs, selects and textareas.
 - Dialogs trap focus while open and return it to the control that opened them.
-- The library grid responds to arrow keys, including moving between rows.
-- <kbd>⌘</kbd> <kbd>/</kbd> lists every shortcut in the app. The main ones are in the [README](./README.md#keyboard-shortcuts).
+- The library grid responds to arrow keys, including moving between rows. See the [shortcut reference](./README.md#keyboard-shortcuts) for browsing, selection and playback.
+- <kbd>⌘</kbd> <kbd>/</kbd> lists every shortcut in the app. It includes shortcuts for the Library, viewer and player.
 - <kbd>Esc</kbd> closes the viewer, inspector, popover or dialog.
 - Hidden items reveal on press-and-hold with the pointer; <kbd>Space</kbd> and <kbd>Enter</kbd> do the same on a focused tile.
 
@@ -51,7 +51,7 @@ Not supported: Windows, Linux, iPad, and web browsers other than the bundled app
 - **The video player and slideshow** use custom controls. The video timeline is a native slider that speaks the position ("1:05 of 3:20") and responds to arrow keys, but it has not been checked with VoiceOver yet.
 - **Drag and drop** (files onto the window, photos onto an album) has button alternatives on both paths, but the drop targets themselves are not keyboard operable.
 - **Editing** (crop, rotate, exposure) is pointer-driven. Values can be typed or reset with the keyboard, but the canvas itself cannot be dragged or fine-tuned without a pointer.
-- **Motion in the viewer** (zoom and pan) is not reduced by Reduce Motion; only decorative transitions are.
+- **Motion in the viewer.** Reduce Motion shortens decorative transitions. On the Map it also disables eased zoom and inertial panning. Viewer zoom and pan still respond directly to input.
 
 ## Reporting a barrier
 

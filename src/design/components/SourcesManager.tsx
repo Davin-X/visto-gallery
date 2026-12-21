@@ -44,6 +44,7 @@ export function SourcesManager(props: {
   const libraryBusy = useLibraryStore((s) => s.busy);
   const setActiveSource = useLibraryStore((s) => s.setActiveSource);
   const [query, setQuery] = useState("");
+  const [fullPaths, setFullPaths] = useState(false);
   const [showPastePath, setShowPastePath] = useState(false);
   const [pastePath, setPastePath] = useState("");
   const [pasting, setPasting] = useState(false);
@@ -329,7 +330,17 @@ export function SourcesManager(props: {
             <thead>
               <tr>
                 <th scope="col" aria-sort={sort.column === "name" ? sort.direction : undefined}>
-                  {sortHeader("name", "Source")}
+                  <div className="sources-col-header">
+                    {sortHeader("name", "Source")}
+                    <button
+                      type="button"
+                      className="sources-path-toggle"
+                      aria-pressed={fullPaths}
+                      onClick={() => setFullPaths((v) => !v)}
+                    >
+                      Full paths
+                    </button>
+                  </div>
                 </th>
                 <th
                   scope="col"
@@ -378,18 +389,27 @@ export function SourcesManager(props: {
                               {folder.name}
                             </span>
                             {missing ? (
-                              <span className="sources-missing">Missing</span>
+                              <span
+                                className="sources-missing"
+                                title={
+                                  folder.accessDenied
+                                    ? "Allow access in System Settings › Privacy & Security › Files and Folders, then rescan."
+                                    : undefined
+                                }
+                              >
+                                {folder.accessDenied ? "No access" : "Missing"}
+                              </span>
                             ) : viewing ? (
                               <span className="sources-active">Viewing</span>
                             ) : null}
                           </span>
                           <button
                             type="button"
-                            className="sources-path"
+                            className={fullPaths ? "sources-path is-full" : "sources-path"}
                             title={folder.path}
                             aria-label={
                               missing
-                                ? `Missing folder: ${folder.path}`
+                                ? `${folder.accessDenied ? "No access to" : "Missing"} folder: ${folder.path}`
                                 : `Show ${folder.path} in Finder`
                             }
                             onClick={() => {
@@ -397,8 +417,13 @@ export function SourcesManager(props: {
                             }}
                             disabled={missing}
                           >
-                            {compactPath(folder.path)}
+                            {fullPaths ? folder.path : compactPath(folder.path)}
                           </button>
+                          {folder.lastScannedAt != null && (
+                            <span className="sources-scanned">
+                              Last scanned {new Date(folder.lastScannedAt).toLocaleString()}
+                            </span>
+                          )}
                         </span>
                       </span>
                     </td>
@@ -406,7 +431,7 @@ export function SourcesManager(props: {
                     <td className="sources-num">{formatBytes(folder.totalSize)}</td>
                     <td className="sources-actions">
                       <div className="sources-row-actions">
-                        {missing ? (
+                        {missing && !folder.accessDenied ? (
                           <button
                             type="button"
                             className="sources-row-view"

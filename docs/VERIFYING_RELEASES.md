@@ -1,6 +1,6 @@
 # Verifying a release
 
-Releases from 0.4.0 on publish these. The `.asc` file is attached only when the release key is configured, and no release so far has one:
+Check the files attached to the release you downloaded. The detached `.asc` signature is available when the release key is configured.
 
 | File | What it proves |
 |---|---|
@@ -21,7 +21,7 @@ shasum -a 256 -c SHA256SUMS.txt
 
 ## 2. GPG signature
 
-Skip this step if the release has no `.asc` file. No release so far has one; use the checksum and build provenance instead.
+Use this step when the release includes an `.asc` file. Every download can be checked against its published checksum and build provenance.
 
 Import the release key once:
 
@@ -55,16 +55,16 @@ This checks the attestation the release workflow produced: the artifact came fro
 
 ## 4. macOS Gatekeeper
 
-`spctl` answers a different question — whether Apple has checked the app — and it is honest about the current state:
+Use macOS Gatekeeper to check how the installed app was signed and whether macOS accepts it.
 
 ```bash
 spctl -a -vvv -t install /Applications/VistoGallery.app
 ```
 
-VistoGallery ships without an Apple Developer ID certificate, so Gatekeeper refuses it on first launch and the app must be allowed in **System Settings → Privacy & Security → Open Anyway** (or `xattr -dr com.apple.quarantine`, see the README). That is the macOS trust chain, and checksums, GPG signatures and attestations do not substitute for it: they prove *what* you downloaded, not that Apple has reviewed it. Once a Developer ID certificate is enrolled, the DMG is signed and notarized in the same workflow and this section will say *accepted, source=Notarized Developer ID*.
+A notarized build reports `accepted` with `source=Notarized Developer ID`. For an ad-hoc signed build, verify the release files first. If macOS blocks the app on initial launch, use **System Settings → Privacy & Security → Open Anyway** for VistoGallery.
 
 ## What each layer does not cover
 
 - **Checksums** are only as trustworthy as the page you got them from. Compare against the release page, not a mirror.
 - **The GPG key** proves authorship of the artifact, not that the code is safe. Read the source if that matters.
-- **Provenance** proves the build was reproducible-by-workflow, not that the workflow was trustworthy at that moment — for that, check the workflow file at the tag.
+- **Provenance** identifies the repository, workflow and ref that produced the artifact. Review the workflow at that ref when assessing how the artifact was built.

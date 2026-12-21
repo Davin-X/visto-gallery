@@ -59,6 +59,34 @@ pub fn probe_dimensions(
     None
 }
 
+/// Length of an MP4/MOV in milliseconds from the movie header; `None` for other
+/// containers and for headers that do not say.
+// shortcut: ISOBMFF only, so MKV/AVI/WebM never match duration rules; probe
+// them with ffprobe if that matters.
+pub fn movie_duration_ms(path: &Path) -> Option<i64> {
+    if !is_movie(path) {
+        return None;
+    }
+    movie_header_duration(&read_box_file(path, b"moov")?)
+}
+
+fn movie_header_duration(moov: &[u8]) -> Option<i64> {
+    let header = child(moov, b"mvhd")?;
+    let (timescale, duration) = if *header.first()? == 1 {
+        let ticks = header.get(24..32)?.try_into().ok()?;
+        (be_u32(header, 20)?, u64::from_be_bytes(ticks))
+    } else {
+        let ticks = be_u32(header, 16)?;
+        // All ones means "unknown".
+        (
+            be_u32(header, 12)?,
+            if ticks == u32::MAX { 0 } else { ticks as u64 },
+        )
+    };
+    let ms = duration.checked_mul(1000)?.checked_div(timescale as u64)?;
+    i64::try_from(ms).ok().filter(|ms| *ms > 0)
+}
+
 /// One ISOBMFF box inside a byte slice: its type and its payload.
 struct BoxRef<'a> {
     kind: [u8; 4],
@@ -514,5 +542,17 @@ mod tests {
         let out = "/x/a.cr2\n  pixelWidth: 6000\n  pixelHeight: 4000\n";
         assert_eq!(parse_sips_dimensions(out), Some((6000, 4000)));
         assert_eq!(parse_sips_dimensions("<nil>"), None);
+    }
+
+    #[test]
+    fn reads_the_movie_header_duration() {
+        let mut header = vec![0u8; 20];
+        header[12..16].copy_from_slice(&600u32.to_be_bytes());
+        header[16..20].copy_from_slice(&1500u32.to_be_bytes());
+        let mut moov = 28u32.to_be_bytes().to_vec();
+        moov.extend_from_slice(b"mvhd");
+        moov.extend_from_slice(&header);
+        assert_eq!(super::movie_header_duration(&moov), Some(2500));
+        assert_eq!(super::movie_header_duration(&[]), None);
     }
 }

@@ -839,6 +839,7 @@ function App() {
       }
     >
       <AppScreenRouter
+        restoreTrashedItems={deletion.restoreTrashedItems}
         screen={screen}
         changeLibraryLayout={changeLibraryLayout}
         library={library}
@@ -893,13 +894,9 @@ function App() {
         playSlideshow={playSlideshow}
         playAlbumSlideshow={playAlbumSlideshow}
         openAlbumMenu={albums.openAlbumMenu}
-        openRenameAlbumDialog={albums.openRenameAlbumDialog}
-        setAlbumPendingDelete={albums.setAlbumPendingDelete}
         openSmartAlbum={albums.openSmartAlbum}
         openSmartAlbumMenu={albums.openSmartAlbumMenu}
         openSmartAlbumCreate={albums.openSmartAlbumCreate}
-        openSmartAlbumEdit={albums.openSmartAlbumEdit}
-        deleteSmartAlbum={albums.confirmDeleteSmartAlbum}
         setAlbumRemovePending={albums.setAlbumRemovePending}
         copyTagsToFinderForIds={copyTagsToFinderForIds}
       />

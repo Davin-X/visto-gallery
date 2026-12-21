@@ -35,7 +35,7 @@ export function useDeleteFlow({
   // backend also restores their albums, tags, ratings and edit history. Best effort — entries that cannot be found in the
   // Trash are reported rather than silently skipped.
   const restoreTrashedItems = useCallback(
-    async (items: MediaItem[]) => {
+    async (items: Pick<MediaItem, "path" | "name" | "size">[]) => {
       try {
         const result = await tauri.items.restoreTrashedItems(
           items.map((item) => ({ path: item.path, name: item.name, size: item.size })),
@@ -150,5 +150,6 @@ export function useDeleteFlow({
     deleteItemDialogRef,
     confirmDeleteItem,
     requestLooseDelete,
+    restoreTrashedItems,
   };
 }

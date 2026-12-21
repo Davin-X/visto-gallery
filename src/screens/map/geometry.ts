@@ -11,13 +11,18 @@ export interface MapSize {
   height: number;
 }
 
-export const WORLD_VIEW: MapView = { latitude: 0, longitude: 0, zoom: 1 };
+// The overview leaves out most of Antarctica: 145 degrees, about 60°S to 85°N.
+export const WORLD_VIEW: MapView = { latitude: 12.5, longitude: 0, zoom: 1 };
+const WORLD_HEIGHT = 145;
 export const MAX_ZOOM = 32;
-const MAP_PADDING = 20;
+const MAP_PADDING = 0;
 
 export function mapScale({ width, height }: MapSize, zoom: number): number {
   return (
-    Math.max(0, Math.min((width - 2 * MAP_PADDING) / 360, (height - 2 * MAP_PADDING) / 180)) * zoom
+    Math.max(
+      0,
+      Math.min((width - 2 * MAP_PADDING) / 360, (height - 2 * MAP_PADDING) / WORLD_HEIGHT),
+    ) * zoom
   );
 }
 
@@ -63,7 +68,7 @@ export function clustersInView(photos: PhotoLocation[], view: MapView, size: Map
   const halfWidth = size.width / 2;
   const halfHeight = size.height / 2;
   const clusters = new Map<string, Cluster>();
-  const cellSize = 48;
+  const cellSize = 72;
   const edgePad = 16;
   for (const photo of photos) {
     const x = halfWidth + (photo.longitude - view.longitude) * scale;

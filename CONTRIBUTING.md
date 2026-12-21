@@ -42,7 +42,9 @@ Frontend edits reload instantly. Rust edits rebuild and relaunch the app.
 
 To try the interface without the Rust backend, open `http://localhost:5173/harness.html` while `npm run dev` is running. The harness uses fixture data, so anything that needs the backend (scanning, thumbnails, editing) won't work there.
 
-> **Your real catalog.** A dev build uses the same catalog as the installed app: `~/Library/Application Support/com.vistogallery.desktop/visto-gallery.db`. A branch that adds a migration upgrades that file, and older builds then refuse to open it. Copy the folder somewhere safe before running a branch with schema changes.
+> **Back up your catalog before testing a migration.** A dev build shares the installed app’s catalog. Quit every copy and back up the full Application Support folder before testing a branch with new migrations. Use the browser harness for fixture-only frontend work. See [Catalog, backups and recovery](./docs/CATALOG.md).
+
+To build a standalone app bundle for local testing, run `npm run tauri build -- --bundles app`. Tauri writes the app under the release target’s `bundle/macos/` directory.
 
 ## Checks
 

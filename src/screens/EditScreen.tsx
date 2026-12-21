@@ -30,6 +30,8 @@ import { formatBytesSimple } from "../engine/utils/mediaTypes";
 /* ===== Dedicated Edit Icons ===== */
 
 import { EditControls } from "./edit/EditControls";
+import { EditReview } from "./edit/EditReview";
+import { cssFilter } from "./edit/editedStyle";
 import { ASPECT_RATIO_OPTIONS } from "./edit/aspectRatios";
 import type { EditScreenProps } from "./edit/types";
 
@@ -189,14 +191,7 @@ function EditScreen(props: EditScreenProps) {
   const savedDraftItems = useDraftItems(draftIds);
 
   const previewValues = showOriginalPreview ? initialEdits : values;
-  const warmth = Number(previewValues.warmth || 0);
-  const previewFilter = [
-    `brightness(${100 + (previewValues.exposure || 0) + (previewValues.shadows || 0) * 0.22 + (previewValues.highlights || 0) * 0.1}%)`,
-    `contrast(${100 + (previewValues.contrast || 0) - (previewValues.shadows || 0) * 0.08 + (previewValues.highlights || 0) * 0.12}%)`,
-    `saturate(${100 + (previewValues.saturation || 0)}%)`,
-    `sepia(${Math.abs(warmth) * 0.004})`,
-    `hue-rotate(${warmth < 0 ? 180 : 0}deg)`,
-  ].join(" ");
+  const previewFilter = cssFilter(previewValues);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
   const updateNaturalDimensions = useCallback((img: HTMLImageElement | null) => {
@@ -1151,7 +1146,6 @@ function EditScreen(props: EditScreenProps) {
 
               <span className="canvas-divider" aria-hidden="true" />
 
-              {/* Before / After Compare Button */}
               <button
                 type="button"
                 className={`compare-btn ${showOriginalPreview ? "active" : ""}`}
@@ -1162,6 +1156,7 @@ function EditScreen(props: EditScreenProps) {
                 <EyeCompareIcon size={14} />
                 <span>{showOriginalPreview ? "Show edited" : "Compare"}</span>
               </button>
+              <EditReview {...props} item={props.item} values={values} crop={crop} />
             </div>
           )}
         </main>

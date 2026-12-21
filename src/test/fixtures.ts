@@ -56,6 +56,8 @@ export function makeLibraryFolder(overrides: Partial<LibraryFolder> = {}): Libra
     itemCount: 0,
     totalSize: 0,
     available: true,
+    accessDenied: false,
+    lastScannedAt: null,
   };
   return { ...base, ...overrides };
 }

@@ -9,7 +9,7 @@ import type { MediaItem } from "../engine/types/media";
 import { formatItemDate } from "../engine/utils/mediaDate";
 import { drawAtlas } from "./map/atlas";
 import { dateRange } from "./map/dates";
-import { nearestPlace } from "./map/places";
+import { groupByPlace, nearestPlace } from "./map/places";
 import {
   clustersInView,
   fitView,
@@ -133,13 +133,18 @@ export default function MapScreen({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !size.width || !size.height) return;
-    // 44px markers centered on x, y; the count badge reaches 8px past the corner.
+    // 64px markers centered on x, y; the count badge reaches 8px past the corner.
     const markers = clusters.map(({ x, y }) => ({
-      left: x - 30,
-      right: x + 30,
-      top: y - 30,
-      bottom: y + 30,
+      left: x - 40,
+      right: x + 40,
+      top: y - 40,
+      bottom: y + 40,
     }));
+    // shortcut: fixed sizes of the toolbar and credit in map.css; measure them if either can change.
+    markers.push(
+      { left: size.width - 190, right: size.width, top: 0, bottom: 52 },
+      { left: size.width - 165, right: size.width, top: size.height - 30, bottom: size.height },
+    );
     const paint = () => drawAtlas(canvas, view, size, markers);
     paint();
     const theme = new MutationObserver(paint);
@@ -180,6 +185,10 @@ export default function MapScreen({
     const ids = group ?? new Set(clusters.flatMap((cluster) => cluster.photos.map((p) => p.id)));
     return photos.filter((photo) => ids.has(photo.id));
   }, [photos, group, clusters]);
+  const placeGroups = useMemo(
+    () => groupByPlace(groupPhotos.slice(0, limit)),
+    [groupPhotos, limit],
+  );
   const selected = photos.find((photo) => photo.id === selectedId);
   // Name the area by the middle of the listed photos' bounding box.
   const groupPlace = useMemo(() => {
@@ -465,7 +474,7 @@ export default function MapScreen({
               disabled={view.zoom === 1}
               onClick={() => {
                 stopMotion();
-                setView(WORLD_VIEW);
+                setView(moveMap(WORLD_VIEW, WORLD_VIEW.latitude, 0, size));
               }}
             >
               World view
@@ -529,6 +538,14 @@ export default function MapScreen({
                       showStatus
                     />
                   </div>
+                  <button
+                    type="button"
+                    className="photo-map-preview-close"
+                    aria-label="Close preview"
+                    onClick={() => setSelectedId(null)}
+                  >
+                    ×
+                  </button>
                   <h3 title={selected.name}>{selected.name}</h3>
                   <p>
                     {formatItemDate(selected)} · {coordinate(selected.latitude, "N", "S")},{" "}
@@ -537,7 +554,7 @@ export default function MapScreen({
                   <div className="photo-map-preview-actions">
                     <button
                       type="button"
-                      className="quiet-button"
+                      className="primary-button"
                       disabled={opening}
                       onClick={() => void openInViewer(selected.id)}
                     >
@@ -554,34 +571,42 @@ export default function MapScreen({
                   </div>
                 </div>
               )}
-              <ul className="photo-map-grid">
-                {groupPhotos.slice(0, limit).map((photo) => (
-                  <li key={photo.id}>
-                    <button
-                      type="button"
-                      onClick={() => selectPhoto(photo)}
-                      aria-pressed={photo.id === selectedId}
-                      aria-label={`${photo.name}, ${formatItemDate(photo)}${photo.kind === "video" ? ", video" : ""}`}
-                      title={`${photo.name} · ${formatItemDate(photo)}`}
-                    >
-                      <CachedThumbnail itemId={photo.id} name="" size={128} />
-                      {photo.kind === "video" && <KindBadge kind="video" />}
-                    </button>
-                  </li>
-                ))}
-              </ul>
               {!groupPhotos.length && (
                 <p className="photo-map-hint">Nothing in this part of the map.</p>
               )}
-              {groupPhotos.length > limit && (
-                <button
-                  type="button"
-                  className="quiet-button"
-                  onClick={() => setLimit((count) => count + PAGE_SIZE)}
-                >
-                  Show more
-                </button>
-              )}
+              <div className="photo-map-strip">
+                {placeGroups.map(([place, list]) => (
+                  <section key={place} className="photo-map-place">
+                    {/* A single group is already named in the heading above. */}
+                    {(placeGroups.length > 1 || !groupPlace) && <h3>{place}</h3>}
+                    <ul className="photo-map-grid">
+                      {list.map((photo) => (
+                        <li key={photo.id}>
+                          <button
+                            type="button"
+                            onClick={() => selectPhoto(photo)}
+                            aria-pressed={photo.id === selectedId}
+                            aria-label={`${photo.name}, ${formatItemDate(photo)}${photo.kind === "video" ? ", video" : ""}`}
+                            title={`${photo.name} · ${formatItemDate(photo)}`}
+                          >
+                            <CachedThumbnail itemId={photo.id} name="" size={128} />
+                            {photo.kind === "video" && <KindBadge kind="video" />}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+                {groupPhotos.length > limit && (
+                  <button
+                    type="button"
+                    className="quiet-button"
+                    onClick={() => setLimit((count) => count + PAGE_SIZE)}
+                  >
+                    Show more
+                  </button>
+                )}
+              </div>
             </>
           )}
         </aside>
