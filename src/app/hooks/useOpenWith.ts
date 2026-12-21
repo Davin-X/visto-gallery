@@ -68,10 +68,26 @@ export function useOpenWith(options: UseOpenWithOptions) {
 
       const folder = parentFolder(item.path);
       if (folder !== "/" && !inLibrary(item.path)) {
+        // Finder granted the file, not its folder: both choices go through the
+        // backend, which only opens up the folder of a file that was opened.
+        const fail = (error: unknown) =>
+          optionsRef.current.showErrorNotice(error, "Could not open the folder");
         showNotice(`Opened “${item.name}”.`, undefined, {
-          label: "Add folder",
+          label: "View all in folder",
           run: () => {
-            void importPaths([folder]);
+            tauri.library
+              .listOpenFileFolder(item.path)
+              .then((all) => all.length && openLoose(all))
+              .catch(fail);
+          },
+          alt: {
+            label: "Add folder",
+            run: () => {
+              tauri.library
+                .grantOpenFileFolder(item.path)
+                .then((granted) => importPaths([granted]))
+                .catch(fail);
+            },
           },
         });
       }

@@ -415,6 +415,8 @@ pub fn run() {
             reveal_file_duplicate,
             import_files,
             inspect_open_files,
+            list_open_file_folder,
+            grant_open_file_folder,
             get_library_items,
             get_photo_locations,
             get_matching_ids,

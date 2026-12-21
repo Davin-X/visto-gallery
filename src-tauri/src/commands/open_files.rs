@@ -51,3 +51,94 @@ pub(crate) async fn inspect_granted_files(
     }
     Ok(items)
 }
+
+/// Most neighbours one "view all in folder" will read: a huge folder must not
+/// stall the viewer.
+const MAX_FOLDER_SIBLINGS: usize = 500;
+
+/// Media files next to a file the user opened, read without cataloging them.
+/// The opened file comes first so the viewer stays on it.
+#[tauri::command]
+pub async fn list_open_file_folder(
+    path: String,
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<Vec<MediaItem>, CommandError> {
+    let items = list_granted_folder(&path, &state.grants, &state.loose_files).await?;
+    // Each sibling is served from its original path, like the opened file.
+    let scope = app.asset_protocol_scope();
+    for item in &items {
+        let _ = scope.allow_file(&item.path);
+    }
+    Ok(items)
+}
+
+pub(crate) async fn list_granted_folder(
+    path: &str,
+    grants: &GrantedPaths,
+    loose: &LooseFiles,
+) -> Result<Vec<MediaItem>, CommandError> {
+    let opened = PathBuf::from(path);
+    // Only the exact file Finder handed over opens its folder, never a path the
+    // page names on its own.
+    if !grants.is_exact(&opened) {
+        return Err(CommandError::path(format!(
+            "'{path}' was not opened with the app."
+        )));
+    }
+    let Some(folder) = opened.parent().map(Path::to_path_buf) else {
+        return Err(CommandError::path(format!("'{path}' has no folder.")));
+    };
+    let now = super::now_ms();
+    let items = tokio::task::spawn_blocking(move || {
+        let mut siblings: Vec<MediaItem> = std::fs::read_dir(&folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|candidate| *candidate != opened)
+            .filter_map(|candidate| inspect_media_file(&candidate, now).map(|(item, _, _)| item))
+            .collect();
+        siblings.sort_by(|a, b| a.name.cmp(&b.name));
+        siblings.truncate(MAX_FOLDER_SIBLINGS);
+        let mut items: Vec<MediaItem> = inspect_media_file(&opened, now)
+            .map(|(item, _, _)| item)
+            .into_iter()
+            .collect();
+        items.extend(siblings);
+        items
+    })
+    .await
+    .map_err(|e| CommandError::internal(format!("Folder worker failed: {e}")))?;
+    if let Ok(mut map) = loose.0.lock() {
+        map.extend(items.iter().map(|item| (item.id.clone(), item.clone())));
+    }
+    Ok(items)
+}
+
+/// Let the page add the folder of a file the user opened as a source: Finder
+/// granted the file, not its folder, so `import_files` would refuse it.
+#[tauri::command]
+pub async fn grant_open_file_folder(
+    path: String,
+    state: State<'_, AppState>,
+) -> Result<String, CommandError> {
+    grant_folder_of_granted_file(&path, &state.grants)
+}
+
+pub(crate) fn grant_folder_of_granted_file(
+    path: &str,
+    grants: &GrantedPaths,
+) -> Result<String, CommandError> {
+    let file = Path::new(path);
+    if !grants.is_exact(file) {
+        return Err(CommandError::path(format!(
+            "'{path}' was not opened with the app."
+        )));
+    }
+    let folder = file
+        .parent()
+        .ok_or_else(|| CommandError::path(format!("'{path}' has no folder.")))?;
+    grants.grant([folder]);
+    Ok(folder.to_string_lossy().into_owned())
+}

@@ -33,6 +33,19 @@ export function NoticeToast() {
           {library.noticeAction.label}
         </button>
       ) : null}
+      {library.noticeAction?.alt ? (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={(event) => {
+            event.stopPropagation();
+            library.noticeAction?.alt?.run();
+            library.showNotice("");
+          }}
+        >
+          {library.noticeAction.alt.label}
+        </button>
+      ) : null}
       <button
         className="toast-action"
         type="button"
