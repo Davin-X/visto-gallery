@@ -10,7 +10,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  max-width: 520px;
+  max-width: 420px;
   padding: 12px 16px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -20,6 +20,17 @@
   font-size: 13px;
   animation: slideIn 0.2s ease;
   cursor: pointer;
+}
+
+.toast-msg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* With actions: the message gets its own row and the buttons sit below it. */
+.toast-has-actions .toast-msg {
+  flex-basis: 100%;
 }
 
 .toast span {

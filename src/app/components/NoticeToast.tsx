@@ -14,12 +14,14 @@ export function NoticeToast() {
   if (!library.notice) return null;
   return (
     <div
-      className={`toast ${library.noticeCode ? "toast-warning" : ""}`}
+      className={`toast ${library.noticeCode ? "toast-warning" : ""} ${library.noticeAction ? "toast-has-actions" : ""}`}
       role={library.noticeCode ? "alert" : "status"}
       aria-live={library.noticeCode ? "assertive" : "polite"}
     >
-      <span aria-hidden="true">{library.noticeCode ? "!" : "✓"}</span>
-      {library.notice}
+      <div className="toast-msg">
+        <span aria-hidden="true">{library.noticeCode ? "!" : "✓"}</span>
+        {library.notice}
+      </div>
       {library.noticeAction ? (
         <button
           type="button"
