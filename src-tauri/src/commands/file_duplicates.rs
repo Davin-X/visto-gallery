@@ -699,13 +699,13 @@ fn walk_scope(root: &Path, cancel: &AtomicBool) -> (Vec<(String, u64)>, Option<S
 }
 
 #[cfg(unix)]
-fn file_identity(metadata: &std::fs::Metadata) -> Option<(u64, u64)> {
-    use std::os::unix::fs::MetadataExt;
+fn file_identity(metadata: &walkdir::Metadata) -> Option<(u64, u64)> {
+    use walkdir::os::unix::MetadataExt;
     Some((metadata.dev(), metadata.ino()))
 }
 
 #[cfg(not(unix))]
-fn file_identity(_metadata: &std::fs::Metadata) -> Option<(u64, u64)> {
+fn file_identity(_metadata: &walkdir::Metadata) -> Option<(u64, u64)> {
     None
 }
 
