@@ -90,6 +90,14 @@ export const tauri = {
     inspectOpenFiles: (paths: string[]): Promise<MediaItem[]> =>
       invoke("inspect_open_files", { paths }),
 
+    /** The opened file first, then the other media in its folder; nothing is cataloged. */
+    listOpenFileFolder: (path: string): Promise<MediaItem[]> =>
+      invoke("list_open_file_folder", { path }),
+
+    /** Grant the folder of a Finder-opened file so it can be added as a source. */
+    grantOpenFileFolder: (path: string): Promise<string> =>
+      invoke("grant_open_file_folder", { path }),
+
     /** Drain the paths Finder handed to the app. Taking them empties the queue. */
     takePendingOpenPaths: (): Promise<OpenPath[]> => invoke("take_pending_open_paths"),
 

@@ -118,7 +118,7 @@ export interface LibraryState {
   /** Code behind `notice` when it came from a failed command. */
   noticeCode: ErrorCode | null;
   /** Optional action rendered inside the notice toast (e.g. "Undo"). */
-  noticeAction: { label: string; run: () => void } | null;
+  noticeAction: { label: string; run: () => void; alt?: { label: string; run: () => void } } | null;
 
   // Computed
   visibleItems: MediaItem[];
