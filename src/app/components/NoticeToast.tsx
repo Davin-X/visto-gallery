@@ -12,50 +12,55 @@ export function NoticeToast() {
     })),
   );
   if (!library.notice) return null;
+  const action = library.noticeAction;
   return (
     <div
-      className={`toast ${library.noticeCode ? "toast-warning" : ""} ${library.noticeAction ? "toast-has-actions" : ""}`}
+      className={`toast ${library.noticeCode ? "toast-warning" : ""}`}
       role={library.noticeCode ? "alert" : "status"}
       aria-live={library.noticeCode ? "assertive" : "polite"}
     >
       <div className="toast-msg">
-        <span aria-hidden="true">{library.noticeCode ? "!" : "✓"}</span>
-        {library.notice}
+        <span className="toast-badge" aria-hidden="true">
+          {library.noticeCode ? "!" : "✓"}
+        </span>
+        <p className="toast-text">{library.notice}</p>
+        <button
+          className="toast-close"
+          type="button"
+          aria-label="Dismiss notice"
+          onClick={() => library.showNotice("")}
+        >
+          ×
+        </button>
       </div>
-      {library.noticeAction ? (
-        <button
-          type="button"
-          className="toast-action toast-action-primary"
-          onClick={(event) => {
-            event.stopPropagation();
-            library.noticeAction?.run();
-            library.showNotice("");
-          }}
-        >
-          {library.noticeAction.label}
-        </button>
+      {action ? (
+        <div className="toast-actions">
+          <button
+            type="button"
+            className="toast-action toast-action-primary"
+            onClick={(event) => {
+              event.stopPropagation();
+              action.run();
+              library.showNotice("");
+            }}
+          >
+            {action.label}
+          </button>
+          {action.alt ? (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={(event) => {
+                event.stopPropagation();
+                action.alt?.run();
+                library.showNotice("");
+              }}
+            >
+              {action.alt.label}
+            </button>
+          ) : null}
+        </div>
       ) : null}
-      {library.noticeAction?.alt ? (
-        <button
-          type="button"
-          className="toast-action"
-          onClick={(event) => {
-            event.stopPropagation();
-            library.noticeAction?.alt?.run();
-            library.showNotice("");
-          }}
-        >
-          {library.noticeAction.alt.label}
-        </button>
-      ) : null}
-      <button
-        className="toast-action"
-        type="button"
-        aria-label="Dismiss notice"
-        onClick={() => library.showNotice("")}
-      >
-        ×
-      </button>
     </div>
   );
 }

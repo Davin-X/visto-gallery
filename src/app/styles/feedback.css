@@ -7,51 +7,100 @@
      often trigger them. */
   z-index: var(--z-toast);
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  max-width: 420px;
-  padding: 12px 16px;
+  flex-direction: column;
+  gap: 12px;
+  width: max-content;
+  min-width: 300px;
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 14px 14px 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  box-shadow:
+    0 12px 40px rgba(0, 0, 0, 0.22),
+    0 2px 6px rgba(0, 0, 0, 0.1);
   font-size: 13px;
   animation: slideIn 0.2s ease;
-  cursor: pointer;
 }
 
 .toast-msg {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
-/* With actions: the message gets its own row and the buttons sit below it. */
-.toast-has-actions .toast-msg {
-  flex-basis: 100%;
-}
-
-.toast span {
+.toast-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--green) 16%, transparent);
   color: var(--green);
-  font-size: 16px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.toast-text {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.toast-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.toast-close:hover {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.toast-actions {
+  display: flex;
+  gap: 8px;
+  /* Line the buttons up under the message, past the badge. */
+  padding-left: 36px;
 }
 
 .toast-action {
-  padding: 5px 12px;
-  margin-left: 2px;
+  padding: 7px 14px;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: 9px;
   background: transparent;
   color: var(--text);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition:
     background 0.15s ease,
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    filter 0.15s ease;
+}
+
+.toast-action:hover {
+  background: var(--surface-3);
+  border-color: var(--text);
 }
 
 /* The main action of a notice stands out; extra actions stay outlined. */
@@ -59,6 +108,7 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-contrast);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .toast-action-primary:hover {
@@ -67,16 +117,12 @@
   filter: brightness(1.1);
 }
 
-.toast-action:hover {
-  background: var(--surface-3);
-  border-color: var(--text);
-}
-
 .toast-warning {
   border-color: color-mix(in srgb, var(--orange) 45%, var(--line));
 }
 
-.toast-warning span {
+.toast-warning .toast-badge {
+  background: color-mix(in srgb, var(--orange) 16%, transparent);
   color: var(--orange);
 }
 
