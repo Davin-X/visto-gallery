@@ -675,7 +675,10 @@ async fn real_library_scan_benchmark() {
 }
 
 mod inspect_open_files_tests {
-    use super::super::{inspect_granted_files, GrantedPaths, LooseFiles};
+    use super::super::{
+        grant_folder_of_granted_file, inspect_granted_files, list_granted_folder, GrantedPaths,
+        LooseFiles,
+    };
     use std::fs;
 
     #[tokio::test]
@@ -702,6 +705,54 @@ mod inspect_open_files_tests {
         // Previews find it by id; an id never opened stays unknown.
         assert_eq!(loose.get(&items[0].id).unwrap().path, path);
         assert!(loose.get("never-opened").is_none());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[tokio::test]
+    async fn folder_listing_needs_the_opened_file_and_puts_it_first() {
+        let root = std::env::temp_dir().join(format!("visto-open-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&root).unwrap();
+        let (a, b, note) = (
+            root.join("a.jpg"),
+            root.join("b.jpg"),
+            root.join("note.txt"),
+        );
+        for file in [&a, &b, &note] {
+            fs::write(file, b"x").unwrap();
+        }
+        // A symlink in the folder must not be listed: it may point outside it.
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(&a, root.join("link.jpg")).unwrap();
+        let grants = GrantedPaths::default();
+        let loose = LooseFiles::default();
+        let (a_path, b_path) = (
+            a.to_string_lossy().to_string(),
+            b.to_string_lossy().to_string(),
+        );
+
+        // Nothing was opened, so neither the file nor its folder can be listed.
+        assert!(list_granted_folder(&a_path, &grants, &loose).await.is_err());
+        assert!(grant_folder_of_granted_file(&a_path, &grants).is_err());
+
+        grants.grant([&b]);
+        // A neighbour that was not opened stays refused.
+        assert!(list_granted_folder(&a_path, &grants, &loose).await.is_err());
+        let items = list_granted_folder(&b_path, &grants, &loose).await.unwrap();
+        let names: Vec<_> = items.iter().map(|item| item.name.as_str()).collect();
+        assert_eq!(names, ["b.jpg", "a.jpg"]);
+        assert!(loose.get(&items[1].id).is_some());
+
+        let folder = grant_folder_of_granted_file(&b_path, &grants).unwrap();
+        assert!(grants.covers(std::path::Path::new(&folder)));
+
+        // The folder is granted now, but a granted folder must not open its parent.
+        let parent = root.parent().unwrap().to_string_lossy().to_string();
+        let folder_path = root.to_string_lossy().to_string();
+        assert!(list_granted_folder(&folder_path, &grants, &loose)
+            .await
+            .is_err());
+        assert!(grant_folder_of_granted_file(&folder_path, &grants).is_err());
+        assert!(!grants.covers(std::path::Path::new(&parent)));
         let _ = fs::remove_dir_all(&root);
     }
 }
