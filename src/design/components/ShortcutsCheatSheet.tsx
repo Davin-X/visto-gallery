@@ -37,6 +37,7 @@ export function ShortcutsCheatSheet({ open, onClose }: { open: boolean; onClose:
         { key: "⌘/Ctrl + C", label: "Copy image" },
         { key: "⌘/Ctrl + Alt + C", label: "Copy path (viewer and video)" },
         { key: "⌘/Ctrl + ⌫", label: "Move an opened file to Trash (viewer and video)" },
+        { key: "⌘/Ctrl + Shift + O", label: "View all in folder (opened file)" },
       ],
     },
     {

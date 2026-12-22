@@ -552,6 +552,14 @@ function App() {
     updates.updateDialogOpen ||
     shortcutsCheatSheetOpen,
   );
+  // Finder "Open With" / double-click: play the file, offer to add its folder.
+  const folderViewer = useOpenWith({
+    openViewer: (id) => openViewer(id),
+    openLoose,
+    importPaths: sources.importPaths,
+    showNotice,
+    showErrorNotice,
+  });
   useAppShortcuts({
     screen,
     viewerOrigin,
@@ -565,6 +573,7 @@ function App() {
     openViewer: (id) => openViewer(id),
     playbackItem: video.playbackItem,
     looseVideo: video.looseSession,
+    folderViewer,
     requestLooseDelete: deletion.requestLooseDelete,
     showErrorNotice,
   });
@@ -624,15 +633,6 @@ function App() {
     checkUpdates: () => void updates.checkForUpdates(true),
     showSettings: () => openSettings(),
     showShortcuts: () => setShortcutsCheatSheetOpen(true),
-  });
-
-  // Finder "Open With" / double-click: play the file, offer to add its folder.
-  useOpenWith({
-    openViewer: (id) => openViewer(id),
-    openLoose,
-    importPaths: sources.importPaths,
-    showNotice,
-    showErrorNotice,
   });
 
   // An open photo or video keeps the section it came from highlighted.
@@ -881,6 +881,7 @@ function App() {
         requestLooseDelete={deletion.requestLooseDelete}
         playbackItem={video.playbackItem}
         looseVideo={video.looseSession}
+        folderViewer={folderViewer}
         videoQueue={video.videoQueue}
         queueAutoPlayId={video.queueAutoPlayId}
         viewerOrigin={viewerOrigin}

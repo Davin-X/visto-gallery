@@ -63,21 +63,46 @@ pub async fn list_open_file_folder(
     path: String,
     app: tauri::AppHandle,
     state: State<'_, AppState>,
-) -> Result<Vec<MediaItem>, CommandError> {
-    let items = list_granted_folder(&path, &state.grants, &state.loose_files).await?;
+) -> Result<FolderListing, CommandError> {
+    let listing = list_granted_folder(&path, &state.grants, &state.loose_files).await?;
     // Each sibling is served from its original path, like the opened file.
     let scope = app.asset_protocol_scope();
-    for item in &items {
+    for item in &listing.items {
         let _ = scope.allow_file(&item.path);
     }
-    Ok(items)
+    Ok(listing)
+}
+
+/// The opened file and its neighbours; `truncated` when the folder held more than the cap.
+#[derive(serde::Serialize)]
+pub struct FolderListing {
+    pub items: Vec<MediaItem>,
+    pub truncated: bool,
+}
+
+/// Sorts digit runs by value, so `img_2` comes before `img_10`.
+fn natural_key(name: &str) -> String {
+    let (mut key, mut digits) = (String::new(), String::new());
+    for c in name.to_lowercase().chars().chain(['\0']) {
+        if c.is_ascii_digit() {
+            digits.push(c);
+            continue;
+        }
+        if !digits.is_empty() {
+            let number = digits.trim_start_matches('0');
+            key.push_str(&format!("{:05}{number}", number.len()));
+            digits.clear();
+        }
+        key.push(c);
+    }
+    key
 }
 
 pub(crate) async fn list_granted_folder(
     path: &str,
     grants: &GrantedPaths,
     loose: &LooseFiles,
-) -> Result<Vec<MediaItem>, CommandError> {
+) -> Result<FolderListing, CommandError> {
     let opened = PathBuf::from(path);
     // Only the exact file Finder handed over opens its folder, never a path the
     // page names on its own.
@@ -91,7 +116,7 @@ pub(crate) async fn list_granted_folder(
         return Err(CommandError::path(format!("'{path}' has no folder.")));
     };
     let now = super::now_ms();
-    let items = tokio::task::spawn_blocking(move || {
+    let (items, truncated) = tokio::task::spawn_blocking(move || {
         let mut paths: Vec<PathBuf> = std::fs::read_dir(&folder)
             .into_iter()
             .flatten()
@@ -101,25 +126,30 @@ pub(crate) async fn list_granted_folder(
             .map(|entry| entry.path())
             .filter(|candidate| *candidate != opened)
             .collect();
-        paths.sort_by_key(|path| path.file_name().map(|n| n.to_string_lossy().to_lowercase()));
+        paths
+            .sort_by_cached_key(|path| path.file_name().map(|n| natural_key(&n.to_string_lossy())));
         // Inspect in name order and stop at the cap, so a huge folder is not fully read.
-        let siblings = paths
+        // One past the cap shows whether anything was left out.
+        let mut siblings: Vec<MediaItem> = paths
             .iter()
             .filter_map(|candidate| inspect_media_file(candidate, now).map(|(item, _, _)| item))
-            .take(MAX_FOLDER_SIBLINGS);
+            .take(MAX_FOLDER_SIBLINGS + 1)
+            .collect();
+        let truncated = siblings.len() > MAX_FOLDER_SIBLINGS;
+        siblings.truncate(MAX_FOLDER_SIBLINGS);
         let mut items: Vec<MediaItem> = inspect_media_file(&opened, now)
             .map(|(item, _, _)| item)
             .into_iter()
             .collect();
         items.extend(siblings);
-        items
+        (items, truncated)
     })
     .await
     .map_err(|e| CommandError::internal(format!("Folder worker failed: {e}")))?;
     if let Ok(mut map) = loose.0.lock() {
         map.extend(items.iter().map(|item| (item.id.clone(), item.clone())));
     }
-    Ok(items)
+    Ok(FolderListing { items, truncated })
 }
 
 /// Let the page add the folder of a file the user opened as a source: Finder

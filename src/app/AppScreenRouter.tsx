@@ -71,6 +71,7 @@ interface AppScreenRouterProps {
   photoViewerItems: MediaItem[];
   /** The playing video session holds uncataloged Finder files. */
   looseVideo: boolean;
+  folderViewer: (item: MediaItem) => (() => void) | undefined;
   photoViewerHasMore: boolean;
   photoTotal: number | undefined;
   photoViewerLoadingMore: boolean;
@@ -136,6 +137,7 @@ export function AppScreenRouter({
   libraryStats,
   photoViewerItems,
   looseVideo,
+  folderViewer,
   photoViewerHasMore,
   photoTotal,
   photoViewerLoadingMore,
@@ -199,6 +201,7 @@ export function AppScreenRouter({
   const looseMenuActions = (item: MediaItem): ItemMenuActions => ({
     onError: itemMenuActions.onError,
     onRequestDelete: () => requestLooseDelete(item),
+    onViewFolder: folderViewer(item),
   });
   return (
     <main id="main-content" className="main-content" tabIndex={-1} style={{ position: "relative" }}>

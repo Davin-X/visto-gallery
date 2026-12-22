@@ -10,10 +10,13 @@ const mocks = vi.hoisted(() => ({
   inspectOpenFiles: vi.fn(async (paths: string[]) =>
     paths.map((path, index) => makeMediaItem({ id: `loose-${index}`, path, name: "a.jpg" })),
   ),
-  listOpenFileFolder: vi.fn(async (path: string) => [
-    makeMediaItem({ id: "opened", path, name: "a.jpg" }),
-    makeMediaItem({ id: "next", path: "/Users/me/Pictures/b.jpg", name: "b.jpg" }),
-  ]),
+  listOpenFileFolder: vi.fn(async (path: string) => ({
+    items: [
+      makeMediaItem({ id: "opened", path, name: "a.jpg" }),
+      makeMediaItem({ id: "next", path: "/Users/me/Pictures/b.jpg", name: "b.jpg" }),
+    ],
+    truncated: false,
+  })),
   grantOpenFileFolder: vi.fn(async (path: string) => path.slice(0, path.lastIndexOf("/"))),
   onOpenPathsPending: vi.fn(async (_callback: () => void) => () => {}),
   includeItem: vi.fn(),
@@ -88,7 +91,7 @@ describe("useOpenWith", () => {
     mocks.takePendingOpenPaths.mockResolvedValue([
       { path: "/Users/me/Pictures/a.jpg", isDir: false },
     ]);
-    const { importPaths, openViewer, openLoose, showNotice } = renderOpenWith();
+    const { result, importPaths, openViewer, openLoose, showNotice } = renderOpenWith();
 
     await waitFor(() =>
       expect(openLoose).toHaveBeenCalledWith([
@@ -108,6 +111,11 @@ describe("useOpenWith", () => {
       expect.objectContaining({ path: "/Users/me/Pictures/a.jpg" }),
       expect.objectContaining({ path: "/Users/me/Pictures/b.jpg" }),
     ]);
+
+    // The viewer can list the folder again, but only from a file Finder opened.
+    expect(result.current(makeMediaItem({ path: "/Users/me/Pictures/b.jpg" }))).toBeUndefined();
+    result.current(makeMediaItem({ path: "/Users/me/Pictures/a.jpg" }))?.();
+    await waitFor(() => expect(openLoose).toHaveBeenCalledTimes(3));
 
     expect(action?.alt?.label).toBe("Add folder");
     action?.alt?.run();

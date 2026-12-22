@@ -737,9 +737,19 @@ mod inspect_open_files_tests {
         grants.grant([&b]);
         // A neighbour that was not opened stays refused.
         assert!(list_granted_folder(&a_path, &grants, &loose).await.is_err());
-        let items = list_granted_folder(&b_path, &grants, &loose).await.unwrap();
+        fs::copy(&a, root.join("img_10.jpg")).unwrap();
+        fs::copy(&a, root.join("img_2.jpg")).unwrap();
+        let listing = list_granted_folder(&b_path, &grants, &loose).await.unwrap();
+        let items = listing.items;
         let names: Vec<_> = items.iter().map(|item| item.name.as_str()).collect();
-        assert_eq!(names, ["b.jpg", "a.jpg"]);
+        assert_eq!(names, ["b.jpg", "a.jpg", "img_2.jpg", "img_10.jpg"]);
+        assert!(!listing.truncated);
+        for n in 0..500 {
+            fs::copy(&a, root.join(format!("z{n}.jpg"))).unwrap();
+        }
+        let capped = list_granted_folder(&b_path, &grants, &loose).await.unwrap();
+        assert_eq!(capped.items.len(), 501);
+        assert!(capped.truncated);
         assert!(loose.get(&items[1].id).is_some());
 
         let folder = grant_folder_of_granted_file(&b_path, &grants).unwrap();

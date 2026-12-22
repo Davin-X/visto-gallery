@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, renderHook } from "@testing-library/react";
+import { cleanup, fireEvent, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tauri } from "../../engine/commands/tauri";
 import { useViewerStore } from "../../engine/stores";
@@ -13,6 +13,7 @@ function setup(overrides: Partial<AppShortcutContext> = {}) {
     screen: "Viewer",
     modalOpen: false,
     requestLooseDelete: vi.fn(),
+    folderViewer: vi.fn(),
     showErrorNotice: vi.fn(),
     ...overrides,
   } as unknown as AppShortcutContext;
@@ -67,5 +68,21 @@ describe("open item shortcuts", () => {
     fireEvent.keyDown(window, { key: "Backspace", metaKey: true });
     expect(behind.requestLooseDelete).not.toHaveBeenCalled();
     expect(elsewhere.requestLooseDelete).not.toHaveBeenCalled();
+  });
+
+  it("views the folder on ⇧⌘O, and never opens the import picker instead", () => {
+    useViewerStore.setState({ loose: [photo], looseIndex: 0 });
+    const view = vi.fn();
+    const chord = { key: "O", code: "KeyO", metaKey: true, shiftKey: true };
+    const offered = setup({ folderViewer: () => view, importFolder: vi.fn() });
+    fireEvent.keyDown(window, chord);
+    expect(view).toHaveBeenCalledOnce();
+    expect(offered.importFolder).not.toHaveBeenCalled();
+    cleanup();
+
+    const refused = setup({ folderViewer: () => undefined, importFolder: vi.fn() });
+    fireEvent.keyDown(window, chord);
+    expect(view).toHaveBeenCalledOnce();
+    expect(refused.importFolder).not.toHaveBeenCalled();
   });
 });
