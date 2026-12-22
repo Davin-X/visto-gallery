@@ -33,6 +33,7 @@ export interface ItemMenuActions {
   onToggleHidden?: (id: string) => void | Promise<void>;
   onRequestDelete?: (ids: string[]) => void;
   onError?: (error: unknown) => void;
+  onViewFolder?: () => void;
 }
 
 const COLOR_LABELS = [
@@ -78,6 +79,9 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
   menu.push(
     { label: "Open in default app", onClick: () => tauri.items.openFile(item.path) },
     { label: "Show in Finder", onClick: () => tauri.items.revealInFinder(item.path) },
+    ...(actions.onViewFolder
+      ? [{ label: "View all in folder", onClick: actions.onViewFolder }]
+      : []),
     {
       label: "Copy path",
       onClick: () =>

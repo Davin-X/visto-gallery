@@ -91,7 +91,7 @@ export const tauri = {
       invoke("inspect_open_files", { paths }),
 
     /** The opened file first, then the other media in its folder; nothing is cataloged. */
-    listOpenFileFolder: (path: string): Promise<MediaItem[]> =>
+    listOpenFileFolder: (path: string): Promise<{ items: MediaItem[]; truncated: boolean }> =>
       invoke("list_open_file_folder", { path }),
 
     /** Grant the folder of a Finder-opened file so it can be added as a source. */

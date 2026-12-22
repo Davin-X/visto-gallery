@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { events, tauri } from "../../engine/commands/tauri";
 import { useLibraryStore } from "../../engine/stores";
 import type { MediaItem, OpenPath, ScanResult } from "../../engine/types/commands";
@@ -35,6 +35,32 @@ interface UseOpenWithOptions {
 export function useOpenWith(options: UseOpenWithOptions) {
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  // Only a file Finder handed over may list its folder, so remember which ones.
+  const openedRef = useRef(new Set<string>());
+
+  // Both only touch refs, so they stay stable for the effect below.
+  const failFolder = useCallback(
+    (error: unknown) => optionsRef.current.showErrorNotice(error, "Could not open the folder"),
+    [],
+  );
+
+  const viewFolder = useCallback(
+    (path: string) => {
+      tauri.library
+        .listOpenFileFolder(path)
+        .then(({ items, truncated }) => {
+          if (!items.length) return;
+          optionsRef.current.openLoose(items);
+          if (truncated) {
+            optionsRef.current.showNotice(
+              `Large folder: showing this file and ${items.length - 1} others.`,
+            );
+          }
+        })
+        .catch(failFolder);
+    },
+    [failFolder],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -70,23 +96,17 @@ export function useOpenWith(options: UseOpenWithOptions) {
       if (folder !== "/" && !inLibrary(item.path)) {
         // Finder granted the file, not its folder: both choices go through the
         // backend, which only opens up the folder of a file that was opened.
-        const fail = (error: unknown) =>
-          optionsRef.current.showErrorNotice(error, "Could not open the folder");
+        for (const opened of items) openedRef.current.add(opened.path);
         showNotice(`Opened “${item.name}”.`, undefined, {
           label: "View all in folder",
-          run: () => {
-            tauri.library
-              .listOpenFileFolder(item.path)
-              .then((all) => all.length && openLoose(all))
-              .catch(fail);
-          },
+          run: () => viewFolder(item.path),
           alt: {
             label: "Add folder",
             run: () => {
               tauri.library
                 .grantOpenFileFolder(item.path)
                 .then((granted) => importPaths([granted]))
-                .catch(fail);
+                .catch(failFolder);
             },
           },
         });
@@ -140,5 +160,9 @@ export function useOpenWith(options: UseOpenWithOptions) {
       cancelled = true;
       unlisten?.();
     };
-  }, []);
+  }, [failFolder, viewFolder]);
+
+  /** "View all in folder" for the file on screen, or undefined when it may not. */
+  return (item: MediaItem) =>
+    openedRef.current.has(item.path) ? () => viewFolder(item.path) : undefined;
 }

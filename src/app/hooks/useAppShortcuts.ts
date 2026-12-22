@@ -22,6 +22,7 @@ export interface AppShortcutContext {
   openViewer: (id: string) => void;
   playbackItem: MediaItem | null;
   looseVideo: boolean;
+  folderViewer: (item: MediaItem) => (() => void) | undefined;
   requestLooseDelete: (item: MediaItem) => void;
   showErrorNotice: ShowErrorNotice;
 }
@@ -43,6 +44,12 @@ export function useAppShortcuts(context: AppShortcutContext) {
   useKeyboard([(e) => handleAppShortcut(e, context)]);
 }
 
+function openItem(context: AppShortcutContext, loose: boolean) {
+  if (context.screen === "Video") return context.playbackItem;
+  const viewer = useViewerStore.getState();
+  return loose ? viewer.loose[viewer.looseIndex] : useLibraryStore.getState().viewerSelected;
+}
+
 /** ⌘C, ⌥⌘C and ⌘⌫ for the photo or video on screen. True when handled. */
 function handleOpenItemShortcut(e: KeyboardEvent, context: AppShortcutContext) {
   const { screen } = context;
@@ -51,12 +58,7 @@ function handleOpenItemShortcut(e: KeyboardEvent, context: AppShortcutContext) {
   if (isEditableTarget(e.target as HTMLElement)) return false;
   const viewer = useViewerStore.getState();
   const loose = screen === "Video" ? context.looseVideo : viewer.loose.length > 0;
-  const item =
-    screen === "Video"
-      ? context.playbackItem
-      : loose
-        ? viewer.loose[viewer.looseIndex]
-        : useLibraryStore.getState().viewerSelected;
+  const item = openItem(context, loose);
   if (!item) return false;
   const failed = (error: unknown) => context.showErrorNotice(error, "Could not copy");
   // `code`, not `key`: Option turns C into "ç" on a Mac.
@@ -98,6 +100,16 @@ function handleAppShortcut(e: KeyboardEvent, context: AppShortcutContext) {
   if (modalOpen) return;
 
   if (handleOpenItemShortcut(e, context)) return;
+
+  // ⇧⌘O: view the folder of the opened file on screen. On the viewer and video
+  // screens it never falls through to ⌘O, which would open the import picker.
+  if (mod && e.shiftKey && key === "o" && (screen === "Viewer" || screen === "Video")) {
+    e.preventDefault();
+    const loose = screen === "Video" ? context.looseVideo : viewer.loose.length > 0;
+    const item = openItem(context, loose);
+    if (item) context.folderViewer(item)?.();
+    return;
+  }
 
   // ⌘[ / ⌘] walk Back and Forward, as in Finder and Safari.
   if (mod && (e.key === "[" || e.key === "]") && !isEditableTarget(e.target as HTMLElement)) {
