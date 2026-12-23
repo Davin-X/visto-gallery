@@ -114,6 +114,17 @@ jobs:
         run: cargo test --manifest-path src-tauri/Cargo.toml
       - name: generated IPC types are up to date
         run: test -z "$(git status --porcelain -- src/engine/types/generated)"
+  # Compile only: the app does not run on Windows yet, and the sidecars are built
+  # for macOS alone, so drop them from the config tauri-build checks.
+  windows:
+    runs-on: windows-latest
+    env:
+      TAURI_CONFIG: '{"bundle":{"externalBin":[]}}'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: cargo check
+        run: cargo check --locked --manifest-path src-tauri/Cargo.toml --all-targets
   frontend:
     runs-on: ubuntu-latest
     steps:
