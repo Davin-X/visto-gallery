@@ -31,6 +31,7 @@ import {
 } from "../design/components/icons";
 import type { Appearance } from "../engine/types/generated/ipc";
 import { formatBytesSimple } from "../engine/utils/mediaTypes";
+import { isWindowsPlatform } from "../engine/utils/shortcut";
 import type { LibraryFolder, LibraryStats } from "../engine/types/commands";
 import { isHiddenLocked, useHiddenLockStore } from "../engine/stores/useHiddenLockStore";
 import type { Screen } from "./screen";
@@ -323,6 +324,7 @@ export function AppSidebar({
   onOpenSources,
   onOpenUpdate,
 }: AppSidebarProps) {
+  const computer = isWindowsPlatform() ? "PC" : "Mac";
   // A catalog upgraded from an older build (and the browser harness) can
   // briefly return a partial stats object. The sidebar is rendered before any
   // interaction handlers, so never let a missing counter crash the whole app.
@@ -593,8 +595,11 @@ export function AppSidebar({
         <div className="sidebar-footer-row">
           {/* A plain statement of where the library lives. The old "Storage
               Healthy" badge was static text that no check ever updated. */}
-          <span className="sidebar-health" title="Your photos and catalog never leave this Mac">
-            On this Mac
+          <span
+            className="sidebar-health"
+            title={`Your photos and catalog never leave this ${computer}`}
+          >
+            On this {computer}
           </span>
           <div className="sidebar-version-group">
             {updateAvailable && (

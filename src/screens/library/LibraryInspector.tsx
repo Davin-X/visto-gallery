@@ -16,15 +16,15 @@ import { tauri } from "../../engine/commands/tauri";
 import type { DraftTransform } from "../../engine/stores/useEditStore";
 import type { ExifData, MediaItem } from "../../engine/types/media";
 import { draftImageStyle } from "../../engine/utils/draftImage";
-import { parentFolder } from "../../engine/utils/fileName";
+import { baseName, parentFolder } from "../../engine/utils/fileName";
 import { formatCapturedDateTime, formatFileDateTime } from "../../engine/utils/mediaDate";
 import { formatBytesSimple } from "../../engine/utils/mediaTypes";
 import type { LibraryScreenProps } from "./types";
+import { fileManagerName } from "../../engine/utils/shortcut";
 
 /** Just the folder's own name, for a compact Location value. */
 function folderName(path: string) {
-  const folder = parentFolder(path);
-  return folder.slice(folder.lastIndexOf("/") + 1) || folder;
+  return baseName(parentFolder(path));
 }
 
 /** Lens settings are not in the catalog, so read them from the file on inspection. */
@@ -520,7 +520,7 @@ export function LibraryInspector({
                     <button
                       type="button"
                       className="info-value info-link"
-                      title={`${parentFolder(sel.path)} — Show in Finder`}
+                      title={`${parentFolder(sel.path)} — Show in ${fileManagerName()}`}
                       onClick={() => void tauri.items.revealInFinder(sel.path)}
                     >
                       {folderName(sel.path)}

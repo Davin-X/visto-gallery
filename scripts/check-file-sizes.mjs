@@ -9,10 +9,10 @@ const PATTERNS = ["src/*.ts", "src/*.tsx", "src-tauri/src/*.rs", "scripts/*.mjs"
 // Lower a number (or delete the entry) when you split a file. Never raise one.
 const OVERSIZED = {
   "src-tauri/src/commands/library.rs": 1392,
-  "src-tauri/src/commands/media.rs": 1680,
-  "src/screens/LibraryScreen.tsx": 2219,
-  "src/engine/stores/useLibraryStore.ts": 1218,
-  "src/screens/DuplicatesScreen.tsx": 1519,
+  "src-tauri/src/commands/media.rs": 1671,
+  "src/screens/LibraryScreen.tsx": 2218,
+  "src/engine/stores/useLibraryStore.ts": 1214,
+  "src/screens/DuplicatesScreen.tsx": 1518,
   "src/screens/EditScreen.tsx": 1273,
   "src-tauri/src/commands/playback.rs": 1023,
   "src/design/components/VideoPlayer.tsx": 1307,

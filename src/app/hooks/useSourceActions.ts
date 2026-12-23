@@ -6,6 +6,7 @@ import type { LibraryFolder, ScanResult } from "../../engine/types/commands";
 import type { Screen } from "../screen";
 import { setScreen } from "../useNavigationStore";
 import type { ShowErrorNotice, ShowNotice } from "../types";
+import { isInsideFolder } from "../../engine/utils/fileName";
 
 interface UseSourceActionsOptions {
   screen: Screen;
@@ -33,7 +34,7 @@ export async function splitWithoutOverlap(
   split = tauri.library.splitSource,
 ): Promise<{ sources: string[]; looseMediaCount: number }> {
   // Already covered by a source: rescan it rather than add overlapping ones.
-  if (existing.some((root) => folder === root || folder.startsWith(`${root}/`))) {
+  if (existing.some((root) => folder === root || isInsideFolder(folder, root))) {
     return { sources: [folder], looseMediaCount: 0 };
   }
   const { subfolders, looseMediaCount } = await split(folder);
@@ -41,7 +42,7 @@ export async function splitWithoutOverlap(
   const result = { sources: [] as string[], looseMediaCount };
   for (const sub of subfolders) {
     if (existing.includes(sub)) continue;
-    if (existing.some((root) => root.startsWith(`${sub}/`))) {
+    if (existing.some((root) => isInsideFolder(root, sub))) {
       const inner = await splitWithoutOverlap(sub, existing, split);
       result.sources.push(...inner.sources);
       result.looseMediaCount += inner.looseMediaCount;
@@ -171,12 +172,7 @@ export function useSourceActions({
     // and register two overlapping sources. Keep only the outermost folders.
     const rootPaths = [...new Set(selectedPaths)]
       .sort()
-      .filter(
-        (path, _index, all) =>
-          !all.some(
-            (parent) => parent !== path && path.startsWith(`${parent.replace(/\/$/, "")}/`),
-          ),
-      );
+      .filter((path, _index, all) => !all.some((parent) => isInsideFolder(path, parent)));
 
     await scanSourceRoots(rootPaths);
   };

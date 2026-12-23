@@ -69,7 +69,7 @@ import { formatBytesSimple, canPlayVideoInApp } from "../engine/utils/mediaTypes
 import type { MediaItem, Filter } from "../engine/types/media";
 import type { LibraryFolder } from "../engine/types/commands";
 import { formatItemDate, monthLabel } from "../engine/utils/mediaDate";
-import { displayFileName } from "../engine/utils/fileName";
+import { displayFileName, isInsideFolder } from "../engine/utils/fileName";
 import { livePhotoMotionMap, livePhotoMotionSrc } from "../engine/utils/livePhotos";
 import { MiddleTruncate } from "../design/components/MiddleTruncate";
 import { buildItemContextMenu } from "../engine/utils/itemContextMenu";
@@ -94,6 +94,7 @@ export function libraryHeading(
   return filter === "All" ? "All Media" : filter;
 }
 import { ListRowMeta } from "./library/ListRowMeta";
+import { isWindowsPlatform } from "../engine/utils/shortcut";
 function LibraryScreen(props: LibraryScreenProps) {
   const library = useLibraryStore();
   const inspectedItem =
@@ -262,10 +263,8 @@ function LibraryScreen(props: LibraryScreenProps) {
   const sourceItems = useMemo(() => {
     if (props.hiddenView) return library.hiddenItems;
     if (!library.activeSource) return library.items;
-    const prefix = `${library.activeSource.replace(/\/$/, "")}/`;
-    return library.items.filter(
-      (item) => item.path === library.activeSource || item.path.startsWith(prefix),
-    );
+    const root = library.activeSource;
+    return library.items.filter((item) => item.path === root || isInsideFolder(item.path, root));
   }, [library.items, library.hiddenItems, library.activeSource, props.hiddenView]);
   const filterSource = inAlbum ? activeAlbumItems : sourceItems;
   // The SHOW row used to run one full filter pass per chip on every render.
@@ -1536,7 +1535,7 @@ function LibraryScreen(props: LibraryScreenProps) {
                         "Merge VistoGallery tags into each file's Finder tags. Existing Finder tags are kept.",
                       onClick: () => props.onCopyTagsToFinder?.(props.selectedIds),
                     },
-                  ]}
+                  ].filter((action) => action.key !== "tags" || !isWindowsPlatform())}
                 />
                 {inAlbum && (
                   <button

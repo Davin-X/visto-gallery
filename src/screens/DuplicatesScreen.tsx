@@ -31,6 +31,8 @@ import { DuplicateModeTabs, type ScanMode } from "./duplicates/ModeTabs";
 import { SelectionScope } from "./duplicates/SelectionScope";
 import { FileGroup } from "./duplicates/FileGroup";
 import { ReviewList } from "../app/trashReview";
+import { baseName } from "../engine/utils/fileName";
+import { fileManagerName } from "../engine/utils/shortcut";
 
 export type { ScanMode } from "./duplicates/ModeTabs";
 
@@ -118,11 +120,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
-function folderName(path: string): string {
-  const trimmed = path.replace(/\/+$/, "");
-  return trimmed.slice(trimmed.lastIndexOf("/") + 1) || trimmed || "/";
-}
-
 /** The item to keep in a group. The first item stands in when no keeper is
  *  marked, so a group can never offer every copy for deletion. */
 function keeperIdOf(group: FileDuplicateGroup): string | undefined {
@@ -199,7 +196,7 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
   const fileScope = pickedFolder ?? scope ?? folders[0]?.path ?? null;
   const fileScopeLabel =
     folders.find((folder) => folder.path === fileScope)?.name ??
-    (fileScope ? folderName(fileScope) : "this folder");
+    (fileScope ? baseName(fileScope) : "this folder");
 
   const kindCounts = useMemo(() => {
     const currentItems =
@@ -774,7 +771,9 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
     (id: string) => {
       void tauri.fileDuplicates
         .reveal(id)
-        .catch((error: unknown) => onError?.(error, "Could not show that file in Finder"));
+        .catch((error: unknown) =>
+          onError?.(error, `Could not show that file in ${fileManagerName()}`),
+        );
     },
     [onError],
   );
@@ -828,7 +827,7 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
             </button>
             {pickedFolder && (
               <div className="picked-folder-pill">
-                <span>{folderName(pickedFolder)}</span>
+                <span>{baseName(pickedFolder)}</span>
                 <button
                   type="button"
                   className="picked-folder-clear"

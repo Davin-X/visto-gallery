@@ -13,6 +13,7 @@ import { BatchPresetSelect } from "./batch/BatchPresetSelect";
 import { useBatchStore } from "../engine/stores/useBatchStore";
 import type { MediaItem } from "../engine/types/media";
 import { formatBytesSimple } from "../engine/utils/mediaTypes";
+import { baseName } from "../engine/utils/fileName";
 
 const BATCH_FORMATS: Array<{
   value: "source" | "jpeg" | "png" | "webp";
@@ -82,9 +83,7 @@ function batchPreviewName(item: MediaItem, pattern: string, index: number, forma
 }
 
 function folderDisplayName(path: string) {
-  if (!path) return "";
-  const parts = path.replace(/\/+$/, "").split("/");
-  return parts[parts.length - 1] || path;
+  return baseName(path);
 }
 
 interface BatchScreenProps {
@@ -408,7 +407,7 @@ function BatchScreen(props: BatchScreenProps) {
                     {result.outputs.slice(0, 8).map((path: string) => (
                       <div key={path} className="batch-result-file">
                         <CheckIcon size={12} />
-                        <span title={path}>{path.split("/").pop()}</span>
+                        <span title={path}>{baseName(path)}</span>
                       </div>
                     ))}
                     {result.outputs.length > 8 && (
