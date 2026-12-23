@@ -17,7 +17,14 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      // The stock profile reports Windows, where the app hides its Mac-only items.
+      use: {
+        ...devices["Desktop Chrome"],
+        userAgent: devices["Desktop Chrome"].userAgent.replace(
+          /\([^)]*\)/,
+          "(Macintosh; Intel Mac OS X 10_15_7)",
+        ),
+      },
     },
   ],
   webServer: {

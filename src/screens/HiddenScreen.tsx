@@ -11,6 +11,7 @@ import { useShallow } from "zustand/react/shallow";
 import type { MediaItem } from "../engine/types/media";
 import type { Screen } from "../app/screen";
 import type { ContextMenuItem } from "../design/components/ContextMenu";
+import { isWindowsPlatform } from "../engine/utils/shortcut";
 
 interface HiddenScreenProps {
   assetUrl: (path: string) => string;
@@ -298,6 +299,7 @@ function HiddenScreen(props: HiddenScreenProps) {
   }, [locked]);
 
   if (locked) {
+    const windows = isWindowsPlatform();
     const touchId = lockStatus?.method === "touchId";
     const unlock = async () => {
       if (await useHiddenLockStore.getState().unlock()) {
@@ -313,8 +315,10 @@ function HiddenScreen(props: HiddenScreenProps) {
           <b id="hidden-locked-title">Hidden is locked</b>
           <p>
             {lockStatus?.available === false
-              ? "Set a login password for this Mac in System Settings to unlock Hidden."
-              : `Use ${touchId ? "Touch ID or your Mac password" : "your Mac password"} to see your hidden photos and videos.`}
+              ? windows
+                ? "Set up Windows Hello (a PIN is enough) in Windows Settings to unlock Hidden."
+                : "Set a login password for this Mac in System Settings to unlock Hidden."
+              : `Use ${windows ? "Windows Hello" : touchId ? "Touch ID or your Mac password" : "your Mac password"} to see your hidden photos and videos.`}
           </p>
           <div className="empty-state-actions">
             <button

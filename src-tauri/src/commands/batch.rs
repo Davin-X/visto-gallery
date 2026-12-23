@@ -1084,7 +1084,7 @@ pub async fn choose_export_folder(app: tauri::AppHandle) -> Result<String, Comma
     let path = picked
         .into_path()
         .map_err(|e| CommandError::new(ErrorCode::Dialog, e.to_string()))?;
-    let canonical = path.canonicalize().unwrap_or(path);
+    let canonical = dunce::canonicalize(&path).unwrap_or(path);
 
     *EXPORT_FOLDER_GRANT
         .lock()
@@ -1095,7 +1095,7 @@ pub async fn choose_export_folder(app: tauri::AppHandle) -> Result<String, Comma
 
 /// The granted folder, when `claimed` resolves to exactly that directory.
 fn granted_export_folder(claimed: &str) -> Option<PathBuf> {
-    let claimed = Path::new(claimed.trim()).canonicalize().ok()?;
+    let claimed = dunce::canonicalize(claimed.trim()).ok()?;
     let granted = EXPORT_FOLDER_GRANT
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())

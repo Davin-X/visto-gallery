@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { EyeIcon } from "../icons";
 import type { AppSettings } from "../../../engine/types/settings";
 import type { RenderRadioGroup, SettingsChange } from "./types";
+import { baseName } from "../../../engine/utils/fileName";
 
 export function ViewingPanel(props: {
   defaultLayout: string;
@@ -155,7 +156,7 @@ export function ViewingPanel(props: {
                   title={props.slideshowBackgroundAudioPath || "No track chosen"}
                 >
                   {props.slideshowBackgroundAudioPath
-                    ? props.slideshowBackgroundAudioPath.split("/").pop()
+                    ? baseName(props.slideshowBackgroundAudioPath)
                     : "No track chosen"}
                 </span>
                 <button type="button" className="settings-btn" onClick={props.onPickAmbientAudio}>

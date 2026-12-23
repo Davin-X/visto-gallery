@@ -1,6 +1,7 @@
 import { tauri } from "../../../engine/commands/tauri";
 import type { ExternalPlayer } from "../../../engine/types/commands";
 import { classifyVideoFailure, fileExtension } from "../../../engine/utils/mediaTypes";
+import { fileManagerName } from "../../../engine/utils/shortcut";
 
 interface VideoPlaybackFallbackProps {
   path?: string;
@@ -101,7 +102,7 @@ export function VideoPlaybackFallback({
             Open in default app
           </button>
           <button type="button" onClick={() => path && void tauri.items.revealInFinder(path)}>
-            Show in Finder
+            Show in {fileManagerName()}
           </button>
         </div>
       )}

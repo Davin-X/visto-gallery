@@ -284,7 +284,7 @@ function AboutDialog({
           titleId="about-dialog-title"
           onClose={onClose}
         />
-        <p className="dialog-hint">Native macOS photo gallery.</p>
+        <p className="dialog-hint">Native photo gallery.</p>
         <p className="dialog-hint">Version {version || "dev"}</p>
         {updateAvailable && <p className="dialog-hint">A new version is available to download.</p>}
         <div className="dialog-actions">
@@ -671,7 +671,7 @@ function DeleteItemDialog({
         <p className="delete-album-copy">
           Move <b>{describeTrashTargets(count, names)}</b> to the Trash?{" "}
           {count === 1 ? "It stays" : "They stay"} there until you empty it, so you can put{" "}
-          {count === 1 ? "it" : "them"} back from Finder.
+          {count === 1 ? "it" : "them"} back.
         </p>
         {summary ? <p className="delete-album-summary">{summary}</p> : null}
         {review && <ReviewList paths={review} />}

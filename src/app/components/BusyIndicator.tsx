@@ -1,6 +1,7 @@
 import { useShallow } from "zustand/react/shallow";
 import { useLibraryStore } from "../../engine/stores";
 import { formatBytesSimple } from "../../engine/utils/mediaTypes";
+import { baseName, parentFolder } from "../../engine/utils/fileName";
 
 /**
  * The floating progress pill shown while a scan, import, duplicate hash or
@@ -150,16 +151,13 @@ export function BusyIndicator() {
                     // - file-level: total = files in current folder (backend sets it)
                     // Heuristic: if currentFile is a directory path, it's source-level.
                     const isSourceLevel = library.progress.currentFile
-                      ? library.progress.currentFile.endsWith("/") ||
+                      ? /[\\/]$/.test(library.progress.currentFile) ||
                         !library.progress.currentFile.includes(".")
                       : true;
                     const processed = library.progress.processed ?? 0;
                     const total = library.progress.total ?? 0;
                     const percent =
                       total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 0;
-
-                    // Extract just the folder/file name from path
-                    const getName = (path: string) => path.split("/").pop() || path;
 
                     if (isSourceLevel) {
                       return (
@@ -169,7 +167,7 @@ export function BusyIndicator() {
                           </b>
                           <small>
                             {library.progress.currentFile
-                              ? getName(library.progress.currentFile)
+                              ? baseName(library.progress.currentFile)
                               : "Preparing…"}
                           </small>
                           <div
@@ -187,16 +185,12 @@ export function BusyIndicator() {
                     } else {
                       // Show source folder + file progress in two lines
                       const currentFileName = library.progress.currentFile
-                        ? library.progress.currentFile.split("/").pop() ||
-                          library.progress.currentFile
+                        ? baseName(library.progress.currentFile)
                         : "files";
                       // Extract source folder from current file path
                       let sourceFolder = "files";
                       if (library.progress.currentFile) {
-                        const parts = library.progress.currentFile.split("/");
-                        if (parts.length >= 2) {
-                          sourceFolder = parts[parts.length - 2]; // parent folder name
-                        }
+                        sourceFolder = baseName(parentFolder(library.progress.currentFile));
                       }
                       return (
                         <div className="busy-indicator-progress-copy">

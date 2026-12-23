@@ -106,7 +106,7 @@ const OPEN_PATHS_PENDING: &str = "open-paths-pending";
 /// Canonical form of a Finder-opened path, or `None` when it no longer exists.
 fn canonical_open_path(raw: &str) -> Option<PathBuf> {
     let path = PathBuf::from(raw);
-    let canonical = path.canonicalize().unwrap_or(path);
+    let canonical = dunce::canonicalize(&path).unwrap_or(path);
     (canonical.is_file() || canonical.is_dir()).then_some(canonical)
 }
 
@@ -375,7 +375,7 @@ pub fn run() {
                             let _ = window.close();
                         }
                     }
-                    "view_toggle_maximize" => match app.get_webview_window("main") {
+                    "view_toggle_maximize" | "window_zoom" => match app.get_webview_window("main") {
                         Some(window) => match window.is_maximized() {
                             Ok(is_maximized) => {
                                 let result = if is_maximized {
@@ -603,7 +603,7 @@ mod tests {
         assert_eq!(entries.len(), 2, "one file, one folder, no duplicates");
         assert_eq!(
             entries[0].path,
-            file.canonicalize().unwrap().to_string_lossy()
+            dunce::canonicalize(&file).unwrap().to_string_lossy()
         );
         assert!(!entries[0].is_dir);
         assert!(entries[1].is_dir);

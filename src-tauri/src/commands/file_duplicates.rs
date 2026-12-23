@@ -21,7 +21,7 @@
 //! Cancel works during a walk, a fingerprint batch, or a multi-gigabyte hash.
 
 use super::{
-    is_walkable, FileDuplicateGroup, FileDuplicateItem, FileDuplicateScan,
+    is_walkable, path_is_inside, FileDuplicateGroup, FileDuplicateItem, FileDuplicateScan,
     FileDuplicateTrashResult, TrashError,
 };
 use crate::errors::{CommandError, ErrorCode};
@@ -105,7 +105,7 @@ pub async fn choose_file_duplicate_folder(
     let path = picked
         .into_path()
         .map_err(|error| CommandError::new(ErrorCode::Dialog, error.to_string()))?;
-    let canonical = path.canonicalize().unwrap_or(path);
+    let canonical = dunce::canonicalize(&path).unwrap_or(path);
     state.grants.grant([&canonical]);
     Ok(Some(canonical.to_string_lossy().into_owned()))
 }
@@ -131,16 +131,9 @@ pub async fn reveal_file_duplicate(
     // folder, never a symlink.
     validate_trash_target(&path, &scope)?;
     // `open` is a short-lived process, but do not block a runtime worker on it.
-    tokio::task::spawn_blocking(move || {
-        std::process::Command::new("open")
-            .arg("-R")
-            .arg(&path)
-            .status()
-            .map(|_| ())
-            .map_err(|error| CommandError::io(format!("Could not show {path} in Finder: {error}")))
-    })
-    .await
-    .map_err(|error| CommandError::internal(format!("Reveal failed: {error}")))?
+    tokio::task::spawn_blocking(move || super::os_open::reveal(&path))
+        .await
+        .map_err(|error| CommandError::internal(format!("Reveal failed: {error}")))?
 }
 
 /// The chosen folder may itself be a symlink, as a library source can be;
@@ -172,13 +165,7 @@ pub async fn find_file_duplicates(
     }
     let root = PathBuf::from(trimmed);
     require_folder(&root)?;
-    let trimmed_scope = root.to_string_lossy().trim_end_matches('/').to_string();
-    // "/" is its own case: trimming a root path leaves nothing.
-    let scope_path = if trimmed_scope.is_empty() {
-        "/".to_string()
-    } else {
-        trimmed_scope
-    };
+    let scope_path = super::normalize_root(trimmed);
 
     // The renderer sends the folder, so check the user actually chose it: a
     // granted pick or a registered library source. Without this a compromised
@@ -398,7 +385,11 @@ pub async fn find_file_duplicates(
                 let (path, size) = &candidates[*index];
                 let id = format!("{hash}:{index}");
                 session_items.insert(id.clone(), path.clone());
-                let name = path.rsplit('/').next().unwrap_or(path).to_string();
+                let name = path
+                    .rsplit(std::path::is_separator)
+                    .next()
+                    .unwrap_or(path)
+                    .to_string();
                 FileDuplicateItem {
                     extension: name
                         .rsplit_once('.')
@@ -631,17 +622,6 @@ fn validate_trash_target(path: &str, scope: &str) -> Result<(), CommandError> {
     Ok(())
 }
 
-/// Boundary-safe containment: `/shoot/` covers `/shoot/a.jpg` but not
-/// `/shoot-2024/a.jpg`.
-fn path_is_inside(path: &str, scope: &str) -> bool {
-    let scope = scope.trim_end_matches('/');
-    if scope.is_empty() {
-        return path.starts_with('/');
-    }
-    path.strip_prefix(scope)
-        .is_some_and(|rest| rest.starts_with('/'))
-}
-
 /// The reason a walk stops once it has counted `walked` files. Always reports,
 /// never silently samples: a truncated list has to say so.
 fn walk_stop_reason(walked: usize) -> Option<String> {
@@ -765,10 +745,10 @@ fn compare_keeper_name(a: &str, b: &str) -> std::cmp::Ordering {
 /// Keeper order inside one duplicate group: a name without a copy suffix
 /// wins outright, then the file closest to the folder root breaks ties.
 fn compare_keeper_paths(a: &str, b: &str) -> std::cmp::Ordering {
-    let name_a = a.rsplit('/').next().unwrap_or(a);
-    let name_b = b.rsplit('/').next().unwrap_or(b);
-    compare_keeper_name(name_a, name_b)
-        .then_with(|| a.matches('/').count().cmp(&b.matches('/').count()))
+    let depth = |path: &str| path.matches(std::path::is_separator).count();
+    let name_a = a.rsplit(std::path::is_separator).next().unwrap_or(a);
+    let name_b = b.rsplit(std::path::is_separator).next().unwrap_or(b);
+    compare_keeper_name(name_a, name_b).then_with(|| depth(a).cmp(&depth(b)))
 }
 
 #[cfg(test)]

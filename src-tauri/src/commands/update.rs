@@ -115,7 +115,7 @@ fn build_result(release: GithubRelease, current: &str, now: i64) -> UpdateCheck 
         latest_version: latest,
         notes: whats_new(&release.body),
         release_url: release.html_url,
-        download_url: pick_download(&release.assets),
+        download_url: pick_download(&release.assets, cfg!(windows)),
         published_at: release.published_at,
         checked_at: now,
     }
@@ -158,15 +158,19 @@ fn is_newer(latest: &str, current: &str) -> bool {
     }
 }
 
-/// Prefer the DMG installer, then the zip bundle, then the release page.
-fn pick_download(assets: &[GithubAsset]) -> Option<String> {
-    assets
+/// The installer for this system, or nothing so the app offers the release page.
+fn pick_download(assets: &[GithubAsset], windows: bool) -> Option<String> {
+    let extensions: &[&str] = if windows {
+        &[".exe"]
+    } else {
+        &[".dmg", ".zip"]
+    };
+    extensions
         .iter()
-        .find(|asset| asset.name.to_ascii_lowercase().ends_with(".dmg"))
-        .or_else(|| {
+        .find_map(|extension| {
             assets
                 .iter()
-                .find(|asset| asset.name.to_ascii_lowercase().ends_with(".zip"))
+                .find(|asset| asset.name.to_ascii_lowercase().ends_with(extension))
         })
         .map(|asset| asset.browser_download_url.clone())
 }
@@ -269,20 +273,21 @@ mod tests {
             ),
         ];
         assert_eq!(
-            pick_download(&assets).as_deref(),
+            pick_download(&assets, false).as_deref(),
             Some("https://example.com/app.dmg")
         );
+        assert_eq!(pick_download(&assets, true), None);
 
         let zip_only = vec![asset(
             "VistoGallery_0.2.0_aarch64.zip",
             "https://example.com/app.zip",
         )];
         assert_eq!(
-            pick_download(&zip_only).as_deref(),
+            pick_download(&zip_only, false).as_deref(),
             Some("https://example.com/app.zip")
         );
 
-        assert_eq!(pick_download(&[]), None);
+        assert_eq!(pick_download(&[], false), None);
     }
 
     #[test]
@@ -290,7 +295,10 @@ mod tests {
         let result = build_result(
             release(
                 "v0.2.0",
-                vec![asset("app.dmg", "https://example.com/app.dmg")],
+                vec![
+                    asset("app.dmg", "https://example.com/app.dmg"),
+                    asset("app.exe", "https://example.com/app.exe"),
+                ],
             ),
             "0.1.2",
             1_700_000_000_000,
@@ -300,7 +308,11 @@ mod tests {
         assert_eq!(result.latest_version, "0.2.0");
         assert_eq!(
             result.download_url.as_deref(),
-            Some("https://example.com/app.dmg")
+            Some(if cfg!(windows) {
+                "https://example.com/app.exe"
+            } else {
+                "https://example.com/app.dmg"
+            })
         );
         assert_eq!(result.notes, "Release notes");
     }

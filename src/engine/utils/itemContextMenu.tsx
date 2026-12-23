@@ -1,6 +1,7 @@
 import type { ContextMenuItem } from "../../design/components/ContextMenu";
 import { tauri } from "../commands/tauri";
 import type { MediaItem } from "../types/media";
+import { fileManagerName, isWindowsPlatform } from "./shortcut";
 
 /**
  * What the surface can do with the item in its menu. Every handler is
@@ -78,7 +79,7 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
 
   menu.push(
     { label: "Open in default app", onClick: () => tauri.items.openFile(item.path) },
-    { label: "Show in Finder", onClick: () => tauri.items.revealInFinder(item.path) },
+    { label: `Show in ${fileManagerName()}`, onClick: () => tauri.items.revealInFinder(item.path) },
     ...(actions.onViewFolder
       ? [{ label: "View all in folder", onClick: actions.onViewFolder }]
       : []),
@@ -94,7 +95,11 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
       onClick: () => void tauri.items.copyImage(item.path).catch(actions.onError),
     });
   }
-  if (actions.onCopyTagsToFinder && targets.some((target) => target.tags?.length)) {
+  if (
+    !isWindowsPlatform() &&
+    actions.onCopyTagsToFinder &&
+    targets.some((target) => target.tags?.length)
+  ) {
     menu.push({
       label: "Copy tags to Finder",
       onClick: () => actions.onCopyTagsToFinder?.(ids),

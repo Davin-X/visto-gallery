@@ -23,7 +23,9 @@ fn emit_progress(window: &tauri::Window, payload: serde_json::Value) {
 }
 
 fn parent_dir(path: &str) -> &str {
-    path.rsplit_once('/').map(|(d, _)| d).unwrap_or("")
+    path.rsplit_once(std::path::is_separator)
+        .map(|(d, _)| d)
+        .unwrap_or("")
 }
 
 use crate::commands::parse_filename_timestamp;
@@ -245,12 +247,12 @@ pub async fn find_similar_photos(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        let folder = scope_folder.trim_end_matches('/');
+        let prefix = crate::commands::folder_prefix(scope_folder);
         sqlx::query_as::<_, MediaItem>(
-            "SELECT * FROM media_items WHERE hidden = 0 AND kind IN ('photo', 'raw') AND substr(path, 1, length(?) + 1) = ? || '/'",
+            "SELECT * FROM media_items WHERE hidden = 0 AND kind IN ('photo', 'raw') AND substr(path, 1, length(?)) = ?",
         )
-        .bind(folder)
-        .bind(folder)
+        .bind(&prefix)
+        .bind(&prefix)
         .fetch_all(&db)
         .await?
     } else {

@@ -322,9 +322,12 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .items(&[&back, &forward])
         .build()?;
 
-    // Window menu. Zoom uses muda's predefined maximize toggle so the item
-    // does something (the custom "Zoom" had no handler and did nothing).
+    // Window menu. The predefined item only maximizes on Windows, so Zoom goes
+    // through the app's own maximize/restore handler there.
     let minimize = PredefinedMenuItem::minimize(app, None)?;
+    #[cfg(windows)]
+    let zoom = MenuItemBuilder::new("Zoom").id("window_zoom").build(app)?;
+    #[cfg(not(windows))]
     let zoom = PredefinedMenuItem::maximize(app, Some("Zoom"))?;
 
     let window_menu = SubmenuBuilder::new(app, "Window")
@@ -394,6 +397,7 @@ mod tests {
     fn native_items_and_unknown_ids_are_not_forwarded() {
         assert_eq!(menu_event_for_id("file_quit"), None);
         assert_eq!(menu_event_for_id("view_toggle_maximize"), None);
+        assert_eq!(menu_event_for_id("window_zoom"), None);
         assert_eq!(menu_event_for_id("no_such_item"), None);
     }
 

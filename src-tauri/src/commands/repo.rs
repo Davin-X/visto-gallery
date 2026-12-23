@@ -6,7 +6,7 @@ use std::path::Path;
 use sqlx::SqlitePool;
 use tauri::{AppHandle, Manager, State};
 
-use crate::commands::{file_modified_at, normalize_root, now_ms, path_is_inside};
+use crate::commands::{file_modified_at, folder_prefix, now_ms, path_is_inside};
 use crate::errors::CommandError;
 use crate::models::{stable_id, Tag};
 use crate::{AppState, Catalog};
@@ -77,13 +77,13 @@ pub(crate) struct CatalogRow {
 ///
 /// A range keeps SQLite on the `path` index; `substr(path, 1, length(?)) = ?`
 /// looks equivalent but forces a scan of the whole catalog, which is exactly
-/// what a per-root scan must avoid. The prefix always ends in `/`, so bumping
+/// what a per-root scan must avoid. The prefix always ends in a separator, so bumping
 /// that byte yields an exclusive upper bound.
 fn root_path_range(root: &str) -> (String, String) {
-    let lower = format!("{}/", normalize_root(root).trim_end_matches('/'));
+    let lower = folder_prefix(root);
     let mut upper = lower.clone();
     upper.pop();
-    upper.push('0');
+    upper.push((std::path::MAIN_SEPARATOR as u8 + 1) as char);
     (lower, upper)
 }
 
@@ -335,23 +335,23 @@ pub async fn delete_library_database(
 #[cfg(test)]
 mod tests {
     use super::root_path_range;
+    use crate::commands::native;
 
     #[test]
     fn the_root_range_covers_only_paths_inside_it() {
-        let (lower, upper) = root_path_range("/Users/dev/Pictures/");
-        assert_eq!(lower, "/Users/dev/Pictures/");
-        assert_eq!(upper, "/Users/dev/Pictures0");
-        assert!("/Users/dev/Pictures/a.jpg" >= lower.as_str());
-        assert!("/Users/dev/Pictures/a.jpg" < upper.as_str());
-        // A sibling folder that merely shares the prefix must stay outside.
-        assert!("/Users/dev/Pictures2/a.jpg" >= upper.as_str());
+        let (lower, upper) = root_path_range(&native("/Users/dev/Pictures/"));
+        let range = lower.clone()..upper;
+        assert_eq!(lower, native("/Users/dev/Pictures/"));
+        assert!(range.contains(&native("/Users/dev/Pictures/a.jpg")));
+        // Siblings that merely share the prefix must stay outside.
+        assert!(!range.contains(&native("/Users/dev/Pictures2/a.jpg")));
+        assert!(!range.contains(&native("/Users/dev/Pictures_old/a.jpg")));
     }
 
     #[test]
     fn the_filesystem_root_range_covers_everything() {
-        let (lower, upper) = root_path_range("/");
-        assert_eq!(lower, "/");
-        assert!("/a.jpg" >= lower.as_str());
-        assert!("/a.jpg" < upper.as_str());
+        let (lower, upper) = root_path_range(&native("/"));
+        assert_eq!(lower, native("/"));
+        assert!((lower..upper).contains(&native("/a.jpg")));
     }
 }

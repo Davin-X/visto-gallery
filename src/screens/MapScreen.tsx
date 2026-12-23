@@ -21,6 +21,7 @@ import {
   zoomAt,
 } from "./map/geometry";
 import "./map/map.css";
+import { fileManagerName } from "../engine/utils/shortcut";
 
 const PAGE_SIZE = 30;
 
@@ -300,7 +301,7 @@ export default function MapScreen({
       if (!item || item.hidden) throw new Error("Item is no longer available.");
       await tauri.items.revealInFinder(item.path);
     } catch (error) {
-      showErrorNotice(error, "Could not show item in Finder");
+      showErrorNotice(error, `Could not show item in ${fileManagerName()}`);
     } finally {
       setOpening(false);
     }
@@ -566,7 +567,7 @@ export default function MapScreen({
                       disabled={opening}
                       onClick={() => void showInFinder(selected.id)}
                     >
-                      Show in Finder
+                      Show in {fileManagerName()}
                     </button>
                   </div>
                 </div>

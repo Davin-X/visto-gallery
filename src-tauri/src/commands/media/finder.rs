@@ -38,16 +38,7 @@ pub async fn reveal_in_finder(
     state: State<'_, crate::AppState>,
 ) -> Result<(), CommandError> {
     ensure_known_path(&path, &catalog, &state.grants).await?;
-    let status = std::process::Command::new("open")
-        .arg("-R")
-        .arg(&path)
-        .status()
-        .map_err(|e| CommandError::io(format!("Could not reveal {}: {}", path, e)))?;
-    // `open` exits non-zero when the file is gone, e.g. on an unplugged drive.
-    if !status.success() {
-        return Err(CommandError::io(format!("Could not reveal {}.", path)));
-    }
-    Ok(())
+    crate::commands::os_open::reveal(&path)
 }
 
 #[tauri::command]
@@ -57,15 +48,7 @@ pub async fn open_file(
     state: State<'_, crate::AppState>,
 ) -> Result<(), CommandError> {
     ensure_known_path(&path, &catalog, &state.grants).await?;
-    let status = std::process::Command::new("open")
-        .arg(&path)
-        .status()
-        .map_err(|e| CommandError::io(format!("Could not open {}: {}", path, e)))?;
-    // `open` exits non-zero when the file is gone or no app can open it.
-    if !status.success() {
-        return Err(CommandError::io(format!("Could not open {}.", path)));
-    }
-    Ok(())
+    crate::commands::os_open::open(&path)
 }
 
 fn is_photo(path: &str) -> bool {

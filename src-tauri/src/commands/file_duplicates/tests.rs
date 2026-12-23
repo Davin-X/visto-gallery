@@ -36,7 +36,7 @@ fn the_walk_skips_hidden_packages_and_developer_folders() {
     let mut files: Vec<String> = walk_scope(&root, &cancel)
         .0
         .into_iter()
-        .map(|(path, _)| path.trim_start_matches(&prefix).to_string())
+        .map(|(path, _)| path.trim_start_matches(&prefix).replace('\\', "/"))
         .collect();
     files.sort();
 

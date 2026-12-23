@@ -20,7 +20,7 @@ mod split_source_tests {
         let names: Vec<_> = split
             .subfolders
             .iter()
-            .map(|p| p.rsplit('/').next().unwrap().to_string())
+            .map(|p| p.rsplit(std::path::MAIN_SEPARATOR).next().unwrap())
             .collect();
         assert_eq!(names, ["Album", "Trip"]);
         assert_eq!(split.loose_media_count, 2);
