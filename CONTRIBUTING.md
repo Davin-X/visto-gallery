@@ -50,7 +50,7 @@ To build a standalone app bundle for local testing, run `npm run tauri build -- 
 
 Windows is experimental and for testing only. CI compiles the backend and builds an unsigned installer there; it does not run the tests.
 
-To try the app without building it, open the pull request's CI run on GitHub, download the `windows-installer` artifact (kept for 7 days) and install it in Windows Sandbox or a virtual machine.
+To try the app without building it, open the pull request's CI run on GitHub, download the `windows-installer` artifact (kept for 3 days) and install it in Windows Sandbox or a virtual machine.
 
 Smart App Control blocks local builds with "An Application Control policy has blocked this file", because Rust runs new unsigned programs as it compiles. Use the CI installer in that case. To build locally, install the tools in PowerShell as Administrator, then restart:
 
