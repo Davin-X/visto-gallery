@@ -375,7 +375,7 @@ pub fn run() {
                             let _ = window.close();
                         }
                     }
-                    "view_toggle_maximize" => match app.get_webview_window("main") {
+                    "view_toggle_maximize" | "window_zoom" => match app.get_webview_window("main") {
                         Some(window) => match window.is_maximized() {
                             Ok(is_maximized) => {
                                 let result = if is_maximized {
