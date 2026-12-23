@@ -398,6 +398,25 @@ mod trash_restore_tests {
         assert!(!target.exists());
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn restore_from_trash_puts_a_recycled_file_back() {
+        let home = temp_dir("recycle");
+        let target = home.join("photo.jpg");
+        std::fs::write(&target, b"image bytes").unwrap();
+        trash::delete(&target).unwrap();
+        assert!(!target.exists());
+
+        let result = restore_from_trash(
+            &trash_dirs_for,
+            &roots(&home),
+            &[request(&target, Some(11))],
+            &HashMap::new(),
+        );
+        assert_eq!(result.restored, vec![target.to_string_lossy().into_owned()]);
+        assert_eq!(std::fs::read(&target).unwrap(), b"image bytes");
+    }
+
     #[cfg(unix)]
     #[test]
     fn trash_dirs_include_the_volume_trash_for_external_drives() {

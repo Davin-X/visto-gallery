@@ -7,7 +7,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{Manager, State, Window};
-use trash_dirs::trash_dirs_for;
+use trash_dirs::{move_back, trash_dirs_for, RecycleBin};
 
 /// Resolve catalog ids to their on-disk paths.
 ///
@@ -621,18 +621,6 @@ fn select_trash_match<'a>(
     Some(first)
 }
 
-fn move_back(entry: &std::path::Path, target: &std::path::Path) -> Result<(), CommandError> {
-    if std::fs::rename(entry, target).is_ok() {
-        return Ok(());
-    }
-    // Cross-filesystem fallback (e.g. trash on another volume).
-    std::fs::copy(entry, target)
-        .map_err(|e| CommandError::io(format!("Could not restore {}: {}", target.display(), e)))?;
-    std::fs::remove_file(entry)
-        .map_err(|e| CommandError::io(format!("Could not restore {}: {}", target.display(), e)))?;
-    Ok(())
-}
-
 /// Move items out of the Trash back to the paths they were trashed from, with a
 /// plain filesystem move (no Finder automation), so it works for either trash
 /// sink and is testable. The caller re-imports the restored paths afterwards.
@@ -645,6 +633,7 @@ fn restore_from_trash(
     trashed_mtimes: &HashMap<String, i64>,
 ) -> TrashRestoreResult {
     let mut listed: HashMap<PathBuf, Vec<TrashEntry>> = HashMap::new();
+    let mut recycle_bin = RecycleBin::default();
     let mut restored = Vec::new();
     let mut failed = Vec::new();
     for item in items {
@@ -653,7 +642,7 @@ fn restore_from_trash(
             error,
         };
         let target = PathBuf::from(&item.path);
-        if item.name.is_empty() || item.name.contains(std::path::MAIN_SEPARATOR) {
+        if item.name.is_empty() || item.name.contains(std::path::is_separator) {
             failed.push(fail("Invalid file name.".to_string()));
             continue;
         }
@@ -697,12 +686,14 @@ fn restore_from_trash(
                 break;
             }
         }
-        match found {
-            Some(entry) => match move_back(&entry, &target) {
-                Ok(()) => restored.push(item.path.clone()),
-                Err(error) => failed.push(fail(error.to_string())),
-            },
-            None => failed.push(fail(format!(
+        let put_back = match found {
+            Some(entry) => move_back(&entry, &target).map(|()| true),
+            None => recycle_bin.restore(&target, item.size),
+        };
+        match put_back {
+            Ok(true) => restored.push(item.path.clone()),
+            Err(error) => failed.push(fail(error.to_string())),
+            Ok(false) => failed.push(fail(format!(
                 "Could not find {} in the Trash (it may have been purged).",
                 item.name
             ))),
