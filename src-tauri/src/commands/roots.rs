@@ -410,6 +410,7 @@ pub async fn apply_root_path_mapping(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::native;
     use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
 
     async fn mapping_db() -> (sqlx::SqlitePool, std::path::PathBuf) {
@@ -434,7 +435,8 @@ mod tests {
         .execute(&db)
         .await
         .unwrap();
-        sqlx::query("INSERT INTO library_folders (path, added_at) VALUES ('/old-root', 1)")
+        sqlx::query("INSERT INTO library_folders (path, added_at) VALUES (?, 1)")
+            .bind(native("/old-root"))
             .execute(&db)
             .await
             .unwrap();
@@ -449,11 +451,13 @@ mod tests {
             .await
             .unwrap();
         sqlx::migrate!("./migrations").run(&db).await.unwrap();
-        sqlx::query("INSERT INTO library_folders (path, added_at) VALUES ('/old-root', 1)")
+        sqlx::query("INSERT INTO library_folders (path, added_at) VALUES (?, 1)")
+            .bind(native("/old-root"))
             .execute(&db)
             .await
             .unwrap();
-        sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES ('oldid', '/old-root/a.jpg', 'a.jpg', 'jpg', 'photo', 1, 1, 1, 1)")
+        sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES ('oldid', ?, 'a.jpg', 'jpg', 'photo', 1, 1, 1, 1)")
+            .bind(native("/old-root/a.jpg"))
             .execute(&db)
             .await
             .unwrap();
@@ -481,7 +485,8 @@ mod tests {
             .execute(&db)
             .await
             .unwrap();
-        sqlx::query("INSERT INTO edit_backups (media_id, original_path, backup_path, size, sha256, created_at) VALUES ('oldid', '/old-root/a.jpg', '/tmp/visto-backup/a.jpg', 1, NULL, 1)")
+        sqlx::query("INSERT INTO edit_backups (media_id, original_path, backup_path, size, sha256, created_at) VALUES ('oldid', ?, '/tmp/visto-backup/a.jpg', 1, NULL, 1)")
+            .bind(native("/old-root/a.jpg"))
             .execute(&db)
             .await
             .unwrap();
@@ -489,20 +494,20 @@ mod tests {
         let mut tx = db.begin().await.unwrap();
         rekey_moved_paths(
             &mut tx,
-            "/old-root",
-            "/new-root",
-            &["/old-root/a.jpg".to_string()],
+            &native("/old-root"),
+            &native("/new-root"),
+            &[native("/old-root/a.jpg")],
         )
         .await
         .unwrap();
         tx.commit().await.unwrap();
 
-        let new_id = crate::models::stable_id("/new-root/a.jpg");
-        let fetched: String =
-            sqlx::query_scalar("SELECT id FROM media_items WHERE path = '/new-root/a.jpg'")
-                .fetch_one(&db)
-                .await
-                .unwrap();
+        let new_id = crate::models::stable_id(&native("/new-root/a.jpg"));
+        let fetched: String = sqlx::query_scalar("SELECT id FROM media_items WHERE path = ?")
+            .bind(native("/new-root/a.jpg"))
+            .fetch_one(&db)
+            .await
+            .unwrap();
         assert_eq!(fetched, new_id);
         let tag: String = sqlx::query_scalar("SELECT media_id FROM media_tags")
             .fetch_one(&db)
@@ -528,23 +533,26 @@ mod tests {
             .fetch_one(&db)
             .await
             .unwrap();
-        assert_eq!(orig, "/new-root/a.jpg");
+        assert_eq!(orig, native("/new-root/a.jpg"));
     }
 
     #[tokio::test]
     async fn mapping_updates_only_paths_under_the_registered_root() {
         let (db, db_path) = mapping_db().await;
+        let old_root = native("/old-root");
         let new_root =
             std::env::temp_dir().join(format!("visto-root-map-target-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&new_root).unwrap();
-        sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES ('a', '/old-root/a.jpg', 'a.jpg', 'jpg', 'photo', 1, 1, 1, 1), ('b', '/old-root/nested/b.jpg', 'b.jpg', 'jpg', 'photo', 1, 1, 1, 1), ('c', '/other/c.jpg', 'c.jpg', 'jpg', 'photo', 1, 1, 1, 1)")
+        sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES ('a', ?, 'a.jpg', 'jpg', 'photo', 1, 1, 1, 1), ('b', ?, 'b.jpg', 'jpg', 'photo', 1, 1, 1, 1), ('c', '/other/c.jpg', 'c.jpg', 'jpg', 'photo', 1, 1, 1, 1)")
+            .bind(native("/old-root/a.jpg"))
+            .bind(native("/old-root/nested/b.jpg"))
             .execute(&db)
             .await
             .unwrap();
 
         let new_root = normalize(new_root.to_str().unwrap()).unwrap();
         let preview = RootPathMappingPreview {
-            old_root: "/old-root".to_string(),
+            old_root: old_root.clone(),
             new_root: new_root.clone(),
             item_count: 2,
             root_count: 1,
@@ -553,25 +561,34 @@ mod tests {
             existing_new_path_count: 0,
         };
         assert_eq!(preview.item_count, 2);
-        let affected = find_affected_paths(&db, "/old-root").await.unwrap();
-        assert_eq!(affected, vec!["/old-root/a.jpg", "/old-root/nested/b.jpg"]);
+        let affected = find_affected_paths(&db, &old_root).await.unwrap();
         assert_eq!(
-            mapped_path("/old-root", &new_root, "/old-root/nested/b.jpg").as_deref(),
-            Some(format!("{new_root}/nested/b.jpg").as_str())
+            affected,
+            ["/old-root/a.jpg", "/old-root/nested/b.jpg"].map(native)
         );
-        assert!(mapped_path("/old-root", &new_root, "/old-root2/a.jpg").is_none());
+        let moved = ["a.jpg", "nested/b.jpg"].map(|path| {
+            std::path::Path::new(&new_root)
+                .join(path.replace('/', std::path::MAIN_SEPARATOR_STR))
+                .to_string_lossy()
+                .into_owned()
+        });
+        assert_eq!(
+            mapped_path(&old_root, &new_root, &affected[1]).as_ref(),
+            Some(&moved[1])
+        );
+        assert!(mapped_path(&old_root, &new_root, &native("/old-root2/a.jpg")).is_none());
 
         // Exercise the same updates as apply_root_path_mapping, without a Tauri State.
         let now = 123;
         let mut tx = db.begin().await.unwrap();
         sqlx::query("UPDATE library_folders SET path = ? WHERE path = ?")
             .bind(&new_root)
-            .bind("/old-root")
+            .bind(&old_root)
             .execute(&mut *tx)
             .await
             .unwrap();
         for old_path in affected {
-            let new_path = mapped_path("/old-root", &new_root, &old_path).unwrap();
+            let new_path = mapped_path(&old_root, &new_root, &old_path).unwrap();
             sqlx::query("UPDATE media_items SET path = ?, updated_at = ? WHERE path = ?")
                 .bind(new_path)
                 .bind(now)
@@ -586,8 +603,7 @@ mod tests {
             .fetch_all(&db)
             .await
             .unwrap();
-        assert_eq!(paths[0], format!("{new_root}/a.jpg"));
-        assert_eq!(paths[1], format!("{new_root}/nested/b.jpg"));
+        assert_eq!(paths[..2], moved);
         assert_eq!(paths[2], "/other/c.jpg");
         let root: String = sqlx::query_scalar("SELECT path FROM library_folders")
             .fetch_one(&db)

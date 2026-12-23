@@ -103,7 +103,7 @@ pub(crate) fn push_rules(qb: &mut QueryBuilder<Sqlite>, rules: &[SmartRule], any
 
 #[cfg(test)]
 mod tests {
-    use crate::commands::SmartAlbumFilter;
+    use crate::commands::{native, SmartAlbumFilter};
 
     #[tokio::test]
     async fn rules_combine_with_and_or_not() {
@@ -116,7 +116,7 @@ mod tests {
             ("unknown", "/b/u.mkv", "video", 10, Some(0)),
         ] {
             sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at, duration_ms) VALUES (?, ?, 'n', 'x', ?, ?, 1, 1, 1, ?)")
-                .bind(id).bind(path).bind(kind).bind(size).bind(duration)
+                .bind(id).bind(native(path)).bind(kind).bind(size).bind(duration)
                 .execute(&db).await.unwrap();
         }
         let ids = |rules: serde_json::Value, rule_match: &str| {
@@ -141,12 +141,13 @@ mod tests {
         let not_long = serde_json::json!([{"field": "duration", "negate": true, "min": 60_000}]);
         assert_eq!(ids(not_long, "all").await, ["short"]);
         let either = serde_json::json!([
-            {"field": "source", "path": "/a"},
+            {"field": "source", "path": native("/a")},
             {"field": "size", "min": 500}
         ]);
         assert_eq!(ids(either.clone(), "any").await, ["long", "photo", "short"]);
         assert!(ids(either, "all").await.is_empty());
-        let outside = serde_json::json!([{"field": "source", "negate": true, "path": "/a/"}]);
+        let outside =
+            serde_json::json!([{"field": "source", "negate": true, "path": native("/a/")}]);
         assert_eq!(ids(outside, "all").await, ["long", "unknown"]);
 
         // Rewriting a file invalidates its stored length.

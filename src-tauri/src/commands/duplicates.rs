@@ -389,6 +389,7 @@ fn hash_file_content(
 #[cfg(test)]
 mod tests {
     use super::catalog_items;
+    use crate::commands::native;
     use sqlx::sqlite::SqlitePoolOptions;
 
     async fn scan_db() -> sqlx::SqlitePool {
@@ -428,19 +429,22 @@ mod tests {
             "/shoots/rain-2024/c.jpg",
             "/other/d.jpg",
         ] {
-            insert_item(&db, path).await;
+            insert_item(&db, &native(path)).await;
         }
 
         // A trailing slash and a subfolder both belong to the scope; a sibling
         // folder whose name merely starts the same way does not.
-        let mut paths: Vec<String> = catalog_items(&db, Some("/shoots/rain/"))
+        let mut paths: Vec<String> = catalog_items(&db, Some(&native("/shoots/rain/")))
             .await
             .expect("scoped catalog query")
             .into_iter()
             .map(|item| item.path)
             .collect();
         paths.sort();
-        assert_eq!(paths, ["/shoots/rain/a.jpg", "/shoots/rain/sub/b.jpg"]);
+        assert_eq!(
+            paths,
+            ["/shoots/rain/a.jpg", "/shoots/rain/sub/b.jpg"].map(native)
+        );
     }
 
     #[tokio::test]

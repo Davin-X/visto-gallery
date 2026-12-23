@@ -69,13 +69,13 @@ mod trash_validation_tests {
         assert_eq!(error.code, ErrorCode::NotFound);
     }
 
+    #[cfg(unix)]
     #[test]
     fn symlink_is_reported_as_invalid_input() {
         let dir = temp_dir("symlink");
         let file = dir.join("a.jpg");
         write_file(&file);
         let link = dir.join("link.jpg");
-        #[cfg(unix)]
         std::os::unix::fs::symlink(&file, &link).unwrap();
         let error = validate_trash_path(link.to_str().unwrap(), &HashSet::new(), &[])
             .expect_err("symlink should be rejected");

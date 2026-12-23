@@ -603,7 +603,7 @@ mod tests {
         assert_eq!(entries.len(), 2, "one file, one folder, no duplicates");
         assert_eq!(
             entries[0].path,
-            file.canonicalize().unwrap().to_string_lossy()
+            dunce::canonicalize(&file).unwrap().to_string_lossy()
         );
         assert!(!entries[0].is_dir);
         assert!(entries[1].is_dir);

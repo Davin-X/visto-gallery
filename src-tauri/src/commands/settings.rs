@@ -299,6 +299,7 @@ async fn save_settings_into(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::commands::native;
     use sqlx::sqlite::SqlitePoolOptions;
 
     async fn test_db() -> SqlitePool {
@@ -418,7 +419,7 @@ mod tests {
         save_settings_into(
             &db,
             PartialSettings {
-                watch_folders: Some(vec!["/Users/example/Pictures".to_string()]),
+                watch_folders: Some(vec![native("/Users/example/Pictures")]),
                 ..Default::default()
             },
         )
@@ -428,7 +429,7 @@ mod tests {
         let reloaded = load_persisted_settings(&db).await.expect("reload");
         assert_eq!(
             reloaded.watch_folders,
-            vec!["/Users/example/Pictures".to_string()]
+            vec![native("/Users/example/Pictures")]
         );
     }
 
@@ -442,7 +443,7 @@ mod tests {
             &db,
             PartialSettings {
                 slideshow_background_audio: Some(true),
-                slideshow_background_audio_path: Some(Some("/no/such/track.mp3".to_string())),
+                slideshow_background_audio_path: Some(Some(native("/no/such/track.mp3"))),
                 ..Default::default()
             },
         )
@@ -452,7 +453,7 @@ mod tests {
         assert!(saved.slideshow_background_audio);
         assert_eq!(
             saved.slideshow_background_audio_path.as_deref(),
-            Some("/no/such/track.mp3"),
+            Some(native("/no/such/track.mp3").as_str()),
             "an unreachable absolute path is kept so the user need not re-pick"
         );
     }

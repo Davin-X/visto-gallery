@@ -295,7 +295,10 @@ mod tests {
         let result = build_result(
             release(
                 "v0.2.0",
-                vec![asset("app.dmg", "https://example.com/app.dmg")],
+                vec![
+                    asset("app.dmg", "https://example.com/app.dmg"),
+                    asset("app.exe", "https://example.com/app.exe"),
+                ],
             ),
             "0.1.2",
             1_700_000_000_000,
@@ -305,7 +308,11 @@ mod tests {
         assert_eq!(result.latest_version, "0.2.0");
         assert_eq!(
             result.download_url.as_deref(),
-            Some("https://example.com/app.dmg")
+            Some(if cfg!(windows) {
+                "https://example.com/app.exe"
+            } else {
+                "https://example.com/app.dmg"
+            })
         );
         assert_eq!(result.notes, "Release notes");
     }
