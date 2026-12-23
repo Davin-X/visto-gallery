@@ -27,6 +27,7 @@ import {
   ChevronRightIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
+  FullscreenIcon,
 } from "../design/components/icons";
 import type { Appearance } from "../engine/types/generated/ipc";
 import { formatBytesSimple } from "../engine/utils/mediaTypes";
@@ -77,6 +78,8 @@ interface AppTopBarProps {
   inspectorAvailable: boolean;
   onToggleSidebar: () => void;
   onToggleInspector: () => void;
+  onToggleWindowMode: () => void;
+  windowModeLabel: string;
   onToggleAppearance: () => void;
   onCycleAccent: () => void;
   appearance: Appearance;
@@ -108,6 +111,8 @@ export function AppTopBar({
   appearance,
   onToggleSidebar,
   onToggleInspector,
+  onToggleWindowMode,
+  windowModeLabel,
   onToggleAppearance,
   onCycleAccent,
   onOpenSettings,
@@ -230,6 +235,15 @@ export function AppTopBar({
             onClick={onToggleInspector}
           >
             <PanelRightIcon size={16} />
+          </button>
+          <button
+            className="icon-button"
+            type="button"
+            aria-label={windowModeLabel}
+            title={windowModeLabel}
+            onClick={onToggleWindowMode}
+          >
+            <FullscreenIcon size={16} />
           </button>
           <button
             className="icon-button"

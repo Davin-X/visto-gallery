@@ -6,7 +6,9 @@ import {
   LogicalSize,
   PhysicalPosition,
   PhysicalSize,
+  primaryMonitor,
 } from "@tauri-apps/api/window";
+import { isWindowsPlatform } from "../../engine/utils/shortcut";
 
 /** Where the last window frame is kept between launches. */
 export const WINDOW_FRAME_KEY = "visto:windowFrame";
@@ -49,24 +51,17 @@ export function readStoredWindowFrame(
 }
 
 /**
- * Keep a restored frame on screen: clamp its origin so a monitor that is no
- * longer attached cannot leave the window out of reach, while keeping some of
- * the titlebar visible.
+ * Keep a restored frame within the work area, including when a saved fullscreen
+ * frame is larger than the current display.
  */
 export function clampFrameToWorkArea(frame: WindowFrame, work: WorkArea): WindowFrame {
-  const minVisibleX = Math.min(120, frame.width);
-  const minVisibleY = Math.min(80, frame.height);
+  const width = Math.min(frame.width, work.size.width);
+  const height = Math.min(frame.height, work.size.height);
   return {
-    width: frame.width,
-    height: frame.height,
-    x: Math.min(
-      Math.max(frame.x, work.position.x),
-      work.position.x + work.size.width - minVisibleX,
-    ),
-    y: Math.min(
-      Math.max(frame.y, work.position.y),
-      work.position.y + work.size.height - minVisibleY,
-    ),
+    width,
+    height,
+    x: Math.min(Math.max(frame.x, work.position.x), work.position.x + work.size.width - width),
+    y: Math.min(Math.max(frame.y, work.position.y), work.position.y + work.size.height - height),
   };
 }
 
@@ -189,6 +184,8 @@ export function useWindowState(options?: { restoreFrame?: boolean; settingsHydra
   // returns to the old frame instead of centering. Watch the native window and
   // correct both, without intercepting the titlebar gesture itself.
   useEffect(() => {
+    // Windows maximizes and restores correctly itself; moving a maximized window un-maximizes it.
+    if (isWindowsPlatform()) return;
     let win: ReturnType<typeof getCurrentWindow>;
     try {
       win = getCurrentWindow();
@@ -303,18 +300,24 @@ export function useWindowState(options?: { restoreFrame?: boolean; settingsHydra
     void (async () => {
       try {
         const win = getCurrentWindow();
-        const monitor = await currentMonitor();
-        const frame = monitor
-          ? clampFrameToWorkArea(
-              stored,
-              monitor.workArea ?? {
-                position: monitor.position,
-                size: monitor.size,
-              },
-            )
-          : stored;
+        const monitor = (await currentMonitor()) ?? (await primaryMonitor());
+        if (!monitor) return;
+        const work = monitor.workArea ?? {
+          position: monitor.position,
+          size: monitor.size,
+        };
+        // The saved size excludes the native title bar and borders, so leave room for them.
+        const [outer, inner] = await Promise.all([win.outerSize(), win.innerSize()]);
+        const frame = clampFrameToWorkArea(stored, {
+          position: work.position,
+          size: {
+            width: work.size.width - (outer.width - inner.width),
+            height: work.size.height - (outer.height - inner.height),
+          },
+        });
         await win.setSize(new PhysicalSize(frame.width, frame.height));
         await win.setPosition(new PhysicalPosition(frame.x, frame.y));
+        saveStoredWindowFrame(frame);
       } catch {
         // Ignore: a disconnected monitor or preview build has no frame to restore.
       }
@@ -342,7 +345,14 @@ export function useWindowState(options?: { restoreFrame?: boolean; settingsHydra
       if (timer) clearTimeout(timer);
       timer = setTimeout(async () => {
         try {
-          const [position, size] = await Promise.all([win.outerPosition(), win.outerSize()]);
+          const [fullscreen, maximized, minimized] = await Promise.all([
+            win.isFullscreen(),
+            win.isMaximized(),
+            win.isMinimized(),
+          ]);
+          // macOS also reports a window filled by the system as maximized; keep saving that.
+          if (disposed || fullscreen || minimized || (maximized && isWindowsPlatform())) return;
+          const [position, size] = await Promise.all([win.outerPosition(), win.innerSize()]);
           if (!disposed) {
             saveStoredWindowFrame({
               x: position.x,

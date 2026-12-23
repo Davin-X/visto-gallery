@@ -1,5 +1,27 @@
 {
+  "app": {
+    "windows": [
+      {
+        "title": "VistoGallery",
+        "width": 1280,
+        "height": 880,
+        "minWidth": 960,
+        "minHeight": 680,
+        "decorations": true,
+        "resizable": true,
+        "fullscreen": false,
+        "maximizable": true,
+        "minimizable": true,
+        "closable": true,
+        "label": "main",
+        "devtools": false,
+        "backgroundColor": "#171c23",
+        "preventOverflow": true
+      }
+    ]
+  },
   "bundle": {
+    "targets": ["nsis"],
     "externalBin": []
   }
 }

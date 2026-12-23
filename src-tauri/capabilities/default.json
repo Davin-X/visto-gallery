@@ -15,6 +15,12 @@
     "core:window:allow-inner-size",
     "core:window:allow-outer-size",
     "core:window:allow-current-monitor",
+    "core:window:allow-primary-monitor",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-is-maximized",
+    "core:window:allow-maximize",
+    "core:window:allow-unmaximize",
     "dialog:allow-open",
     "dialog:allow-save",
     "core:window:allow-set-background-color"

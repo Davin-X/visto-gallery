@@ -120,6 +120,7 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .accelerator("CmdOrCtrl+Q")
         .build(app)?;
 
+    #[cfg(not(target_os = "windows"))]
     let app_menu = SubmenuBuilder::new(app, "VistoGallery")
         .items(&[
             &about,
@@ -130,6 +131,18 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
             &PredefinedMenuItem::hide(app, None)?,
             &PredefinedMenuItem::hide_others(app, None)?,
             &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &quit,
+        ])
+        .build()?;
+
+    #[cfg(target_os = "windows")]
+    let app_menu = SubmenuBuilder::new(app, "VistoGallery")
+        .items(&[
+            &about,
+            &check_updates,
+            &PredefinedMenuItem::separator(app)?,
+            &settings,
             &PredefinedMenuItem::separator(app)?,
             &quit,
         ])
@@ -168,28 +181,35 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .build()?;
 
     // Edit menu
-    let undo = PredefinedMenuItem::undo(app, Some("Undo"))?;
-    let redo = PredefinedMenuItem::redo(app, Some("Redo"))?;
     let cut = PredefinedMenuItem::cut(app, Some("Cut"))?;
     let copy = PredefinedMenuItem::copy(app, Some("Copy"))?;
     let paste = PredefinedMenuItem::paste(app, Some("Paste"))?;
     let select_all = PredefinedMenuItem::select_all(app, Some("Select All"))?;
 
+    #[cfg(not(target_os = "windows"))]
+    let edit_menu = {
+        let undo = PredefinedMenuItem::undo(app, Some("Undo"))?;
+        let redo = PredefinedMenuItem::redo(app, Some("Redo"))?;
+        SubmenuBuilder::new(app, "Edit")
+            .items(&[
+                &undo,
+                &redo,
+                &PredefinedMenuItem::separator(app)?,
+                &cut,
+                &copy,
+                &paste,
+                &PredefinedMenuItem::separator(app)?,
+                &select_all,
+            ])
+            .build()?
+    };
+
+    #[cfg(target_os = "windows")]
     let edit_menu = SubmenuBuilder::new(app, "Edit")
-        .items(&[
-            &undo,
-            &redo,
-            &PredefinedMenuItem::separator(app)?,
-            &cut,
-            &copy,
-            &paste,
-            &PredefinedMenuItem::separator(app)?,
-            &select_all,
-        ])
+        .items(&[&cut, &copy, &paste, &select_all])
         .build()?;
 
-    // View menu. Full Screen uses muda's predefined item so the entry toggles
-    // both ways instead of only entering fullscreen.
+    // macOS uses muda's native fullscreen toggle; Windows handles it on the app window.
     let toggle_sidebar = MenuItemBuilder::new("Toggle Sidebar")
         .id("view_toggle_sidebar")
         .accelerator("CmdOrCtrl+\\")
@@ -200,9 +220,14 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .accelerator("CmdOrCtrl+Alt+I")
         .build(app)?;
 
+    #[cfg(target_os = "windows")]
+    let lock_hidden_accelerator = "Ctrl+L";
+    #[cfg(not(target_os = "windows"))]
+    let lock_hidden_accelerator = "Ctrl+Cmd+L";
+
     let lock_hidden = MenuItemBuilder::new("Lock Hidden")
         .id("view_lock_hidden")
-        .accelerator("Ctrl+Cmd+L")
+        .accelerator(lock_hidden_accelerator)
         .build(app)?;
 
     let zoom_in = MenuItemBuilder::new("Zoom In")
@@ -215,8 +240,12 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
         .accelerator("CmdOrCtrl+-")
         .build(app)?;
 
-    let fullscreen = PredefinedMenuItem::fullscreen(app, Some("Toggle Full Screen"))?;
+    #[cfg(target_os = "windows")]
+    let toggle_maximize = MenuItemBuilder::new("Maximize/Restore Window")
+        .id("view_toggle_maximize")
+        .build(app)?;
 
+    #[cfg(not(target_os = "windows"))]
     let view_menu = SubmenuBuilder::new(app, "View")
         .items(&[
             &toggle_sidebar,
@@ -227,7 +256,22 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
             &zoom_in,
             &zoom_out,
             &PredefinedMenuItem::separator(app)?,
-            &fullscreen,
+            &PredefinedMenuItem::fullscreen(app, Some("Toggle Full Screen"))?,
+        ])
+        .build()?;
+
+    #[cfg(target_os = "windows")]
+    let view_menu = SubmenuBuilder::new(app, "View")
+        .items(&[
+            &toggle_sidebar,
+            &toggle_inspector,
+            &PredefinedMenuItem::separator(app)?,
+            &lock_hidden,
+            &PredefinedMenuItem::separator(app)?,
+            &zoom_in,
+            &zoom_out,
+            &PredefinedMenuItem::separator(app)?,
+            &toggle_maximize,
         ])
         .build()?;
 
@@ -349,7 +393,7 @@ mod tests {
     #[test]
     fn native_items_and_unknown_ids_are_not_forwarded() {
         assert_eq!(menu_event_for_id("file_quit"), None);
-        assert_eq!(menu_event_for_id("view_fullscreen"), None);
+        assert_eq!(menu_event_for_id("view_toggle_maximize"), None);
         assert_eq!(menu_event_for_id("no_such_item"), None);
     }
 
