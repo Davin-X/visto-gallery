@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sqlx::{QueryBuilder, SqlitePool};
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::{Path, PathBuf, MAIN_SEPARATOR as SEP, MAIN_SEPARATOR_STR};
 use std::sync::Arc;
 use tauri::{State, Window};
 use ts_rs::TS;
@@ -1014,23 +1014,25 @@ pub async fn get_library_roots(
 /// `/Applications/Safari.app`). This keeps the sidebar to a handful of rows
 /// instead of one row per leaf directory.
 pub(crate) fn inferred_folder_root(path: &str) -> Option<String> {
-    let home = std::env::var("HOME")
-        .ok()
-        .map(|h| super::normalize_root(&h))?;
+    let home = super::normalize_root(&dirs::home_dir()?.to_string_lossy());
     let file = super::normalize_root(path);
 
     if super::path_is_inside(&file, &home) {
-        let rest = &file[home.len() + 1..];
-        let first = rest.split('/').find(|part| !part.is_empty())?;
-        return Some(format!("{}/{}", home, first));
+        let prefix = super::folder_prefix(&home);
+        let first = file[prefix.len()..]
+            .split(SEP)
+            .find(|part| !part.is_empty())?;
+        return Some(format!("{prefix}{first}"));
     }
 
-    let parts: Vec<&str> = file.split('/').filter(|part| !part.is_empty()).collect();
+    // `/` on the Mac; nothing before a drive letter, `\\` before a Windows share.
+    let lead = &file[..file.len() - file.trim_start_matches(SEP).len()];
+    let parts: Vec<&str> = file.split(SEP).filter(|part| !part.is_empty()).collect();
     if parts.is_empty() {
         return None;
     }
     let take = parts.len().min(2);
-    Some(format!("/{}", parts[..take].join("/")))
+    Some(format!("{lead}{}", parts[..take].join(MAIN_SEPARATOR_STR)))
 }
 
 #[derive(Serialize, TS)]
@@ -1224,10 +1226,9 @@ async fn remove_library_folder_inner(
 
     let rows = sqlx::query(
         "SELECT id, path FROM media_items \
-         WHERE substr(path, 1, ?1) = ?2 AND length(path) > ?1 AND substr(path, ?1 + 1, 1) = '/'",
+         WHERE substr(path, 1, length(?1)) = ?1",
     )
-    .bind(root.len() as i64)
-    .bind(root)
+    .bind(super::folder_prefix(root))
     .fetch_all(&db)
     .await?;
 
@@ -1292,10 +1293,9 @@ async fn remove_library_folder_inner(
     // Only forget the folder if nothing remains under it; rows that kept
     // their file stay registered so a retry can finish the job.
     let remaining: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM media_items WHERE substr(path, 1, ?1) = ?2 AND length(path) > ?1 AND substr(path, ?1 + 1, 1) = '/'",
+        "SELECT COUNT(*) FROM media_items WHERE substr(path, 1, length(?1)) = ?1",
     )
-    .bind(root.len() as i64)
-    .bind(root)
+    .bind(super::folder_prefix(root))
     .fetch_one(&mut *tx)
     .await?;
     if remaining == 0 {

@@ -6,7 +6,7 @@ use std::path::Path;
 use sqlx::SqlitePool;
 use tauri::{AppHandle, Manager, State};
 
-use crate::commands::{file_modified_at, normalize_root, now_ms, path_is_inside};
+use crate::commands::{file_modified_at, folder_prefix, now_ms, path_is_inside};
 use crate::errors::CommandError;
 use crate::models::{stable_id, Tag};
 use crate::{AppState, Catalog};
@@ -77,13 +77,13 @@ pub(crate) struct CatalogRow {
 ///
 /// A range keeps SQLite on the `path` index; `substr(path, 1, length(?)) = ?`
 /// looks equivalent but forces a scan of the whole catalog, which is exactly
-/// what a per-root scan must avoid. The prefix always ends in `/`, so bumping
+/// what a per-root scan must avoid. The prefix always ends in a separator, so bumping
 /// that byte yields an exclusive upper bound.
 fn root_path_range(root: &str) -> (String, String) {
-    let lower = format!("{}/", normalize_root(root).trim_end_matches('/'));
+    let lower = folder_prefix(root);
     let mut upper = lower.clone();
     upper.pop();
-    upper.push('0');
+    upper.push((std::path::MAIN_SEPARATOR as u8 + 1) as char);
     (lower, upper)
 }
 

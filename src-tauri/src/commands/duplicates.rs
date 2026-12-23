@@ -35,22 +35,13 @@ async fn catalog_items(
 ) -> Result<Vec<MediaItem>, CommandError> {
     let scope = scope.map(str::trim).filter(|value| !value.is_empty());
     let items = match scope {
-        // "/" is the only path with nothing to strip; everything under it is
-        // inside the scope.
-        Some("/") => {
-            sqlx::query_as::<_, MediaItem>(
-                "SELECT * FROM media_items WHERE substr(path, 1, 1) = '/'",
-            )
-            .fetch_all(db)
-            .await?
-        }
         Some(folder) => {
-            let folder = folder.trim_end_matches('/');
+            let prefix = super::folder_prefix(folder);
             sqlx::query_as::<_, MediaItem>(
-                "SELECT * FROM media_items WHERE substr(path, 1, length(?) + 1) = ? || '/'",
+                "SELECT * FROM media_items WHERE substr(path, 1, length(?)) = ?",
             )
-            .bind(folder)
-            .bind(folder)
+            .bind(&prefix)
+            .bind(&prefix)
             .fetch_all(db)
             .await?
         }

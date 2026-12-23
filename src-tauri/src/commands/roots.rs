@@ -43,7 +43,7 @@ pub struct RootPathMappingResult {
 static MAPPING_PICK: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
 
 fn canonical_pick_path(path: &str) -> String {
-    std::fs::canonicalize(path)
+    dunce::canonicalize(path)
         .map(|path| super::normalize_root(&path.to_string_lossy()))
         .unwrap_or_else(|_| super::normalize_root(path))
 }
@@ -73,9 +73,9 @@ fn clear_mapping_pick() {
 
 fn normalize(path: &str) -> Result<String, CommandError> {
     let trimmed = path.trim();
-    if trimmed.is_empty() || !trimmed.starts_with('/') {
+    if !std::path::Path::new(trimmed).is_absolute() {
         return Err(CommandError::invalid(
-            "Choose absolute POSIX paths for the moved library mapping.".to_string(),
+            "Choose full folder paths for the moved library mapping.".to_string(),
         ));
     }
     Ok(super::normalize_root(trimmed))
@@ -194,16 +194,15 @@ fn mapped_path(old_root: &str, new_root: &str, path: &str) -> Option<String> {
     if path == old_root {
         return Some(new_root.to_string());
     }
-    let prefix = format!("{old_root}/");
-    path.strip_prefix(&prefix)
-        .map(|suffix| format!("{new_root}/{suffix}"))
+    path.strip_prefix(&super::folder_prefix(old_root))
+        .map(|suffix| format!("{}{suffix}", super::folder_prefix(new_root)))
 }
 
 async fn find_affected_paths(
     db: &sqlx::SqlitePool,
     old_root: &str,
 ) -> Result<Vec<String>, CommandError> {
-    let prefix = format!("{old_root}/");
+    let prefix = super::folder_prefix(old_root);
     let rows = sqlx::query(
         "SELECT path FROM media_items WHERE path = ? OR substr(path, 1, ?) = ? ORDER BY path",
     )
@@ -278,7 +277,7 @@ pub async fn choose_root_mapping_folder(
     let path = picked
         .into_path()
         .map_err(|error| CommandError::new(crate::errors::ErrorCode::Dialog, error.to_string()))?;
-    let canonical = path.canonicalize().unwrap_or(path);
+    let canonical = dunce::canonicalize(&path).unwrap_or(path);
     let new_root = super::normalize_root(&canonical.to_string_lossy());
 
     if new_root.len() <= 1 || new_root == old_root {

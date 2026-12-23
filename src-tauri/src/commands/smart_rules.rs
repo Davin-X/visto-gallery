@@ -65,7 +65,7 @@ pub(crate) fn push_rules(qb: &mut QueryBuilder<Sqlite>, rules: &[SmartRule], any
         match rule.field.as_str() {
             "source" => {
                 let path = rule.path.clone().unwrap_or_default();
-                let prefix = format!("{}/", path.trim_end_matches('/'));
+                let prefix = crate::commands::folder_prefix(&path);
                 qb.push(format!("{not}(path = "))
                     .push_bind(path)
                     .push(" OR substr(path, 1, length(")

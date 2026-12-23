@@ -17,6 +17,7 @@ mod import_pipeline;
 mod library;
 mod media;
 mod open_files;
+mod os_open;
 mod photo_map;
 mod playback;
 mod preview;
@@ -141,7 +142,8 @@ pub use security::paths::{
 };
 /// Normalize a folder path so comparisons do not depend on a trailing slash.
 pub(crate) use security::paths::{
-    authorize_import_path, is_path_under_registered_roots, normalize_root, path_is_inside,
+    authorize_import_path, folder_prefix, is_path_under_registered_roots, normalize_root,
+    path_is_inside,
 };
 
 /// Event asking the frontend to re-read catalog-wide counts.

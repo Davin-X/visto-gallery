@@ -106,7 +106,7 @@ const OPEN_PATHS_PENDING: &str = "open-paths-pending";
 /// Canonical form of a Finder-opened path, or `None` when it no longer exists.
 fn canonical_open_path(raw: &str) -> Option<PathBuf> {
     let path = PathBuf::from(raw);
-    let canonical = path.canonicalize().unwrap_or(path);
+    let canonical = dunce::canonicalize(&path).unwrap_or(path);
     (canonical.is_file() || canonical.is_dir()).then_some(canonical)
 }
 
