@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Windows builds no longer reserve space for the macOS traffic lights in the top bar; macOS is unchanged.
 - Saved window frames are now clamped to the available display area so fullscreen-sized frames cannot hide the title bar on relaunch.
 - On Windows, the window no longer resizes itself after being maximized, no longer grows at each launch, and opens no larger than the screen.
+- On Windows, exporting photos and reverting edits no longer fail with "Access is denied".
 - On Windows, **Window > Zoom** restores a maximized window instead of only maximizing it.
 - On Windows, folders, sources, search and clean up work with Windows paths and whole drives, and files open in their default app or in File Explorer.
 - On Windows, Undo and Restore bring files back from the Recycle Bin, Hidden unlocks with Windows Hello, and updates offer the Windows installer.

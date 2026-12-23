@@ -44,10 +44,30 @@ pub(crate) fn temp_sibling(target: &Path) -> PathBuf {
     target.with_extension(format!("tmp-{}", uuid::Uuid::new_v4()))
 }
 
+#[cfg(not(windows))]
+fn flush(path: &Path) -> std::io::Result<()> {
+    std::fs::File::open(path)?.sync_all()
+}
+
+/// Windows only flushes a handle opened for writing, which a copy of a
+/// read-only file refuses until that attribute is lifted.
+#[cfg(windows)]
+fn flush(path: &Path) -> std::io::Result<()> {
+    let original = std::fs::metadata(path)?.permissions();
+    if original.readonly() {
+        let mut writable = original.clone();
+        writable.set_readonly(false);
+        std::fs::set_permissions(path, writable)?;
+    }
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)?
+        .sync_all()?;
+    std::fs::set_permissions(path, original)
+}
+
 fn sync_file(path: &Path) -> Result<(), CommandError> {
-    std::fs::File::open(path)
-        .and_then(|file| file.sync_all())
-        .map_err(|e| CommandError::io(format!("Could not flush the file to disk: {e}")))
+    flush(path).map_err(|e| CommandError::io(format!("Could not flush the file to disk: {e}")))
 }
 
 /// Write `target` by way of a temp file in the same folder, then rename.
@@ -364,6 +384,23 @@ mod tests {
         assert_eq!(fs::read(&target).unwrap(), b"old");
         assert_eq!(dir_names(&dir), vec!["photo.jpg".to_string()]);
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn copy_atomically_keeps_a_read_only_source_read_only() {
+        let dir = tmpdir("copy-read-only");
+        let source = dir.join("source.jpg");
+        let target = dir.join("target.jpg");
+        std::fs::write(&source, b"photo").unwrap();
+        let mut permissions = std::fs::metadata(&source).unwrap().permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&source, permissions).unwrap();
+
+        copy_atomically(&source, &target).unwrap();
+
+        assert_eq!(std::fs::read(&target).unwrap(), b"photo");
+        assert!(std::fs::metadata(&target).unwrap().permissions().readonly());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
