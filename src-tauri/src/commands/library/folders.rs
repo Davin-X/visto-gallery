@@ -138,8 +138,10 @@ pub(crate) async fn get_library_folders_inner(
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use super::folder_access;
 
+    #[cfg(unix)]
     #[test]
     fn tells_a_denied_folder_from_a_missing_one() {
         use std::os::unix::fs::PermissionsExt;

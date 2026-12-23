@@ -917,6 +917,7 @@ pub(crate) fn generate_with_macos_sips(
     _source: &str,
     _destination: &Path,
     _size: u32,
+    _quality: u8,
     reason: &str,
 ) -> Result<(Vec<u8>, u32, u32), CommandError> {
     Err(CommandError::internal(format!(

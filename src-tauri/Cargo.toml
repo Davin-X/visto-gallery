@@ -29,7 +29,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ts-rs = { version = "12", features = ["serde-json-impl"] }
 base64 = "0.23"
-xattr = "1.6"
 plist = "1.10"
 kamadak-exif = "0.6"
 notify = "9"
@@ -67,6 +66,10 @@ dirs = "7"
 # Update checks
 reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls"] }
 semver = "1"
+
+# Finder tags and other extended attributes; the crate does not build on Windows
+[target.'cfg(unix)'.dependencies]
+xattr = "1.6"
 
 # Touch ID / Mac password for the Hidden lock
 [target.'cfg(target_os = "macos")'.dependencies]
