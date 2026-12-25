@@ -16,6 +16,8 @@ function renderTopBar(overrides: Partial<React.ComponentProps<typeof AppTopBar>>
     inspectorAvailable: true,
     onToggleSidebar: vi.fn(),
     onToggleInspector: vi.fn(),
+    onToggleWindowMode: vi.fn(),
+    windowModeLabel: "Toggle full screen",
     onToggleAppearance: vi.fn(),
     onCycleAccent: vi.fn(),
     appearance: "light",
@@ -56,6 +58,15 @@ describe("AppTopBar history controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Accent color" }));
 
     expect(onCycleAccent).toHaveBeenCalledOnce();
+  });
+
+  test("toggles window mode from the top bar", () => {
+    const onToggleWindowMode = vi.fn();
+    renderTopBar({ onToggleWindowMode, windowModeLabel: "Maximize/restore window" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Maximize/restore window" }));
+
+    expect(onToggleWindowMode).toHaveBeenCalledOnce();
   });
 
   test("enabled controls walk the navigation history", () => {

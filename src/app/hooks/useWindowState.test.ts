@@ -11,6 +11,7 @@ vi.mock("@tauri-apps/api/window", () => ({
     onMoved: vi.fn(async () => () => {}),
     onResized: vi.fn(async () => () => {}),
   })),
+  primaryMonitor: vi.fn(async () => null),
   LogicalSize: class {
     constructor(
       public width: number,
@@ -69,14 +70,15 @@ describe("readStoredWindowFrame", () => {
 
 describe("clampFrameToWorkArea", () => {
   test("leaves a frame that already fits alone", () => {
-    expect(clampFrameToWorkArea(frame, work)).toEqual(frame);
+    const fittingFrame = { ...frame, height: 800 };
+    expect(clampFrameToWorkArea(fittingFrame, work)).toEqual(fittingFrame);
   });
 
-  test("keeps a titlebar reachable when the frame is past the right or bottom edge", () => {
+  test("keeps the frame inside the work area when past the right or bottom edge", () => {
     expect(clampFrameToWorkArea({ ...frame, x: 2000, y: 1000 }, work)).toEqual({
       ...frame,
-      x: 1320,
-      y: 820,
+      x: 160,
+      y: 20,
     });
   });
 
@@ -95,12 +97,21 @@ describe("clampFrameToWorkArea", () => {
     ).toEqual({ ...frame, x: 1440, y: 300, width: 800, height: 600 });
   });
 
-  test("never hides more than the frame itself", () => {
+  test("shrinks an oversized saved fullscreen frame to the work area", () => {
+    expect(
+      clampFrameToWorkArea(
+        { x: 288, y: -118, width: 1920, height: 1319 },
+        { position: { x: 0, y: 0 }, size: { width: 1366, height: 728 } },
+      ),
+    ).toEqual({ x: 0, y: 0, width: 1366, height: 728 });
+  });
+
+  test("keeps a small frame fully inside the work area", () => {
     const tiny = { x: 4000, y: 4000, width: 60, height: 40 };
     expect(clampFrameToWorkArea(tiny, work)).toEqual({
       ...tiny,
-      x: work.size.width - tiny.width,
-      y: work.size.height - tiny.height,
+      x: 1380,
+      y: 860,
     });
   });
 });

@@ -93,15 +93,15 @@ pub(crate) fn preserve_metadata(from: &Path, to: &Path) {
         }
     }
 
-    let Ok(names) = xattr::list(from) else {
-        return;
-    };
-    for name in names {
-        let Ok(Some(value)) = xattr::get(from, &name) else {
-            continue;
-        };
-        if let Err(error) = xattr::set(to, &name, &value) {
-            tracing::warn!(%error, "could not preserve extended attribute");
+    #[cfg(unix)]
+    if let Ok(names) = xattr::list(from) {
+        for name in names {
+            let Ok(Some(value)) = xattr::get(from, &name) else {
+                continue;
+            };
+            if let Err(error) = xattr::set(to, &name, &value) {
+                tracing::warn!(%error, "could not preserve extended attribute");
+            }
         }
     }
 }
@@ -384,6 +384,7 @@ mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
+    #[cfg(unix)]
     #[test]
     fn preserve_metadata_carries_mode_and_xattrs() {
         let dir = tmpdir("metadata");

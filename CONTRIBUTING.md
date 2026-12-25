@@ -46,6 +46,37 @@ To try the interface without the Rust backend, open `http://localhost:5173/harne
 
 To build a standalone app bundle for local testing, run `npm run tauri build -- --bundles app`. Tauri writes the app under the release target’s `bundle/macos/` directory.
 
+### Running on Windows
+
+Windows is experimental and for testing only. CI compiles the backend and builds an unsigned installer there; it does not run the tests.
+
+To try the app without building it, open the pull request's CI run on GitHub, download the `windows-installer` artifact (kept for 3 days) and install it in Windows Sandbox or a virtual machine.
+
+Smart App Control blocks local builds with "An Application Control policy has blocked this file", because Rust runs new unsigned programs as it compiles. Use the CI installer in that case. To build locally, install the tools in PowerShell as Administrator, then restart:
+
+```powershell
+winget install -e --id Git.Git
+winget install -e --id OpenJS.NodeJS.LTS
+winget install -e --id Rustlang.Rustup
+winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+Clone your fork, then run `npm.cmd ci --ignore-scripts` in it. The flag skips the Git hook setup, which needs `sh`; run `sh scripts/setup-hooks.sh` in Git Bash before you commit. Skip `npm run ffmpeg:build`: `tauri.windows.conf.json` leaves the sidecars out.
+
+Start the app from two terminals, as above:
+
+```powershell
+npm.cmd run dev -- --host localhost
+```
+
+```powershell
+npx.cmd tauri dev
+```
+
+To build the app without an installer, run `npx.cmd tauri build --no-bundle`, then open `src-tauri\target\release\visto-gallery.exe`. For an installer, run `npx.cmd tauri build --bundles nsis`; installing it registers VistoGallery for photo and video files.
+
+> **Test with copied photos only.** Folder paths are not fully handled on Windows yet, so features such as duplicate detection could pick the wrong files. Undo after a delete does not work, some HEIC and RAW photos may not show, and features that need `ffmpeg` are unavailable.
+
 ## Checks
 
 CI runs all of these on every pull request. Run them before you push.

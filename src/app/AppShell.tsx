@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { PanelResizer } from "../design/components/PanelResizer";
 import { useSettingsStore } from "../engine/stores/useSettingsStore";
+import { isWindowsPlatform } from "../engine/utils/shortcut";
 
 interface AppShellProps {
   dark: boolean;
@@ -33,6 +34,9 @@ export function AppShell({
 }: AppShellProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const updateSettings = useSettingsStore((s) => s.update);
+  // Windows keeps its native title bar, so the macOS traffic-light gutter
+  // should not be reserved there. macOS (and anything else) keeps it.
+  const platformClass = isWindowsPlatform() ? " platform-windows" : "";
 
   return (
     <ErrorBoundary>
@@ -40,7 +44,7 @@ export function AppShell({
         ref={frameRef}
         className={`app-frame ${dark ? "dark" : ""}${!animateTransitions ? " no-transitions" : ""}${
           slideshowOpen ? " slideshow-open" : ""
-        }`}
+        }${platformClass}`}
         style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
       >
         <a className="skip-to-content" href="#main-content">

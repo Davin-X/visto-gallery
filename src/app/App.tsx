@@ -1,6 +1,8 @@
 import { cachedItem, scopedPages } from "../screens/timeline/monthCache";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isWindowsPlatform } from "../engine/utils/shortcut";
 import { isHiddenLocked, useHiddenLockStore } from "../engine/stores/useHiddenLockStore";
 import { tauri } from "../engine/commands/tauri";
 import {
@@ -129,6 +131,26 @@ function App() {
   const showErrorNotice = useCallback((error: unknown, prefix?: string) => {
     useLibraryStore.getState().showErrorNotice(error, prefix);
   }, []);
+  const useMaximizeForWindowMode = isWindowsPlatform();
+  const toggleWindowMode = useCallback(async () => {
+    try {
+      const currentWindow = getCurrentWindow();
+      if (useMaximizeForWindowMode) {
+        if (await currentWindow.isMaximized()) {
+          await currentWindow.unmaximize();
+        } else {
+          await currentWindow.maximize();
+        }
+      } else {
+        await currentWindow.setFullscreen(!(await currentWindow.isFullscreen()));
+      }
+    } catch (error) {
+      showErrorNotice(
+        error,
+        useMaximizeForWindowMode ? "Could not toggle window size" : "Could not toggle full screen",
+      );
+    }
+  }, [showErrorNotice, useMaximizeForWindowMode]);
 
   // ── Startup ───────────────────────────────────────────────────────────────
   const settingsHydrated = useSettingsStore((s) => s._hydrated);
@@ -685,6 +707,10 @@ function App() {
           onNowPlayingStop={video.stopVideoSession}
           onToggleSidebar={() => library.toggleSidebar()}
           onToggleInspector={() => library.toggleInspector()}
+          onToggleWindowMode={() => void toggleWindowMode()}
+          windowModeLabel={
+            useMaximizeForWindowMode ? "Maximize/restore window" : "Toggle full screen"
+          }
           onToggleAppearance={() => settings.update("appearance", cycleAppearance(appearance))}
           onCycleAccent={() => {
             const index = ACCENT_PALETTE.findIndex((c) => c.id === accentColor);

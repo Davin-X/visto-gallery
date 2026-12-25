@@ -3,7 +3,10 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
 use sqlx::SqlitePool;
-use tauri::{Emitter, Manager, RunEvent, State};
+use tauri::{Emitter, Manager, State};
+// Finder opens arrive as RunEvent::Opened, which only exists on Apple targets.
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+use tauri::RunEvent;
 
 // Modules
 mod clock;
@@ -372,6 +375,24 @@ pub fn run() {
                             let _ = window.close();
                         }
                     }
+                    "view_toggle_maximize" => match app.get_webview_window("main") {
+                        Some(window) => match window.is_maximized() {
+                            Ok(is_maximized) => {
+                                let result = if is_maximized {
+                                    window.unmaximize()
+                                } else {
+                                    window.maximize()
+                                };
+                                if let Err(error) = result {
+                                    tracing::error!("could not toggle maximize: {error:#}");
+                                }
+                            }
+                            Err(error) => {
+                                tracing::error!("could not read maximize state: {error:#}");
+                            }
+                        },
+                        None => tracing::error!("could not toggle maximize: main window not found"),
+                    },
                     "file_quit" => {
                         app.exit(0);
                     }

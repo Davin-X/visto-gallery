@@ -471,6 +471,7 @@ mod in_place_edit_tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn in_place_edit_keeps_mode_and_extended_attributes() {
         let dir = work_dir("metadata");
@@ -548,6 +549,7 @@ mod in_place_edit_tests {
     }
 }
 
+#[cfg(unix)]
 mod open_folder_tests {
     use super::open_folder;
 

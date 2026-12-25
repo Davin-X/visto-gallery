@@ -109,6 +109,7 @@ mod trash_validation_tests {
         assert!(error.message.contains("no longer exists"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn symlinks_are_rejected() {
         let dir = temp_dir("symlink");
@@ -397,6 +398,7 @@ mod trash_restore_tests {
         assert!(!target.exists());
     }
 
+    #[cfg(unix)]
     #[test]
     fn trash_dirs_include_the_volume_trash_for_external_drives() {
         let external = trash_dirs_for(Path::new("/Volumes/USB Drive/Photos/a.jpg"));
@@ -563,6 +565,7 @@ mod trash_flow_tests {
         assert!(failed[1].error.contains("no longer exists"));
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn symlinked_catalog_rows_are_rejected() {
         let db = test_db().await;

@@ -1,6 +1,6 @@
 /// <reference types="vitest/globals" />
 import { afterEach, vi } from "vitest";
-import { searchShortcutLabel } from "./shortcut";
+import { isWindowsPlatform, searchShortcutLabel } from "./shortcut";
 
 describe("searchShortcutLabel", () => {
   afterEach(() => {
@@ -30,8 +30,17 @@ describe("searchShortcutLabel", () => {
     expect(searchShortcutLabel()).toBe("Ctrl F");
   });
 
+  test("identifies Windows for native window controls", () => {
+    vi.stubGlobal("navigator", { platform: "Win32" });
+    expect(isWindowsPlatform()).toBe(true);
+
+    vi.stubGlobal("navigator", { platform: "MacIntel" });
+    expect(isWindowsPlatform()).toBe(false);
+  });
+
   test("returns ⌘F when navigator is unavailable", () => {
     vi.stubGlobal("navigator", undefined);
     expect(searchShortcutLabel()).toBe("⌘F");
+    expect(isWindowsPlatform()).toBe(false);
   });
 });
