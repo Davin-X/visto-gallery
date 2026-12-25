@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-25
+
 ### Added
 - Opening a photo or video from Finder offers **View all in folder** (also on right-click and ⇧⌘O) without adding the folder to the library.
 - **Search what is in photos** (Settings, off by default): finds text and subjects, recognised on this Mac.
