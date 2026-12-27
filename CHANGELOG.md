@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Map: the map now fills the window, with photos in a strip underneath grouped by place, larger photo markers, less Antarctica in the world view, a preview you can close, clearer land and sea, and a slimmer zoom toolbar.
 
 ### Fixed
+- **Windows:** video and folder access errors no longer mention macOS.
 - **Windows:** MKV videos play in the viewer when the built-in player can decode them.
 - **Windows:** videos show a preview in the grid instead of a solid colour.
 - **Windows:** wording now says Recycle Bin and File Explorer, and counts and scrollbars match the rest of the app.

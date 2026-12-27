@@ -1,7 +1,7 @@
 import { tauri } from "../../../engine/commands/tauri";
 import type { ExternalPlayer } from "../../../engine/types/commands";
 import { classifyVideoFailure, fileExtension } from "../../../engine/utils/mediaTypes";
-import { fileManagerName } from "../../../engine/utils/shortcut";
+import { fileManagerName, isWindowsPlatform } from "../../../engine/utils/shortcut";
 
 interface VideoPlaybackFallbackProps {
   path?: string;
@@ -61,7 +61,7 @@ export function VideoPlaybackFallback({
         {canConvert || converting
           ? "This file uses a codec the built-in player cannot decode directly. VistoGallery can convert it once to H.264 so it plays here."
           : isFormatFailure
-            ? `${ext ? `.${ext} files` : "This file"} can't be decoded by macOS's built-in web player. Open it in a desktop player that supports this format.`
+            ? `${ext ? `.${ext} files` : "This file"} can't be decoded by the built-in player. Open it in a desktop player that supports this format.`
             : "VistoGallery couldn't open this video. The file may have been moved, deleted, or be on a disconnected drive — or its codec may not be playable here. Check the source, then try a desktop player."}
       </p>
       {converting ? (
@@ -113,7 +113,8 @@ export function VideoPlaybackFallback({
       )}
       {isFormatFailure && !player && !canConvert && !converting && (
         <p className="viewer-video-feedback">
-          Tip: IINA, VLC, or Elmedia Video Player all play MKV natively.
+          Tip: {isWindowsPlatform() ? "VLC plays" : "IINA, VLC, or Elmedia Video Player all play"}{" "}
+          MKV natively.
         </p>
       )}
       {openError && <p className="viewer-video-feedback error">{openError}</p>}
