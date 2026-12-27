@@ -251,7 +251,7 @@
     display: inline-flex;
   }
 
-  .compact-library-actions .split-button > button {
+  .app-frame .compact-library-actions .split-button > button {
     color: var(--text);
     background: var(--surface);
     border-color: var(--line);
