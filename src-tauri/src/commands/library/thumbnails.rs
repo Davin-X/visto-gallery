@@ -1,5 +1,8 @@
 //! Thumbnail requests, generation (sips, Quick Look, ffmpeg) and the on-disk cache.
 
+#[cfg(any(windows, test))]
+mod shell;
+
 use super::*;
 
 #[derive(Deserialize, TS)]
@@ -185,6 +188,8 @@ pub(crate) fn thumbnail_cache_key(
     let is_gif = source.to_ascii_lowercase().ends_with(".gif");
     let version = match kind {
         // v4: posters skip blank opening frames (`is_blank_frame`).
+        // v5 on Windows replaces the solid-colour placeholders cached there.
+        "video" if cfg!(windows) => "v5",
         "video" => "v4",
         _ if is_gif => "v2",
         _ => "v1",
@@ -391,6 +396,17 @@ pub(crate) fn generate_cached_thumbnail(
             );
         }
     }
+    #[cfg(windows)]
+    if kind == "video" {
+        if let Some(frame) = shell::render(source, size) {
+            return write_thumbnail(
+                image::DynamicImage::ImageRgb8(frame),
+                destination,
+                size,
+                quality,
+            );
+        }
+    }
     // Fallback: use image crate (used on non-macOS, and for small images on macOS).
     // Only photo kinds are supported here; RAW/video will fall through to placeholder.
     if kind != "photo" {
@@ -429,6 +445,16 @@ pub(crate) fn generate_cached_thumbnail(
             image = cover;
         }
     }
+    write_thumbnail(image, destination, size, quality)
+}
+
+/// Downscale to fit, encode as JPEG and put the file in the cache.
+fn write_thumbnail(
+    image: DynamicImage,
+    destination: &Path,
+    size: u32,
+    quality: u8,
+) -> Result<(Vec<u8>, u32, u32), CommandError> {
     let thumbnail = image.thumbnail(size, size).to_rgb8();
     let (width, height) = (thumbnail.width(), thumbnail.height());
     let mut bytes = Vec::new();

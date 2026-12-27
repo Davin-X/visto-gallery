@@ -23,6 +23,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Map: the map now fills the window, with photos in a strip underneath grouped by place, larger photo markers, less Antarctica in the world view, a preview you can close, clearer land and sea, and a slimmer zoom toolbar.
 
 ### Fixed
+- **Windows:** videos show a preview in the grid instead of a solid colour.
 - Windows experimental builds now start with platform-supported native menus and can maximize or restore the window from the View menu and top bar without hiding the menu bar.
 - Windows builds no longer reserve space for the macOS traffic lights in the top bar; macOS is unchanged.
 - Saved window frames are now clamped to the available display area so fullscreen-sized frames cannot hide the title bar on relaunch.
