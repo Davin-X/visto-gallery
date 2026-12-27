@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+- The **View** button in the selection bar is readable again in dark mode.
+- **Windows:** video and folder access errors no longer mention macOS.
+- **Windows:** MKV videos play in the viewer when the built-in player can decode them.
+- **Windows:** videos show a preview in the grid instead of a solid colour.
+- **Windows:** wording now says Recycle Bin and File Explorer, and counts and scrollbars match the rest of the app.
+- Windows experimental builds now start with platform-supported native menus and can maximize or restore the window from the View menu and top bar without hiding the menu bar.
+- Windows builds no longer reserve space for the macOS traffic lights in the top bar; macOS is unchanged.
+- Saved window frames are now clamped to the available display area so fullscreen-sized frames cannot hide the title bar on relaunch.
+- On Windows, the window no longer resizes itself after being maximized, no longer grows at each launch, and opens no larger than the screen.
+- On Windows, exporting photos and reverting edits no longer fail with "Access is denied".
+- On Windows, **Window > Zoom** restores a maximized window instead of only maximizing it.
+- On Windows, folders, sources, search and clean up work with Windows paths and whole drives, and files open in their default app or in File Explorer.
+- On Windows, Undo and Restore bring files back from the Recycle Bin, Hidden unlocks with Windows Hello, and updates offer the Windows installer.
+
+## [0.10.0] - 2026-12-25
+
 ### Added
 - Opening a photo or video from Finder offers **View all in folder** (also on right-click and ⇧⌘O) without adding the folder to the library.
 - **Search what is in photos** (Settings, off by default): finds text and subjects, recognised on this Mac.
@@ -21,21 +38,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Sidebar has Browse, Tools and Sources headings; ticking an item also shows it in the inspector; larger text, targets and controls in Settings and Albums.
 - A search or filter with no matches says **No results** instead of "Your library is empty".
 - Map: the map now fills the window, with photos in a strip underneath grouped by place, larger photo markers, less Antarctica in the world view, a preview you can close, clearer land and sea, and a slimmer zoom toolbar.
-
-### Fixed
-- The **View** button in the selection bar is readable again in dark mode.
-- **Windows:** video and folder access errors no longer mention macOS.
-- **Windows:** MKV videos play in the viewer when the built-in player can decode them.
-- **Windows:** videos show a preview in the grid instead of a solid colour.
-- **Windows:** wording now says Recycle Bin and File Explorer, and counts and scrollbars match the rest of the app.
-- Windows experimental builds now start with platform-supported native menus and can maximize or restore the window from the View menu and top bar without hiding the menu bar.
-- Windows builds no longer reserve space for the macOS traffic lights in the top bar; macOS is unchanged.
-- Saved window frames are now clamped to the available display area so fullscreen-sized frames cannot hide the title bar on relaunch.
-- On Windows, the window no longer resizes itself after being maximized, no longer grows at each launch, and opens no larger than the screen.
-- On Windows, exporting photos and reverting edits no longer fail with "Access is denied".
-- On Windows, **Window > Zoom** restores a maximized window instead of only maximizing it.
-- On Windows, folders, sources, search and clean up work with Windows paths and whole drives, and files open in their default app or in File Explorer.
-- On Windows, Undo and Restore bring files back from the Recycle Bin, Hidden unlocks with Windows Hello, and updates offer the Windows installer.
 
 ## [0.9.0] - 2026-12-12
 
