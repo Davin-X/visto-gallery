@@ -14,7 +14,7 @@ const OVERSIZED = {
   "src/engine/stores/useLibraryStore.ts": 1214,
   "src/screens/DuplicatesScreen.tsx": 1518,
   "src/screens/EditScreen.tsx": 1273,
-  "src-tauri/src/commands/playback.rs": 1023,
+  "src-tauri/src/commands/playback.rs": 1020,
   "src/design/components/VideoPlayer.tsx": 1307,
   "src-tauri/src/commands/backup.rs": 1347,
   "src/engine/stores/useLibraryStore.test.ts": 1338,
