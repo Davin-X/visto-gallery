@@ -6,7 +6,9 @@
 # cargo-audit scans Cargo.lock and ignores RUSTSEC-2023-0071 (rsa via
 # sqlx-mysql is lockfile-only, not in the compiled graph); cargo-deny omits it
 # to avoid advisory-not-detected.
-ignore = []
+ignore = [
+  { id = "RUSTSEC-2026-0724", reason = "fixed only in zbus 6; zbus is in the unshipped Linux build alone" },
+]
 # Transitive unmaintained crates (e.g. zvariant_derive via
 # tauri-plugin-single-instance → zbus 5) are not actionable by us; workspace
 # crates must not be unmaintained.

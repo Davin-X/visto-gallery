@@ -99,7 +99,7 @@ mod thumbnail_cache_tests {
         assert!(photo.contains(":v1"));
         // v3 dropped "No preview" placeholders cached for VP9/AV1 in MP4;
         // v4 redraws posters that were a blank opening frame.
-        assert!(video.contains(if cfg!(windows) { ":v5" } else { ":v4" }));
+        assert!(video.contains(if cfg!(windows) { ":v6" } else { ":v4" }));
     }
 
     #[cfg(target_os = "macos")]
