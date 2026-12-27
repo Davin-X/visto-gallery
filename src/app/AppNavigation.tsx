@@ -79,8 +79,7 @@ interface AppTopBarProps {
   inspectorAvailable: boolean;
   onToggleSidebar: () => void;
   onToggleInspector: () => void;
-  onToggleWindowMode: () => void;
-  windowModeLabel: string;
+  onToggleMaximize?: () => void;
   onToggleAppearance: () => void;
   onCycleAccent: () => void;
   appearance: Appearance;
@@ -112,8 +111,7 @@ export function AppTopBar({
   appearance,
   onToggleSidebar,
   onToggleInspector,
-  onToggleWindowMode,
-  windowModeLabel,
+  onToggleMaximize,
   onToggleAppearance,
   onCycleAccent,
   onOpenSettings,
@@ -237,15 +235,17 @@ export function AppTopBar({
           >
             <PanelRightIcon size={16} />
           </button>
-          <button
-            className="icon-button"
-            type="button"
-            aria-label={windowModeLabel}
-            title={windowModeLabel}
-            onClick={onToggleWindowMode}
-          >
-            <FullscreenIcon size={16} />
-          </button>
+          {onToggleMaximize && (
+            <button
+              className="icon-button"
+              type="button"
+              aria-label="Maximize/restore window"
+              title="Maximize/restore window"
+              onClick={onToggleMaximize}
+            >
+              <FullscreenIcon size={16} />
+            </button>
+          )}
           <button
             className="icon-button"
             type="button"

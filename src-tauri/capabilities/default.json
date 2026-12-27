@@ -17,7 +17,6 @@
     "core:window:allow-current-monitor",
     "core:window:allow-primary-monitor",
     "core:window:allow-is-fullscreen",
-    "core:window:allow-set-fullscreen",
     "core:window:allow-is-maximized",
     "core:window:allow-maximize",
     "core:window:allow-unmaximize",
