@@ -122,8 +122,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-      - name: cargo check
-        run: cargo check --locked --manifest-path src-tauri/Cargo.toml --all-targets
+        with:
+          components: clippy
+      - name: cargo clippy
+        run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
