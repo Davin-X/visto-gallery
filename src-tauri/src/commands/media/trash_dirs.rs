@@ -107,3 +107,29 @@ impl RecycleBin {
         Ok(false)
     }
 }
+
+pub(super) struct TrashEntry {
+    pub(super) path: PathBuf,
+    pub(super) size: u64,
+}
+
+pub(super) fn list_trash_entries(trash: &std::path::Path) -> Vec<TrashEntry> {
+    let mut entries = Vec::new();
+    let Ok(dir) = std::fs::read_dir(trash) else {
+        return entries;
+    };
+    for entry in dir.flatten() {
+        let path = entry.path();
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        if !metadata.is_file() {
+            continue;
+        }
+        entries.push(TrashEntry {
+            path,
+            size: metadata.len(),
+        });
+    }
+    entries
+}

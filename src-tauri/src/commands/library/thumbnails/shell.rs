@@ -16,7 +16,7 @@ pub(super) fn render(source: &str, size: u32) -> Option<image::RgbImage> {
         DeleteObject, GetDC, GetDIBits, GetObjectW, ReleaseDC, BITMAP, BITMAPINFO,
         BITMAPINFOHEADER, DIB_RGB_COLORS,
     };
-    use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+    use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
     use windows::Win32::UI::Shell::{
         IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_BIGGERSIZEOK,
         SIIGBF_THUMBNAILONLY,
@@ -32,7 +32,8 @@ pub(super) fn render(source: &str, size: u32) -> Option<image::RgbImage> {
     unsafe {
         // Left initialised: these are pooled worker threads, and a thread that
         // already has COM answers with a status that is safe to ignore.
-        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        // Apartment-threaded because `trash` panics on a thread set up otherwise.
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let factory: IShellItemImageFactory = SHCreateItemFromParsingName(&path, None).ok()?;
         let bitmap = factory
             .GetImage(
@@ -86,6 +87,16 @@ pub(super) fn render(source: &str, size: u32) -> Option<image::RgbImage> {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(windows)]
+    #[test]
+    fn delete_still_works_on_a_thread_that_rendered_a_poster() {
+        let file = std::env::temp_dir().join(format!("visto-com-{}.mp4", uuid::Uuid::new_v4()));
+        std::fs::write(&file, b"not a video").expect("write temp file");
+        let _ = super::render(file.to_str().expect("temp path"), 64);
+        trash::delete(&file).expect("delete after rendering");
+        assert!(!file.exists());
+    }
+
     #[test]
     fn reorders_bgra_to_rgb() {
         assert_eq!(

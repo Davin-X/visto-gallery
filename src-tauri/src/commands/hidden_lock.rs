@@ -155,6 +155,7 @@ pub async fn hidden_lock_status(
 /// unlocked afterwards; cancelling is `Ok(false)`, not an error.
 #[tauri::command]
 pub async fn unlock_hidden(
+    window: tauri::WebviewWindow,
     catalog: State<'_, crate::Catalog>,
     lock: State<'_, HiddenLock>,
 ) -> Result<bool, CommandError> {
@@ -163,7 +164,7 @@ pub async fn unlock_hidden(
     if !required || lock.is_unlocked() {
         return Ok(true);
     }
-    let passed = native::authenticate("show your hidden photos and videos").await?;
+    let passed = native::authenticate(&window, "show your hidden photos and videos").await?;
     if passed {
         lock.grant_at(SystemTime::now(), grace);
     }
@@ -217,7 +218,10 @@ mod native {
 
     /// Run the system prompt on its own thread: `LAContext` is not `Send`,
     /// and it must stay alive until the reply arrives.
-    pub(super) async fn authenticate(reason: &str) -> Result<bool, CommandError> {
+    pub(super) async fn authenticate(
+        _window: &tauri::WebviewWindow,
+        reason: &str,
+    ) -> Result<bool, CommandError> {
         let reason = reason.to_string();
         let (done, result) = tokio::sync::oneshot::channel::<Result<bool, CommandError>>();
         std::thread::spawn(move || {
@@ -284,8 +288,8 @@ mod native {
     use windows::Security::Credentials::UI::{
         UserConsentVerificationResult, UserConsentVerifier, UserConsentVerifierAvailability,
     };
+    use windows::Win32::Foundation::HWND;
     use windows::Win32::System::WinRT::IUserConsentVerifierInterop;
-    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
     use windows_future::IAsyncOperation;
 
     pub(super) fn capabilities() -> (bool, bool) {
@@ -295,13 +299,20 @@ mod native {
         (available, false)
     }
 
-    pub(super) async fn authenticate(reason: &str) -> Result<bool, CommandError> {
+    pub(super) async fn authenticate(
+        window: &tauri::WebviewWindow,
+        reason: &str,
+    ) -> Result<bool, CommandError> {
+        // A window handle is not `Send`; carry it to the worker as a number.
+        let handle = window
+            .hwnd()
+            .map_err(|error| CommandError::internal(format!("No window: {error}")))?
+            .0 as isize;
         let message = HSTRING::from(format!("VistoGallery wants to {reason}."));
         tokio::task::spawn_blocking(move || {
-            // The app is in front: the owner just clicked Unlock in it.
             let request: IAsyncOperation<UserConsentVerificationResult> = unsafe {
                 factory::<UserConsentVerifier, IUserConsentVerifierInterop>()?
-                    .RequestVerificationForWindowAsync(GetForegroundWindow(), &message)?
+                    .RequestVerificationForWindowAsync(HWND(handle as *mut _), &message)?
             };
             request.join()
         })
@@ -324,7 +335,10 @@ mod native {
         (false, false)
     }
 
-    pub(super) async fn authenticate(_reason: &str) -> Result<bool, CommandError> {
+    pub(super) async fn authenticate(
+        _window: &tauri::WebviewWindow,
+        _reason: &str,
+    ) -> Result<bool, CommandError> {
         Err(CommandError::internal(
             "Unlocking Hidden needs macOS authentication.",
         ))

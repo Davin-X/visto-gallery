@@ -189,7 +189,7 @@ pub(crate) fn thumbnail_cache_key(
     let version = match kind {
         // v4: posters skip blank opening frames (`is_blank_frame`).
         // v5 on Windows replaces the solid-colour placeholders cached there.
-        "video" if cfg!(windows) => "v5",
+        "video" if cfg!(windows) => "v6",
         "video" => "v4",
         _ if is_gif => "v2",
         _ => "v1",
@@ -410,7 +410,13 @@ pub(crate) fn generate_cached_thumbnail(
     // Fallback: use image crate (used on non-macOS, and for small images on macOS).
     // Only photo kinds are supported here; RAW/video will fall through to placeholder.
     if kind != "photo" {
-        return generate_placeholder_thumbnail(destination, size, kind);
+        let placeholder = generate_placeholder_thumbnail(destination, size, kind)?;
+        // A codec installed later must show up, so Windows asks again next time.
+        // shortcut: an unreadable video is retried on every load, cache the miss if slow.
+        if cfg!(windows) && kind == "video" {
+            std::fs::remove_file(destination)?;
+        }
+        return Ok(placeholder);
     }
     let reader = image::ImageReader::open(source)
         .map_err(|error| CommandError::io(format!("Could not read photo: {error}")))?

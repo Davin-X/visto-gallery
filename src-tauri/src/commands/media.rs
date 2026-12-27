@@ -569,32 +569,6 @@ pub struct TrashRestoreResult {
     pub failed: Vec<TrashRestoreFailure>,
 }
 
-struct TrashEntry {
-    path: PathBuf,
-    size: u64,
-}
-
-fn list_trash_entries(trash: &std::path::Path) -> Vec<TrashEntry> {
-    let mut entries = Vec::new();
-    let Ok(dir) = std::fs::read_dir(trash) else {
-        return entries;
-    };
-    for entry in dir.flatten() {
-        let path = entry.path();
-        let Ok(metadata) = entry.metadata() else {
-            continue;
-        };
-        if !metadata.is_file() {
-            continue;
-        }
-        entries.push(TrashEntry {
-            path,
-            size: metadata.len(),
-        });
-    }
-    entries
-}
-
 /// Pick the trash entry that belongs to a restore request: exact name match,
 /// and size match when the caller knows one. A sizeless request with a single
 /// candidate is accepted; several candidates without a size are ambiguous and
@@ -713,7 +687,10 @@ pub async fn restore_trashed_items(
         .await?;
     let paths: Vec<String> = items.iter().map(|item| item.path.clone()).collect();
     let mtimes = trash_journal::journaled_mtimes(&db, &paths).await?;
-    let result = restore_from_trash(&trash_dirs_for, &registered, &items, &mtimes);
+    // Listing a full trash is slow: let other requests move off this worker.
+    let result = tokio::task::block_in_place(|| {
+        restore_from_trash(&trash_dirs_for, &registered, &items, &mtimes)
+    });
     // The files are back either way; a catalog failure only costs their
     // albums, tags and edits, and the caller's re-import still catalogs them.
     if let Err(error) = restore_journaled_rows(&db, &result.restored).await {
@@ -1665,6 +1642,7 @@ pub use folder::*;
 #[cfg(test)]
 mod tests;
 mod trash_dirs;
+use trash_dirs::{list_trash_entries, TrashEntry};
 mod trash_journal;
 pub(crate) use trash_journal::{remove_trashed_rows, restore_journaled_rows, trash_history};
 #[cfg(test)]

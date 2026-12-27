@@ -107,7 +107,8 @@ async fn fetch_latest(now: i64, current: &str) -> Result<UpdateCheck, CommandErr
 
 fn build_result(release: GithubRelease, current: &str, now: i64) -> UpdateCheck {
     let latest = normalize_version(&release.tag_name);
-    let available = is_newer(&latest, current);
+    let download_url = pick_download(&release.assets, cfg!(windows));
+    let available = offers_update(&latest, current, download_url.as_deref(), cfg!(windows));
 
     UpdateCheck {
         available,
@@ -115,7 +116,7 @@ fn build_result(release: GithubRelease, current: &str, now: i64) -> UpdateCheck 
         latest_version: latest,
         notes: whats_new(&release.body),
         release_url: release.html_url,
-        download_url: pick_download(&release.assets, cfg!(windows)),
+        download_url,
         published_at: release.published_at,
         checked_at: now,
     }
@@ -156,6 +157,11 @@ fn is_newer(latest: &str, current: &str) -> bool {
         (Ok(latest), Ok(current)) => latest > current,
         _ => false,
     }
+}
+
+/// A Mac-only release has nothing to install on Windows.
+fn offers_update(latest: &str, current: &str, download: Option<&str>, windows: bool) -> bool {
+    is_newer(latest, current) && (!windows || download.is_some())
 }
 
 /// The installer for this system, or nothing so the app offers the release page.
@@ -199,7 +205,12 @@ async fn read_cache(
     }
     if now.saturating_sub(cached.checked_at) < CACHE_TTL_MS {
         // Recompute `available` defensively in case the stored flag drifted.
-        cached.available = is_newer(&cached.latest_version, current);
+        cached.available = offers_update(
+            &cached.latest_version,
+            current,
+            cached.download_url.as_deref(),
+            cfg!(windows),
+        );
         Ok(Some(cached))
     } else {
         Ok(None)
@@ -322,6 +333,13 @@ mod tests {
         let body = "**Download `a.dmg`** (Apple Silicon).\n\n<details>\n<summary><b>What's new in 0.7.1</b></summary>\n\n\n### Fixed\n- **Bold** fix.\n\n\n</details>\n\n<details>\n<summary><b>Verify the download</b></summary>\n\nCheck it.\n\n</details>";
         assert_eq!(whats_new(body), "### Fixed\n- Bold fix.");
         assert_eq!(whats_new("Plain notes"), "Plain notes");
+    }
+
+    #[test]
+    fn windows_needs_an_installer_to_offer_an_update() {
+        assert!(!offers_update("0.2.0", "0.1.0", None, true));
+        assert!(offers_update("0.2.0", "0.1.0", Some("app.exe"), true));
+        assert!(offers_update("0.2.0", "0.1.0", None, false));
     }
 
     #[test]
