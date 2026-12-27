@@ -414,7 +414,7 @@ pub(crate) fn generate_cached_thumbnail(
         // A codec installed later must show up, so Windows asks again next time.
         // shortcut: an unreadable video is retried on every load, cache the miss if slow.
         if cfg!(windows) && kind == "video" {
-            std::fs::remove_file(destination)?;
+            let _ = std::fs::remove_file(destination);
         }
         return Ok(placeholder);
     }

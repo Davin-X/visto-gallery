@@ -309,16 +309,23 @@ mod native {
             .map_err(|error| CommandError::internal(format!("No window: {error}")))?
             .0 as isize;
         let message = HSTRING::from(format!("VistoGallery wants to {reason}."));
-        tokio::task::spawn_blocking(move || {
-            let request: IAsyncOperation<UserConsentVerificationResult> = unsafe {
-                factory::<UserConsentVerifier, IUserConsentVerifierInterop>()?
-                    .RequestVerificationForWindowAsync(HWND(handle as *mut _), &message)?
-            };
-            request.join()
-        })
-        .await?
-        .map(|result| result == UserConsentVerificationResult::Verified)
-        .map_err(|error| CommandError::internal(format!("Windows Hello failed: {error}")))
+        let (done, result) = tokio::sync::oneshot::channel();
+        // A new thread, so the wait never runs on a worker another task set up for COM.
+        std::thread::spawn(move || {
+            let outcome = (|| {
+                let request: IAsyncOperation<UserConsentVerificationResult> = unsafe {
+                    factory::<UserConsentVerifier, IUserConsentVerifierInterop>()?
+                        .RequestVerificationForWindowAsync(HWND(handle as *mut _), &message)?
+                };
+                request.join()
+            })();
+            let _ = done.send(outcome);
+        });
+        result
+            .await
+            .map_err(|_| CommandError::internal("Windows Hello did not reply."))?
+            .map(|result| result == UserConsentVerificationResult::Verified)
+            .map_err(|error| CommandError::internal(format!("Windows Hello failed: {error}")))
     }
 
     // shortcut: Hidden stays unlocked for its grace period when Windows locks,
