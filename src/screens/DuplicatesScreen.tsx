@@ -30,7 +30,7 @@ import { DuplicateGroupCard, INLINE_COPIES } from "./duplicates/DuplicateGroupCa
 import { DuplicateModeTabs, type ScanMode } from "./duplicates/ModeTabs";
 import { SelectionScope } from "./duplicates/SelectionScope";
 import { FileGroup } from "./duplicates/FileGroup";
-import { ReviewList } from "../app/trashReview";
+import { ReviewList, trashName, trashingNotice } from "../app/trashReview";
 import { baseName } from "../engine/utils/fileName";
 import { fileManagerName } from "../engine/utils/shortcut";
 
@@ -682,7 +682,7 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
         );
       }
     } catch (error) {
-      onError?.(error, "Could not move those files to Trash");
+      onError?.(error, `Could not move those files to ${trashName()}`);
     } finally {
       setFileBusy(false);
     }
@@ -1030,8 +1030,8 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
               >
                 <TrashIcon size={13} />
                 {confirmFileTrash
-                  ? `Confirm: move ${fileSelected.size.toLocaleString()} to Trash`
-                  : "Move to Trash"}
+                  ? `Confirm: move ${fileSelected.size.toLocaleString()} to ${trashName()}`
+                  : `Move to ${trashName()}`}
               </button>
             </div>
           </div>
@@ -1148,7 +1148,7 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
               disabled={isCurrentBusy}
             >
               {isTrashing
-                ? "Moving to Trash…"
+                ? `Moving to ${trashName()}…`
                 : mode === "bursts" && burstBusy
                   ? "Analyzing bursts…"
                   : isDuplicateScan
@@ -1314,7 +1314,7 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
               disabled={!canAct}
               onClick={() => onRequestDeleteItems([...selected])}
             >
-              <TrashIcon size={13} /> Move to Trash
+              <TrashIcon size={13} /> Move to {trashName()}
             </button>
           </div>
         </div>
@@ -1389,7 +1389,7 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
             <>
               <h2>
                 {isTrashing
-                  ? "Moving selected files to Trash"
+                  ? `Moving selected files to ${trashName()}`
                   : isDuplicateScan
                     ? "Scanning your library"
                     : !hasGroups && !scanned
@@ -1398,7 +1398,7 @@ function DuplicatesScreen(props: React.PropsWithChildren<DuplicatesScreenProps>)
               </h2>
               <p>
                 {isTrashing
-                  ? "The selected copies are being moved to Finder Trash. You can use Put Back in Finder if needed."
+                  ? trashingNotice()
                   : isDuplicateScan
                     ? "Comparing files byte for byte. Large libraries can take a moment."
                     : !hasGroups && !scanned

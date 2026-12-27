@@ -94,7 +94,7 @@ export function libraryHeading(
   return filter === "All" ? "All Media" : filter;
 }
 import { ListRowMeta } from "./library/ListRowMeta";
-import { isWindowsPlatform } from "../engine/utils/shortcut";
+import { isWindowsPlatform, trashName } from "../engine/utils/shortcut";
 function LibraryScreen(props: LibraryScreenProps) {
   const library = useLibraryStore();
   const inspectedItem =
@@ -1565,9 +1565,9 @@ function LibraryScreen(props: LibraryScreenProps) {
                     type="button"
                     className="selection-bar-action selection-bar-action-danger"
                     onClick={() => props.onRequestDeleteItems?.(props.selectedIds)}
-                    title="Move selected items to Trash"
+                    title={`Move selected items to ${trashName()}`}
                   >
-                    <TrashIcon size={13} /> Move to Trash
+                    <TrashIcon size={13} /> Move to {trashName()}
                   </button>
                 )}
               </div>

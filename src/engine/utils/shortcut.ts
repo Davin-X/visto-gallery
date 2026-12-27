@@ -17,6 +17,11 @@ export function fileManagerName(): string {
   return isWindowsPlatform() ? "File Explorer" : "Finder";
 }
 
+/** Where deleted files go. */
+export function trashName(): string {
+  return isWindowsPlatform() ? "Recycle Bin" : "Trash";
+}
+
 export function searchShortcutLabel(): string {
   const platform = platformName();
   return platform === null || /mac|iphone|ipad|ipod/i.test(platform) ? "⌘F" : "Ctrl F";

@@ -303,7 +303,14 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wr
             &photo_item("rotate-right", "Rotate Right")?,
             &PredefinedMenuItem::separator(app)?,
             &photo_item("hidden", "Toggle Hidden")?,
-            &photo_item("trash", "Move to Trash…")?,
+            &photo_item(
+                "trash",
+                if cfg!(windows) {
+                    "Move to Recycle Bin…"
+                } else {
+                    "Move to Trash…"
+                },
+            )?,
         ])
         .build()?;
 

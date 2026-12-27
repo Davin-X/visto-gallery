@@ -1,7 +1,7 @@
 import type { ContextMenuItem } from "../../design/components/ContextMenu";
 import { tauri } from "../commands/tauri";
 import type { MediaItem } from "../types/media";
-import { fileManagerName, isWindowsPlatform } from "./shortcut";
+import { fileManagerName, isWindowsPlatform, trashName } from "./shortcut";
 
 /**
  * What the surface can do with the item in its menu. Every handler is
@@ -201,7 +201,7 @@ export function buildItemContextMenu(item: MediaItem, actions: ItemMenuActions):
     // The destructive action sits apart from the toggles above it.
     if (!menu[menu.length - 1]?.divider) menu.push({ divider: true });
     menu.push({
-      label: "Move to Trash…",
+      label: `Move to ${trashName()}…`,
       danger: true,
       onClick: () => actions.onRequestDelete?.(ids),
     });

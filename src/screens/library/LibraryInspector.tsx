@@ -553,10 +553,10 @@ export function LibraryInspector({
                   type="button"
                   className="inspector-action"
                   onClick={() => void tauri.items.revealInFinder(sel.path)}
-                  title="Show this file in Finder"
+                  title={`Show this file in ${fileManagerName()}`}
                 >
                   <FolderIcon size={14} />
-                  <span>Show in Finder</span>
+                  <span>Show in {fileManagerName()}</span>
                 </button>
                 <button
                   type="button"

@@ -2,6 +2,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useLibraryStore } from "../../engine/stores";
 import { formatBytesSimple } from "../../engine/utils/mediaTypes";
 import { baseName, parentFolder } from "../../engine/utils/fileName";
+import { trashName } from "../../engine/utils/shortcut";
 
 /**
  * The floating progress pill shown while a scan, import, duplicate hash or
@@ -110,14 +111,16 @@ export function BusyIndicator() {
                   total > 0 ? Math.min(100, Math.round((processed / total) * 100)) : 0;
                 return (
                   <div className="busy-indicator-progress-copy">
-                    <b>Moving to Trash · {percent}%</b>
+                    <b>
+                      Moving to {trashName()} · {percent}%
+                    </b>
                     <small>
                       {processed.toLocaleString()} of {total.toLocaleString()} files
                     </small>
                     <div
                       className="busy-indicator-progress-track"
                       role="progressbar"
-                      aria-label="Trash progress"
+                      aria-label={`${trashName()} progress`}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={percent}
