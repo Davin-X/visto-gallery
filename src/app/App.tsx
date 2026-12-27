@@ -131,26 +131,15 @@ function App() {
   const showErrorNotice = useCallback((error: unknown, prefix?: string) => {
     useLibraryStore.getState().showErrorNotice(error, prefix);
   }, []);
-  const useMaximizeForWindowMode = isWindowsPlatform();
-  const toggleWindowMode = useCallback(async () => {
+  const toggleMaximize = useCallback(async () => {
     try {
       const currentWindow = getCurrentWindow();
-      if (useMaximizeForWindowMode) {
-        if (await currentWindow.isMaximized()) {
-          await currentWindow.unmaximize();
-        } else {
-          await currentWindow.maximize();
-        }
-      } else {
-        await currentWindow.setFullscreen(!(await currentWindow.isFullscreen()));
-      }
+      if (await currentWindow.isMaximized()) await currentWindow.unmaximize();
+      else await currentWindow.maximize();
     } catch (error) {
-      showErrorNotice(
-        error,
-        useMaximizeForWindowMode ? "Could not toggle window size" : "Could not toggle full screen",
-      );
+      showErrorNotice(error, "Could not toggle window size");
     }
-  }, [showErrorNotice, useMaximizeForWindowMode]);
+  }, [showErrorNotice]);
 
   // ── Startup ───────────────────────────────────────────────────────────────
   const settingsHydrated = useSettingsStore((s) => s._hydrated);
@@ -707,10 +696,8 @@ function App() {
           onNowPlayingStop={video.stopVideoSession}
           onToggleSidebar={() => library.toggleSidebar()}
           onToggleInspector={() => library.toggleInspector()}
-          onToggleWindowMode={() => void toggleWindowMode()}
-          windowModeLabel={
-            useMaximizeForWindowMode ? "Maximize/restore window" : "Toggle full screen"
-          }
+          // macOS has its own green button, so only Windows gets one here.
+          onToggleMaximize={isWindowsPlatform() ? () => void toggleMaximize() : undefined}
           onToggleAppearance={() => settings.update("appearance", cycleAppearance(appearance))}
           onCycleAccent={() => {
             const index = ACCENT_PALETTE.findIndex((c) => c.id === accentColor);
