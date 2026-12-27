@@ -56,6 +56,7 @@ fn flush(path: &Path) -> std::io::Result<()> {
     let original = std::fs::metadata(path)?.permissions();
     if original.readonly() {
         let mut writable = original.clone();
+        #[allow(clippy::permissions_set_readonly_false)] // Windows has only this one flag
         writable.set_readonly(false);
         std::fs::set_permissions(path, writable)?;
     }

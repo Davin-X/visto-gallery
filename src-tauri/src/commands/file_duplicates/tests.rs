@@ -1,6 +1,8 @@
+#[cfg(unix)]
+use super::require_folder;
 use super::{
     compare_keeper_name, compare_keeper_paths, is_walkable, path_is_inside, remove_catalog_rows,
-    require_folder, validate_trash_target, walk_scope, walk_stop_reason, MAX_WALKED_FILES,
+    validate_trash_target, walk_scope, walk_stop_reason, MAX_WALKED_FILES,
 };
 use std::sync::atomic::AtomicBool;
 use walkdir::WalkDir;

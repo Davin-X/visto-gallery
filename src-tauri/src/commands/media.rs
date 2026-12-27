@@ -258,13 +258,6 @@ fn trash_via_finder(paths: &[String]) -> Result<(), CommandError> {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
-fn trash_via_finder(_paths: &[String]) -> Result<(), CommandError> {
-    Err(CommandError::internal(
-        "Finder trash is only available on macOS.".to_string(),
-    ))
-}
-
 impl TrashSink for OsTrash {
     fn delete_all(&self, paths: &[String]) -> Result<(), CommandError> {
         #[cfg(target_os = "macos")]
