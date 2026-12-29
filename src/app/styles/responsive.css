@@ -258,6 +258,11 @@
     box-shadow: none;
   }
 
+  /* .app-frame outranks the accent fill of .primary-button:hover. */
+  .app-frame .compact-library-actions .split-button > button:hover {
+    background: var(--surface-2);
+  }
+
   .library-header .toolbar-actions {
     flex-wrap: wrap;
     min-width: 0;

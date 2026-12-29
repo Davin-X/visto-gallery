@@ -538,6 +538,7 @@
   box-shadow: none;
 }
 
+/* .app-frame outranks the accent fill of .primary-button:hover. */
 .app-frame .selection-bar-actions .split-button > button:hover:not(:disabled) {
   background: var(--surface-2);
 }

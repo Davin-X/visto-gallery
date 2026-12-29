@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - On Windows, **Window > Zoom** restores a maximized window instead of only maximizing it.
 - On Windows, folders, sources, search and clean up work with Windows paths and whole drives, and files open in their default app or in File Explorer.
 - On Windows, Undo and Restore bring files back from the Recycle Bin, Hidden unlocks with Windows Hello, and updates offer the Windows installer.
+- The Slideshow button in the compact Library toolbar is readable in the dark theme.
 
 ## [0.10.0] - 2026-12-25
 
