@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Windows builds no longer reserve space for the macOS traffic lights in the top bar; macOS is unchanged.
 - Saved window frames are now clamped to the available display area so fullscreen-sized frames cannot hide the title bar on relaunch.
 - On Windows, the window no longer resizes itself after being maximized, no longer grows at each launch, and opens no larger than the screen.
+- The Slideshow button in the compact Library toolbar is readable in the dark theme.
 
 ## [0.10.0] - 2026-12-25
 

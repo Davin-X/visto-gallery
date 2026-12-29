@@ -57,3 +57,19 @@ test("Library uses compact controls when the inspector narrows the pane", async 
   await page.getByRole("button", { name: "More library actions" }).click();
   await expect(page.getByRole("menuitem", { name: "New album" })).toBeVisible();
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`compact Slideshow button uses the toolbar text color in ${colorScheme}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 960, height: 680 });
+    await page.goto("/harness.html?benchmark=10");
+    const color = await page
+      .getByRole("button", { name: "View options" })
+      .evaluate((element) => getComputedStyle(element).color);
+    const slideshow = page.locator(".compact-library-actions .split-button-main");
+    await expect(slideshow).toBeVisible();
+    await expect(slideshow).toHaveCSS("color", color);
+  });
+}
