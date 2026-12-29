@@ -2323,10 +2323,6 @@ body {
   box-shadow: 0 2px 5px rgba(52, 116, 212, 0.18);
 }
 
-.app-frame.dark .primary-button {
-  color: #132239;
-}
-
 .app-frame .quiet-button,
 .app-frame .toolbar-button,
 .app-frame .outline-button {

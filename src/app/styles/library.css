@@ -538,7 +538,8 @@
   box-shadow: none;
 }
 
-.selection-bar-actions .split-button > button:hover {
+/* .app-frame outranks the accent fill of .primary-button:hover. */
+.app-frame .selection-bar-actions .split-button > button:hover {
   background: var(--surface-2);
 }
 
