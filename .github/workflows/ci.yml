@@ -138,8 +138,10 @@ jobs:
           $dir = "$env:RUNNER_TEMP\installed"
           Start-Process $installer -ArgumentList '/S', "/D=$dir" -Wait
           foreach ($tool in 'ffmpeg', 'ffprobe') {
-            & "$dir\$tool.exe" -version | Select-Object -First 1
+            # Not piped into Select-Object: that stops the tool early and reports a failure.
+            $output = & "$dir\$tool.exe" -version
             if ($LASTEXITCODE -ne 0) { throw "$tool does not run from the install folder" }
+            $output[0]
           }
           if (-not (Test-Path "$dir\FFMPEG-LICENSE.txt")) { throw 'the FFmpeg licence is missing' }
       - uses: actions/upload-artifact@v7

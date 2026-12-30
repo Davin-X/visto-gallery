@@ -98,8 +98,8 @@ fn locate(
         // path is the real one, not a string with `..` in the middle of it.
         if let Some(contents) = dir.parent() {
             for candidate in [
-                contents.join("Resources").join(name),
-                contents.join("Resources").join("binaries").join(name),
+                contents.join("Resources").join(&file),
+                contents.join("Resources").join("binaries").join(&file),
             ] {
                 if candidate.is_file() {
                     return Some(candidate);
