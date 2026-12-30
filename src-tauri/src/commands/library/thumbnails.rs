@@ -409,6 +409,10 @@ pub(crate) fn generate_cached_thumbnail(
                 quality,
             );
         }
+        // Windows has no codec for this one; ffmpeg decodes more than it does.
+        if let Ok(result) = generate_thumbnail_with_ffmpeg(source, destination, size, quality) {
+            return Ok(result);
+        }
     }
     // Fallback: use image crate (used on non-macOS, and for small images on macOS).
     // Only photo kinds are supported here; RAW/video will fall through to placeholder.
@@ -565,7 +569,7 @@ fn quicklook_handles_container(source: &str) -> bool {
 }
 
 /// Nearly one flat shade (black, white, paper): says nothing about the video.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub(super) fn is_blank_frame(image: &DynamicImage) -> bool {
     let luma = image.thumbnail(16, 16).to_luma8();
     let shades = || luma.pixels().map(|pixel| pixel.0[0]);
@@ -578,7 +582,7 @@ pub(super) fn is_blank_frame(image: &DynamicImage) -> bool {
 /// not ship (VP9 and AV1 in MP4 are the common ones from social downloads) get no
 /// thumbnail at all. ffmpeg decodes them, which keeps the grid and filmstrip
 /// consistent with what the player can actually play.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 fn generate_thumbnail_with_ffmpeg(
     source: &str,
     destination: &Path,
@@ -604,7 +608,7 @@ fn generate_thumbnail_with_ffmpeg(
         // hence the fallback to the first one.
         for seek in ["0.5", "3", "10", "0"] {
             let _ = std::fs::remove_file(&frame);
-            let output = std::process::Command::new(&ffmpeg)
+            let output = crate::media_tools::command(&ffmpeg)
                 .args(["-nostdin", "-v", "error", "-y", "-ss", seek, "-i", source])
                 .args(["-frames:v", "1", "-vf", &filter])
                 .arg(&frame)

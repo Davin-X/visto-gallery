@@ -61,7 +61,7 @@ winget install -e --id Rustlang.Rustup
 winget install -e --id Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 ```
 
-Clone your fork, then run `npm.cmd ci --ignore-scripts` in it. The flag skips the Git hook setup, which needs `sh`; run `sh scripts/setup-hooks.sh` in Git Bash before you commit. Skip `npm run ffmpeg:build`: `tauri.windows.conf.json` leaves the sidecars out.
+Clone your fork, then run `npm.cmd ci --ignore-scripts` in it. The flag skips the Git hook setup, which needs `sh`; run `sh scripts/setup-hooks.sh` in Git Bash before you commit. Instead of `npm run ffmpeg:build`, which is for macOS, run `npm.cmd run ffmpeg:windows` before you build. It downloads a pinned LGPL build of FFmpeg (about 80 MB, x64), checks its SHA-256, and puts `ffmpeg`, `ffprobe` and their DLLs in `src-tauri/binaries/` (git-ignored). `cargo build` refuses to run without them. To update FFmpeg, change the tag, name and checksum in `scripts/fetch-ffmpeg-windows.mjs`.
 
 Start the app from two terminals, as above:
 
@@ -75,7 +75,7 @@ npx.cmd tauri dev
 
 To build the app without an installer, run `npx.cmd tauri build --no-bundle`, then open `src-tauri\target\release\visto-gallery.exe`. For an installer, run `npx.cmd tauri build --bundles nsis`; installing it registers VistoGallery for photo and video files.
 
-> **Test with copied photos only.** Folder paths are not fully handled on Windows yet, so features such as duplicate detection could pick the wrong files. Undo after a delete does not work, some HEIC and RAW photos may not show, and features that need `ffmpeg` are unavailable.
+> **Test with copied photos only.** Folder paths are not fully handled on Windows yet, so features such as duplicate detection could pick the wrong files. Undo after a delete does not work, and some HEIC and RAW photos may not show.
 
 ## Checks
 

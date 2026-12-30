@@ -22,6 +22,6 @@
   },
   "bundle": {
     "targets": ["nsis"],
-    "externalBin": []
+    "resources": { "binaries/windows-lib/*": "./" }
   }
 }
