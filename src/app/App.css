@@ -26,3 +26,4 @@
 @import "./styles/fallbacks.css"; /* Viewport fallbacks for engines without container queries */
 @import "./styles/smart-albums.css"; /* Smart Albums overview and filter popover extras */
 @import "./styles/library-header.css"; /* Narrow library header and split import button */
+@import "./styles/windows.css"; /* Windows-only polish */

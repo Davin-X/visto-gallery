@@ -12,6 +12,16 @@ export function isWindowsPlatform(): boolean {
   return /windows|win32|win64/i.test(platformName() ?? "");
 }
 
+/** What the system calls its file browser. */
+export function fileManagerName(): string {
+  return isWindowsPlatform() ? "File Explorer" : "Finder";
+}
+
+/** Where deleted files go. */
+export function trashName(): string {
+  return isWindowsPlatform() ? "Recycle Bin" : "Trash";
+}
+
 export function searchShortcutLabel(): string {
   const platform = platformName();
   return platform === null || /mac|iphone|ipad|ipod/i.test(platform) ? "⌘F" : "Ctrl F";

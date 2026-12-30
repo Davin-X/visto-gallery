@@ -2,7 +2,7 @@ use super::*;
 
 mod filter_and_scale_tests {
     use super::get_library_items_page;
-    use crate::commands::{load_album_overviews, LibraryFilterDTO};
+    use crate::commands::{load_album_overviews, native, LibraryFilterDTO};
     use sqlx::sqlite::SqlitePoolOptions;
     use sqlx::SqlitePool;
 
@@ -262,7 +262,8 @@ mod filter_and_scale_tests {
     #[tokio::test]
     async fn search_only_looks_at_paths_inside_a_library_folder() {
         let db = filter_db().await;
-        sqlx::query("INSERT INTO library_folders (path, added_at) VALUES ('/Users/dev/Photos', 1)")
+        sqlx::query("INSERT INTO library_folders (path, added_at) VALUES (?, 1)")
+            .bind(native("/Users/dev/Photos"))
             .execute(&db)
             .await
             .expect("insert library folder");
@@ -274,7 +275,7 @@ mod filter_and_scale_tests {
                 "INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES (?, ?, ?, 'jpg', 'photo', 1, 1, 1, 1)",
             )
             .bind(id)
-            .bind(path)
+            .bind(native(path))
             .bind(format!("{id}.jpg"))
             .execute(&db)
             .await
@@ -710,7 +711,9 @@ mod sort_index_tests {
 
 mod remove_library_folder_tests {
     use super::remove_library_folder_inner;
+    use crate::commands::native;
     use sqlx::sqlite::SqlitePoolOptions;
+    use std::path::MAIN_SEPARATOR;
 
     async fn seeded_db() -> sqlx::SqlitePool {
         let db = SqlitePoolOptions::new()
@@ -731,7 +734,7 @@ mod remove_library_folder_tests {
         for i in 0..count {
             sqlx::query("INSERT INTO media_items (id, path, name, extension, kind, size, modified_at, created_at, updated_at) VALUES (?, ?, 'a.jpg', 'jpg', 'photo', 1, 1, 1, 1)")
                 .bind(format!("id-{i}"))
-                .bind(format!("{root}/inner/{i}.jpg"))
+                .bind(format!("{root}{MAIN_SEPARATOR}{i}.jpg"))
                 .execute(db)
                 .await
                 .unwrap();
@@ -741,17 +744,15 @@ mod remove_library_folder_tests {
     #[tokio::test]
     async fn missing_files_drop_rows_and_forget_the_folder() {
         let db = seeded_db().await;
-        let root = "/visto-does-not-exist-b3-test";
+        let root = &native("/visto-does-not-exist-b3-test");
         seed_folder_and_rows(&db, root, 2).await;
         // Files do not exist: rows drop and the folder is forgotten.
         let dropped = remove_library_folder_inner(&db, root, true).await.unwrap();
         assert_eq!(dropped, 2);
-        let rows: i64 = sqlx::query_scalar(
-            "SELECT COUNT(*) FROM media_items WHERE path LIKE '/visto-does-not-exist-b3-test/%'",
-        )
-        .fetch_one(&db)
-        .await
-        .unwrap();
+        let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM media_items")
+            .fetch_one(&db)
+            .await
+            .unwrap();
         assert_eq!(rows, 0);
         let folders: i64 =
             sqlx::query_scalar("SELECT COUNT(*) FROM library_folders WHERE path = ?")
@@ -765,7 +766,7 @@ mod remove_library_folder_tests {
     #[tokio::test]
     async fn rerun_is_idempotent() {
         let db = seeded_db().await;
-        let root = "/visto-does-not-exist-b3-retry";
+        let root = &native("/visto-does-not-exist-b3-retry");
         seed_folder_and_rows(&db, root, 2).await;
         assert_eq!(
             remove_library_folder_inner(&db, root, true).await.unwrap(),

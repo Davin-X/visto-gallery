@@ -17,6 +17,7 @@ mod import_pipeline;
 mod library;
 mod media;
 mod open_files;
+mod os_open;
 mod photo_map;
 mod playback;
 mod preview;
@@ -45,6 +46,16 @@ pub use camera_card::*;
 pub use cancel::{cancel_find_similar_photos, cancel_move_to_trash, cancel_scan};
 pub(crate) use cancel::{CancelGroup, CancelToken};
 pub use default_apps::{default_apps_status, set_default_app};
+/// A `/a/b` test path in the form this system uses: `C:\a\b` on Windows.
+#[cfg(test)]
+pub(crate) fn native(path: &str) -> String {
+    if cfg!(windows) {
+        format!("C:{}", path.replace('/', "\\"))
+    } else {
+        path.to_string()
+    }
+}
+
 #[cfg(test)]
 pub use default_apps::{
     DefaultAppGroup, DefaultAppTarget, DefaultAppType, DefaultAppsStatus, SetDefaultOutcome,
@@ -141,7 +152,8 @@ pub use security::paths::{
 };
 /// Normalize a folder path so comparisons do not depend on a trailing slash.
 pub(crate) use security::paths::{
-    authorize_import_path, is_path_under_registered_roots, normalize_root, path_is_inside,
+    authorize_import_path, folder_prefix, is_path_under_registered_roots, normalize_root,
+    path_is_inside,
 };
 
 /// Event asking the frontend to re-read catalog-wide counts.
@@ -278,6 +290,7 @@ mod path_validation_tests {
         let _ = fs::remove_dir_all(&base);
     }
 
+    #[cfg(unix)]
     #[test]
     fn symlink_escape_is_rejected() {
         let root = tmp("root");
@@ -285,7 +298,6 @@ mod path_validation_tests {
         let outside_file = outside.join("secret.jpg");
         fs::write(&outside_file, b"x").unwrap();
         let link = root.join("escape.jpg");
-        #[cfg(unix)]
         let _ = std::os::unix::fs::symlink(&outside_file, &link);
         let registered = vec![root.to_string_lossy().into_owned()];
         // The symlink resolves outside the root, so it must be rejected.

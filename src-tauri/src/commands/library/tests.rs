@@ -20,7 +20,7 @@ mod split_source_tests {
         let names: Vec<_> = split
             .subfolders
             .iter()
-            .map(|p| p.rsplit('/').next().unwrap().to_string())
+            .map(|p| p.rsplit(std::path::MAIN_SEPARATOR).next().unwrap())
             .collect();
         assert_eq!(names, ["Album", "Trip"]);
         assert_eq!(split.loose_media_count, 2);
@@ -837,4 +837,19 @@ fn flat_video_frames_count_as_blank() {
     assert!(!super::thumbnails::is_blank_frame(
         &DynamicImage::ImageRgb8(picture)
     ));
+}
+
+#[cfg(windows)]
+#[test]
+fn a_video_without_a_preview_is_not_cached() {
+    let root = std::env::temp_dir().join(format!("visto-no-preview-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&root).expect("create temp folder");
+    let source = root.join("broken.mkv");
+    std::fs::write(&source, b"not a video").expect("write temp file");
+    let target = root.join("thumb.jpg");
+    let source = source.to_str().expect("temp path");
+    let result = super::thumbnails::generate_cached_thumbnail(source, &target, 64, 11, 78, "video");
+    assert!(result.is_ok());
+    assert!(!target.exists());
+    let _ = std::fs::remove_dir_all(&root);
 }

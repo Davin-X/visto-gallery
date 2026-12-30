@@ -63,7 +63,7 @@ export function useAutoImport({
           const folder = library.folders.find((f) => f.path === path);
           if (folder && !folder.available) return;
           library.showNotice(
-            `Folder watching stopped for ${path}: ${message}. Check the folder's macOS access permissions and restore or remove the source if needed.`,
+            `Folder watching stopped for ${path}: ${message}. Check the folder's access permissions and restore or remove the source if needed.`,
             "io",
           );
         }),
@@ -122,7 +122,7 @@ export function useAutoImport({
         // permissions-style error while the folder is gone or mid-remount.
         if (errorCode(failure.error) === "missingSource") continue;
         showNotice(
-          `Could not ${watchable.includes(failure.path) ? "watch" : "stop watching"} ${failure.path}: ${detail}. Check macOS folder access permissions.`,
+          `Could not ${watchable.includes(failure.path) ? "watch" : "stop watching"} ${failure.path}: ${detail}. Check folder access permissions.`,
           "io",
         );
       }

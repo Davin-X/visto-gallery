@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import { trashName } from "../../engine/utils/shortcut";
 
 /**
  * Keyboard shortcuts cheat sheet modal. Triggered with ⌘/ (Mac) or Ctrl+/ (Win/Linux).
@@ -36,7 +37,7 @@ export function ShortcutsCheatSheet({ open, onClose }: { open: boolean; onClose:
         { key: "F", label: "Toggle full screen" },
         { key: "⌘/Ctrl + C", label: "Copy image" },
         { key: "⌘/Ctrl + Alt + C", label: "Copy path (viewer and video)" },
-        { key: "⌘/Ctrl + ⌫", label: "Move an opened file to Trash (viewer and video)" },
+        { key: "⌘/Ctrl + ⌫", label: `Move an opened file to ${trashName()} (viewer and video)` },
         { key: "⌘/Ctrl + Shift + O", label: "View all in folder (opened file)" },
       ],
     },

@@ -2,12 +2,14 @@
  * Path maths for Finder "Open With". Kept apart from the hook so the "does
  * this folder need adding?" decision can be tested without a Tauri backend.
  */
+import { isInsideFolder, parentFolder as folderOf } from "../engine/utils/fileName";
 
 /** The folder that owns a file: its parent directory. */
 export function parentFolder(path: string): string {
   const trimmed = path.replace(/\/+$/, "");
-  const slash = trimmed.lastIndexOf("/");
-  return slash <= 0 ? "/" : trimmed.slice(0, slash);
+  return trimmed.lastIndexOf("/") <= 0 && !/^([a-z]:|\\\\)/i.test(trimmed)
+    ? "/"
+    : folderOf(trimmed);
 }
 
 /**
@@ -20,6 +22,6 @@ export function isFolderInLibrary(folder: string, libraryFolders: string[]): boo
   const target = folder.replace(/\/+$/, "");
   return libraryFolders.some((root) => {
     const clean = root.replace(/\/+$/, "");
-    return clean !== "" && (target === clean || target.startsWith(`${clean}/`));
+    return clean !== "" && (target === clean || isInsideFolder(target, clean));
   });
 }

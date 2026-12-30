@@ -41,6 +41,7 @@ use crate::errors::{CommandError, ErrorCode};
 
 mod access;
 mod cache;
+mod native;
 
 use access::ensure_cataloged;
 pub(crate) use cache::remove_cached_remux;
@@ -49,10 +50,6 @@ use cache::{cache_key, prune_cache, source_identity, REMUX_VERSION, TRANSCODE_VE
 /// Fallback budget for remuxed media when settings cannot be read. Normally
 /// the "Maximum cache size" setting applies, as it does to thumbnails.
 const PLAYBACK_CACHE_FALLBACK_BYTES: u64 = 4 * 1024 * 1024 * 1024;
-
-/// Containers `prepare_playback` may hand straight to `<video>` when no probe
-/// is available. Mirrors `IN_APP_VIDEO_EXTENSIONS` on the frontend.
-const NATIVE_EXTENSIONS: &[&str] = &["mp4", "m4v", "mov", "webm", "ogv"];
 
 /// Progress events for a running conversion, filtered by `path` on the client.
 const CONVERSION_PROGRESS_EVENT: &str = "playback-conversion";
@@ -929,7 +926,7 @@ pub async fn prepare_playback(
             }
         }
         None => {
-            if !force && NATIVE_EXTENSIONS.contains(&extension.as_str()) {
+            if !force && native::plays_unprobed(&extension) {
                 return Ok(PreparedPlayback {
                     strategy: PlaybackStrategy::Native,
                     path,

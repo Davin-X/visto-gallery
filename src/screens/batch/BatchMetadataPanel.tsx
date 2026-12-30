@@ -2,6 +2,7 @@ import React from "react";
 import { tauri } from "../../engine/commands/tauri";
 import type { BatchMetadataResult, MediaItem } from "../../engine/types/media";
 import { formatCapturedDateTime } from "../../engine/utils/mediaDate";
+import { baseName } from "../../engine/utils/fileName";
 
 interface BatchMetadataPanelProps {
   items: MediaItem[];
@@ -291,7 +292,7 @@ export function BatchMetadataPanel({
                     {result.failed.map((failure, index) => (
                       <li key={`${failure.itemId}-${index}`}>
                         <span>
-                          <b>{failure.path.split("/").pop() || failure.itemId}</b>: {failure.error}
+                          <b>{baseName(failure.path) || failure.itemId}</b>: {failure.error}
                         </span>
                       </li>
                     ))}

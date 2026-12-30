@@ -33,7 +33,7 @@ pub async fn open_folder(path: String) -> Result<(), CommandError> {
         "workflow",
         "xpc",
     ];
-    let resolved = std::fs::canonicalize(&path)?;
+    let resolved = dunce::canonicalize(&path)?;
     let is_bundle = resolved.extension().is_some_and(|ext| {
         BUNDLE_EXTENSIONS
             .iter()
@@ -44,12 +44,6 @@ pub async fn open_folder(path: String) -> Result<(), CommandError> {
             "Path is an app or bundle, not a folder.".to_string(),
         ));
     }
-    let status = std::process::Command::new("open")
-        .arg(&resolved)
-        .status()
-        .map_err(|e| CommandError::io(format!("Could not open {}: {}", path, e)))?;
-    if !status.success() {
-        return Err(CommandError::io(format!("Could not open {}.", path)));
-    }
-    Ok(())
+    // The trailing separator keeps Windows from running `Trips.exe` for `Trips`.
+    super::super::os_open::open(&crate::commands::folder_prefix(&resolved.to_string_lossy()))
 }

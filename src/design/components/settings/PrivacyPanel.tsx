@@ -2,6 +2,7 @@ import { ChevronDownIcon, LockIcon, ShieldIcon } from "../icons";
 import { useHiddenLockStore } from "../../../engine/stores/useHiddenLockStore";
 import { ContentSearch } from "./ContentSearch";
 import { tauri } from "../../../engine/commands/tauri";
+import { isWindowsPlatform } from "../../../engine/utils/shortcut";
 
 export function PrivacyPanel(props: {
   checkForUpdatesOnLaunch: boolean;
@@ -21,6 +22,10 @@ export function PrivacyPanel(props: {
       : delay === 0
         ? "It also locks as soon as you leave Hidden."
         : `It also locks ${delay} minute${delay === 1 ? "" : "s"} after you leave Hidden.`;
+  const windows = isWindowsPlatform();
+  const unlockName = windows ? "Windows Hello" : "Touch ID or password";
+  // Windows does not tell the app about screen locks yet.
+  const lockEvents = windows ? "the window closes" : "the screen locks or the window closes";
   const unlocking = useHiddenLockStore((s) => s.unlocking);
   // Turning the lock off is itself protected: otherwise anyone at the Mac
   // could switch it off and open Hidden.
@@ -45,7 +50,7 @@ export function PrivacyPanel(props: {
           <LockIcon size={17} />
         </span>
         <div>
-          <b>Your library stays on this Mac</b>
+          <b>Your library stays on this {windows ? "PC" : "Mac"}</b>
           <p>
             VistoGallery scans and processes media locally. There is no analytics, crash reporting,
             or media upload.
@@ -79,11 +84,11 @@ export function PrivacyPanel(props: {
 
       <div className="settings-row">
         <div className="settings-row-label">
-          <b>Require Touch ID or password for Hidden</b>
+          <b>Require {unlockName} for Hidden</b>
           <span className="settings-row-desc">
-            Hidden asks for Touch ID or your Mac password before it shows anything, and its count is
-            not shown while locked. It locks again when the screen locks or the window closes.{" "}
-            {lockSummary}
+            Hidden asks for {windows ? "Windows Hello" : "Touch ID or your Mac password"} before it
+            shows anything, and its count is not shown while locked. It locks again when{" "}
+            {lockEvents}. {lockSummary}
           </span>
           <span className="settings-callout">
             Hidden is not encryption: hidden files stay readable in their folders.
@@ -93,7 +98,7 @@ export function PrivacyPanel(props: {
           <label className="toggle-switch">
             <input
               type="checkbox"
-              aria-label="Require Touch ID or password for Hidden"
+              aria-label={`Require ${unlockName} for Hidden`}
               checked={props.requireHiddenUnlock}
               disabled={unlocking}
               onChange={(e) => void setRequireUnlock(e.target.checked)}
@@ -109,8 +114,8 @@ export function PrivacyPanel(props: {
             <div className="settings-row-label">
               <b>Lock Hidden again</b>
               <span className="settings-row-desc">
-                After you leave Hidden. It always locks when the screen locks or the window closes,
-                and View → Lock Hidden (⌃⌘L) locks it at any time.
+                After you leave Hidden. It always locks when {lockEvents}, and View → Lock Hidden
+                {windows ? "" : " (⌃⌘L)"} locks it at any time.
               </span>
             </div>
             <div className="settings-row-control">

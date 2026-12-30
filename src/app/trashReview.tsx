@@ -1,7 +1,20 @@
+import { isWindowsPlatform, trashName } from "../engine/utils/shortcut";
+
+export { trashName };
+
+export function trashingNotice(): string {
+  return isWindowsPlatform()
+    ? "The selected copies are being moved to the Recycle Bin. You can restore them there."
+    : "The selected copies are being moved to Finder Trash. You can use Put Back in Finder if needed.";
+}
 /** Every file a cleanup is about to move to the Trash. */
 export function ReviewList({ paths }: { paths: string[] }) {
   return (
-    <ul className="delete-review-list" aria-label="Files that will move to Trash" tabIndex={0}>
+    <ul
+      className="delete-review-list"
+      aria-label={`Files that will move to ${trashName()}`}
+      tabIndex={0}
+    >
       {paths.map((path) => (
         <li key={path}>{path}</li>
       ))}

@@ -5334,6 +5334,7 @@ dependencies = [
  "base64 0.23.1",
  "block2",
  "dirs",
+ "dunce",
  "hex",
  "image",
  "kamadak-exif",
@@ -5363,6 +5364,8 @@ dependencies = [
  "ts-rs",
  "uuid",
  "walkdir 3.1.1",
+ "windows",
+ "windows-future",
  "xattr",
 ]
 

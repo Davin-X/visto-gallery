@@ -1,0 +1,22 @@
+/* Windows only. :where() keeps these below any more specific rule. */
+
+/* The system monospace here is Consolas, which looks out of place for counts. */
+.platform-windows .selection-bar-count,
+.platform-windows .library-header .quick-filter .filter-count,
+.platform-windows .gallery-grid.layout-timeline .tile-caption .tile-size,
+.platform-windows .duplicate-filter-count {
+  font-family: inherit;
+}
+
+/* Slim scrollbars without the arrow buttons. */
+:where(.platform-windows) ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+:where(.platform-windows) ::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}

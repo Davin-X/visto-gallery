@@ -1,6 +1,8 @@
+#[cfg(unix)]
+use super::require_folder;
 use super::{
     compare_keeper_name, compare_keeper_paths, is_walkable, path_is_inside, remove_catalog_rows,
-    require_folder, validate_trash_target, walk_scope, walk_stop_reason, MAX_WALKED_FILES,
+    validate_trash_target, walk_scope, walk_stop_reason, MAX_WALKED_FILES,
 };
 use std::sync::atomic::AtomicBool;
 use walkdir::WalkDir;
@@ -36,7 +38,7 @@ fn the_walk_skips_hidden_packages_and_developer_folders() {
     let mut files: Vec<String> = walk_scope(&root, &cancel)
         .0
         .into_iter()
-        .map(|(path, _)| path.trim_start_matches(&prefix).to_string())
+        .map(|(path, _)| path.trim_start_matches(&prefix).replace('\\', "/"))
         .collect();
     files.sort();
 

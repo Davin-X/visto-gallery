@@ -1195,8 +1195,8 @@ mod tests {
 
         let mut granted = Vec::new();
         let refused = grant_restored_folders(&db, &home, |folder| {
-            granted.push(folder.to_string_lossy().into_owned());
-            if folder == two.canonicalize().unwrap() {
+            granted.push(folder.to_path_buf());
+            if folder == dunce::canonicalize(&two).unwrap() {
                 Err("scope refused".to_string())
             } else {
                 Ok(())
@@ -1207,11 +1207,7 @@ mod tests {
 
         assert_eq!(
             granted,
-            [
-                one.canonicalize().unwrap().to_string_lossy().into_owned(),
-                three.canonicalize().unwrap().to_string_lossy().into_owned(),
-                two.canonicalize().unwrap().to_string_lossy().into_owned(),
-            ],
+            [&one, &three, &two].map(|folder| dunce::canonicalize(folder).unwrap()),
             "safe folders are offered to the scope; `/` never is"
         );
         assert_eq!(

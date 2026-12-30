@@ -14,6 +14,7 @@ import { createPagingActions } from "./library/paging";
 import { createSelectionActions, nextInspected, resolveInspectedItem } from "./library/selection";
 import type { LibraryState } from "./library/types";
 import { mergeDuplicateGroups, sortSmartAlbums } from "./library/collections";
+import { isInsideFolder } from "../utils/fileName";
 
 export { currentLibraryFilter, hiddenPageFilter, libraryViewKey } from "./library/filters";
 export type { LibraryState } from "./library/types";
@@ -101,8 +102,9 @@ function computeDerived(state: LibraryState) {
   }
 
   if (activeSource) {
-    const prefix = activeSource.endsWith("/") ? activeSource : `${activeSource}/`;
-    visible = visible.filter((item) => item.path === activeSource || item.path.startsWith(prefix));
+    visible = visible.filter(
+      (item) => item.path === activeSource || isInsideFolder(item.path, activeSource),
+    );
   }
 
   const playable = visible.filter((item) => item.kind === "photo" || item.kind === "video");
@@ -254,10 +256,10 @@ export const useLibraryStore = create<LibraryState>()(
       removeFolder: async (path, deleteFiles = false) => {
         const removed = await tauri.library.removeFolder(path, deleteFiles);
 
-        const prefix = path.endsWith("/") ? path : `${path}/`;
+        const isRemoved = (other: string) => other === path || isInsideFolder(other, path);
         const removedIds = new Set(
           get()
-            .items.filter((item) => item.path === path || item.path.startsWith(prefix))
+            .items.filter((item) => isRemoved(item.path))
             .map((item) => item.id),
         );
 
@@ -267,15 +269,9 @@ export const useLibraryStore = create<LibraryState>()(
           inspectedId: nextInspected(s, removedIds),
           folders: s.folders.filter((folder) => folder.path !== path),
           // Drop a source filter that pointed into the removed folder.
-          activeSource:
-            s.activeSource === path || (s.activeSource && s.activeSource.startsWith(prefix))
-              ? null
-              : s.activeSource,
+          activeSource: s.activeSource && isRemoved(s.activeSource) ? null : s.activeSource,
           // A duplicate scope under the removed folder has nothing left to scan.
-          duplicateScope:
-            s.duplicateScope === path || (s.duplicateScope && s.duplicateScope.startsWith(prefix))
-              ? null
-              : s.duplicateScope,
+          duplicateScope: s.duplicateScope && isRemoved(s.duplicateScope) ? null : s.duplicateScope,
         }));
         get().refreshDerived();
         await get().loadFolders();

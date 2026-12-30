@@ -305,6 +305,7 @@ fn sips_dimensions(_path: &Path) -> Option<(u32, u32)> {
     None
 }
 
+#[cfg(any(target_os = "macos", test))]
 fn parse_sips_dimensions(stdout: &str) -> Option<(u32, u32)> {
     let value = |key: &str| {
         stdout.lines().find_map(|line| {
