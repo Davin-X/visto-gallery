@@ -9,11 +9,22 @@
 //! One locator, used by playback and by poster generation, keeps that order in a
 //! single place instead of two copies of a search path that drift apart.
 
+use std::env::consts::EXE_SUFFIX;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 pub const FFMPEG: &str = "ffmpeg";
 pub const FFPROBE: &str = "ffprobe";
+
+/// The platform's own H.264 encoder, so the bundled ffmpeg stays LGPL.
+// shortcut: Windows N editions list h264_mf but cannot open it, so conversion errors there;
+// trial-encode a frame if that is reported.
+pub const H264_ENCODER: &str = if cfg!(windows) {
+    "h264_mf"
+} else {
+    "h264_videotoolbox"
+};
 
 /// Point at a directory holding both tools. Used by development builds and by
 /// the tests, which must not depend on what is installed on the machine.
@@ -21,6 +32,19 @@ const OVERRIDE_ENV: &str = "VISTO_FFMPEG_DIR";
 
 /// Where a Homebrew or MacPorts install keeps them.
 const SYSTEM_DIRS: &[&str] = &["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"];
+
+/// A command for one of the tools, without the console window Windows would flash.
+pub fn command(tool: &Path) -> Command {
+    #[allow(unused_mut)]
+    let mut command = Command::new(tool);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOW);
+    }
+    command
+}
 
 /// Resolve a tool to an executable file, preferring the copy bundled with the app.
 pub fn find(name: &str) -> Option<PathBuf> {
@@ -49,19 +73,20 @@ fn locate(
     path_var: Option<OsString>,
     system_dirs: &[&str],
 ) -> Option<PathBuf> {
+    let file = format!("{name}{EXE_SUFFIX}");
     if let Some(dir) = override_dir {
-        let candidate = Path::new(&dir).join(name);
+        let candidate = Path::new(&dir).join(&file);
         if candidate.is_file() {
             return Some(candidate);
         }
     }
 
     if let Some(dir) = executable.and_then(Path::parent) {
-        let mut bundled = vec![dir.join(name)];
+        let mut bundled = vec![dir.join(&file)];
         // The bundler strips the target triple, but a raw sidecar download keeps
         // it, and a developer may have installed one by hand.
         if let Some(triple) = option_env!("VISTO_TARGET") {
-            bundled.push(dir.join(format!("{name}-{triple}")));
+            bundled.push(dir.join(format!("{name}-{triple}{EXE_SUFFIX}")));
         }
         for candidate in bundled {
             if candidate.is_file() {
@@ -73,8 +98,8 @@ fn locate(
         // path is the real one, not a string with `..` in the middle of it.
         if let Some(contents) = dir.parent() {
             for candidate in [
-                contents.join("Resources").join(name),
-                contents.join("Resources").join("binaries").join(name),
+                contents.join("Resources").join(&file),
+                contents.join("Resources").join("binaries").join(&file),
             ] {
                 if candidate.is_file() {
                     return Some(candidate);
@@ -84,7 +109,7 @@ fn locate(
     }
 
     for dir in system_dirs {
-        let candidate = Path::new(dir).join(name);
+        let candidate = Path::new(dir).join(&file);
         if candidate.is_file() {
             return Some(candidate);
         }
@@ -92,7 +117,7 @@ fn locate(
 
     path_var.as_deref().and_then(|paths| {
         std::env::split_paths(paths)
-            .map(|dir| dir.join(name))
+            .map(|dir| dir.join(&file))
             .find(|candidate| candidate.is_file())
     })
 }
@@ -100,6 +125,10 @@ fn locate(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn exe(tool: &str) -> String {
+        format!("{tool}{EXE_SUFFIX}")
+    }
 
     /// A throwaway directory with a file of the given name inside it.
     fn dir_with(files: &[&str]) -> PathBuf {
@@ -113,7 +142,7 @@ mod tests {
         ));
         std::fs::create_dir_all(&dir).expect("create dir");
         for file in files {
-            std::fs::write(dir.join(file), b"").expect("write file");
+            std::fs::write(dir.join(format!("{file}{EXE_SUFFIX}")), b"").expect("write file");
         }
         dir
     }
@@ -129,7 +158,7 @@ mod tests {
             &[],
         )
         .expect("bundled tool");
-        assert_eq!(found, app_dir.join(FFMPEG));
+        assert_eq!(found, app_dir.join(exe(FFMPEG)));
         let _ = std::fs::remove_dir_all(app_dir);
     }
 
@@ -140,11 +169,11 @@ mod tests {
         let resources = app.join("Contents/Resources");
         std::fs::create_dir_all(&macos).expect("create macos dir");
         std::fs::create_dir_all(&resources).expect("create resources dir");
-        std::fs::write(resources.join(FFPROBE), b"").expect("write tool");
+        std::fs::write(resources.join(exe(FFPROBE)), b"").expect("write tool");
 
         let found = locate(FFPROBE, Some(&macos.join("VistoGallery")), None, None, &[])
             .expect("resource tool");
-        assert_eq!(found, resources.join(FFPROBE));
+        assert_eq!(found, resources.join(exe(FFPROBE)));
         let _ = std::fs::remove_dir_all(app);
     }
 
@@ -160,7 +189,7 @@ mod tests {
             &[],
         )
         .expect("override tool");
-        assert_eq!(found, override_dir.join(FFMPEG));
+        assert_eq!(found, override_dir.join(exe(FFMPEG)));
         let _ = std::fs::remove_dir_all(app_dir);
         let _ = std::fs::remove_dir_all(override_dir);
     }
@@ -169,7 +198,7 @@ mod tests {
     fn path_entries_are_the_last_resort() {
         let dir = dir_with(&[FFMPEG]);
         let found = locate(FFMPEG, None, None, Some(dir.clone().into_os_string()), &[]);
-        assert_eq!(found, Some(dir.join(FFMPEG)));
+        assert_eq!(found, Some(dir.join(exe(FFMPEG))));
         let _ = std::fs::remove_dir_all(dir);
     }
 

@@ -29,7 +29,7 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
@@ -205,7 +205,7 @@ fn stream_i64(value: &serde_json::Value, key: &str) -> Option<i64> {
 fn probe_sync(source: &Path) -> Result<MediaProbe, ProbeFailure> {
     let ffprobe =
         crate::media_tools::find(crate::media_tools::FFPROBE).ok_or(ProbeFailure::ToolMissing)?;
-    let output = Command::new(ffprobe)
+    let output = crate::media_tools::command(&ffprobe)
         .args([
             "-v",
             "error",
@@ -426,7 +426,7 @@ fn h264_encoder_available() -> bool {
         let Some(ffmpeg) = crate::media_tools::find(crate::media_tools::FFMPEG) else {
             return false;
         };
-        let Ok(output) = Command::new(ffmpeg)
+        let Ok(output) = crate::media_tools::command(&ffmpeg)
             .args(["-hide_banner", "-encoders"])
             .output()
         else {
@@ -434,7 +434,7 @@ fn h264_encoder_available() -> bool {
         };
         String::from_utf8_lossy(&output.stdout)
             .lines()
-            .any(|line| line.split_whitespace().nth(1) == Some("h264_videotoolbox"))
+            .any(|line| line.split_whitespace().nth(1) == Some(crate::media_tools::H264_ENCODER))
     })
 }
 
@@ -496,7 +496,7 @@ fn remux_sync(source: &Path, target: &Path, probe: &MediaProbe) -> Result<(), St
     // range-request it. Audio is copied when WebKit can take it as-is and
     // re-encoded to AAC-LC only when it cannot; every track is kept. Text
     // subtitles become `mov_text`, which WebKit exposes as captions.
-    let mut command = Command::new(ffmpeg);
+    let mut command = crate::media_tools::command(&ffmpeg);
     command.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i"]);
     command.arg(source);
     let (maps, subtitles) = playable_stream_maps(probe);
@@ -542,12 +542,12 @@ fn transcode_args(probe: &MediaProbe) -> Vec<String> {
     let bitrate = (pixels.saturating_mul(2)).clamp(1_500_000, 12_000_000);
     args.extend([
         "-c:v".to_string(),
-        "h264_videotoolbox".to_string(),
+        crate::media_tools::H264_ENCODER.to_string(),
         "-b:v".to_string(),
         format!("{}k", bitrate / 1000),
         "-pix_fmt".to_string(),
         "yuv420p".to_string(),
-        // VideoToolbox's encoder requires even dimensions in 4:2:0.
+        // The platform encoders require even dimensions in 4:2:0.
         "-vf".to_string(),
         "scale=trunc(iw/2)*2:trunc(ih/2)*2".to_string(),
     ]);
@@ -623,7 +623,7 @@ where
 
     let ffmpeg = crate::media_tools::find(crate::media_tools::FFMPEG)
         .ok_or_else(|| CommandError::internal("the bundled ffmpeg is missing"))?;
-    let mut command = tokio::process::Command::new(ffmpeg);
+    let mut command = tokio::process::Command::from(crate::media_tools::command(&ffmpeg));
     command
         .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i"])
         .arg(source);

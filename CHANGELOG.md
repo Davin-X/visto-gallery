@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Windows:** the installer now includes FFmpeg, so videos the built-in player can't open can be repackaged or converted, and get a preview in the grid.
+
 ### Fixed
 - The **View** button in the selection bar is readable again in dark mode.
 - **Windows:** video and folder access errors no longer mention macOS.
