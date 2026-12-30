@@ -143,6 +143,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "$tool does not run from the install folder" }
             $output[0]
           }
+          # The video tests skip when conversion is unavailable, so encode for real here.
+          $clip = "$env:RUNNER_TEMP\clip.mp4"
+          & "$dir\ffmpeg.exe" -hide_banner -v error -y -f lavfi -i testsrc2=size=160x120:rate=10 -t 1 -c:v h264_mf -pix_fmt yuv420p $clip
+          if ($LASTEXITCODE -ne 0) { throw 'h264_mf cannot encode' }
+          $codec = & "$dir\ffprobe.exe" -v error -select_streams v:0 -show_entries stream=codec_name -of csv=p=0 $clip
+          if ($codec -ne 'h264') { throw "ffprobe read '$codec', expected h264" }
           if (-not (Test-Path "$dir\FFMPEG-LICENSE.txt")) { throw 'the FFmpeg licence is missing' }
       - uses: actions/upload-artifact@v7
         with:
