@@ -528,7 +528,7 @@
   white-space: nowrap;
 }
 
-.selection-bar-actions .split-button > button {
+.app-frame .selection-bar-actions .split-button > button {
   height: 26px;
   min-height: 26px;
   padding: 0 8px;
@@ -539,7 +539,7 @@
 }
 
 /* .app-frame outranks the accent fill of .primary-button:hover. */
-.app-frame .selection-bar-actions .split-button > button:hover {
+.app-frame .selection-bar-actions .split-button > button:hover:not(:disabled) {
   background: var(--surface-2);
 }
 

@@ -2,7 +2,8 @@ import type { FileDuplicateGroup, FileDuplicateItem } from "../../engine/types/c
 import { CheckIcon, FolderIcon } from "../../design/components/icons";
 import { MiddleTruncate } from "../../design/components/MiddleTruncate";
 import { formatBytesSimple } from "../../engine/utils/mediaTypes";
-import { parentFolder } from "../../engine/utils/fileName";
+import { isInsideFolder, parentFolder } from "../../engine/utils/fileName";
+import { fileManagerName } from "../../engine/utils/shortcut";
 
 /** The row's folder relative to the folder being scanned, so one scan does not
  *  print the same absolute prefix on every line. */
@@ -11,7 +12,8 @@ function folderWithin(path: string, scope: string | undefined): string {
   if (!scope) return folder;
   const base = scope.replace(/\/+$/, "");
   if (folder === base) return "This folder";
-  if (folder.startsWith(`${base}/`)) return folder.slice(base.length + 1);
+  // A drive root such as `D:\` already ends in its separator.
+  if (isInsideFolder(folder, base)) return folder.slice(base.length).replace(/^[\\/]/, "");
   return folder;
 }
 
@@ -66,8 +68,8 @@ export function FileGroup({
         <button
           type="button"
           className="duplicate-tile-tool"
-          title="Show in Finder"
-          aria-label={`Show ${item.name} in Finder`}
+          title={`Show in ${fileManagerName()}`}
+          aria-label={`Show ${item.name} in ${fileManagerName()}`}
           onClick={() => onReveal(item.id)}
         >
           <FolderIcon size={13} />

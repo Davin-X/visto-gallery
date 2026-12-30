@@ -11,9 +11,5 @@ pub async fn open_external(url: String) -> Result<(), CommandError> {
     if !allowed {
         return Err(CommandError::invalid("Unsupported URL scheme".to_string()));
     }
-    std::process::Command::new("open")
-        .arg(trimmed)
-        .status()
-        .map_err(|e| CommandError::io(format!("Could not open {}: {}", trimmed, e)))?;
-    Ok(())
+    super::os_open::open(trimmed)
 }

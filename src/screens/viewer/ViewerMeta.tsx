@@ -2,6 +2,7 @@ import { CalendarIcon, FilmstripIcon, FolderIcon } from "../../design/components
 import type { MediaItem } from "../../engine/types/media";
 import { formatItemDate } from "../../engine/utils/mediaDate";
 import { formatBytesSimple } from "../../engine/utils/mediaTypes";
+import { parentFolder } from "../../engine/utils/fileName";
 
 /** The facts under the file name: place in the view, date, format and size. */
 export function ViewerMeta({
@@ -20,7 +21,7 @@ export function ViewerMeta({
   hasMore?: boolean;
 }) {
   const of = total?.toLocaleString() ?? `${count.toLocaleString()}${hasMore ? "+" : ""}`;
-  const folderPath = item.path.replace(/\\/g, "/").split("/").slice(0, -1).join("/");
+  const folderPath = parentFolder(item.path);
   return (
     <div className="viewer-meta">
       <div className="meta-row">

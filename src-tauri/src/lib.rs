@@ -3,7 +3,10 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 
 use sqlx::SqlitePool;
-use tauri::{Emitter, Manager, RunEvent, State};
+use tauri::{Emitter, Manager, State};
+// Finder opens arrive as RunEvent::Opened, which only exists on Apple targets.
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+use tauri::RunEvent;
 
 // Modules
 mod clock;
@@ -103,7 +106,7 @@ const OPEN_PATHS_PENDING: &str = "open-paths-pending";
 /// Canonical form of a Finder-opened path, or `None` when it no longer exists.
 fn canonical_open_path(raw: &str) -> Option<PathBuf> {
     let path = PathBuf::from(raw);
-    let canonical = path.canonicalize().unwrap_or(path);
+    let canonical = dunce::canonicalize(&path).unwrap_or(path);
     (canonical.is_file() || canonical.is_dir()).then_some(canonical)
 }
 
@@ -372,6 +375,24 @@ pub fn run() {
                             let _ = window.close();
                         }
                     }
+                    "view_toggle_maximize" | "window_zoom" => match app.get_webview_window("main") {
+                        Some(window) => match window.is_maximized() {
+                            Ok(is_maximized) => {
+                                let result = if is_maximized {
+                                    window.unmaximize()
+                                } else {
+                                    window.maximize()
+                                };
+                                if let Err(error) = result {
+                                    tracing::error!("could not toggle maximize: {error:#}");
+                                }
+                            }
+                            Err(error) => {
+                                tracing::error!("could not read maximize state: {error:#}");
+                            }
+                        },
+                        None => tracing::error!("could not toggle maximize: main window not found"),
+                    },
                     "file_quit" => {
                         app.exit(0);
                     }
@@ -582,7 +603,7 @@ mod tests {
         assert_eq!(entries.len(), 2, "one file, one folder, no duplicates");
         assert_eq!(
             entries[0].path,
-            file.canonicalize().unwrap().to_string_lossy()
+            dunce::canonicalize(&file).unwrap().to_string_lossy()
         );
         assert!(!entries[0].is_dir);
         assert!(entries[1].is_dir);

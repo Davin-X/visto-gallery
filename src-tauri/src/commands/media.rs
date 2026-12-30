@@ -7,6 +7,7 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tauri::{Manager, State, Window};
+use trash_dirs::{move_back, trash_dirs_for, RecycleBin};
 
 /// Resolve catalog ids to their on-disk paths.
 ///
@@ -255,13 +256,6 @@ fn trash_via_finder(paths: &[String]) -> Result<(), CommandError> {
             String::from_utf8_lossy(&output.stderr).to_string(),
         ))
     }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn trash_via_finder(_paths: &[String]) -> Result<(), CommandError> {
-    Err(CommandError::internal(
-        "Finder trash is only available on macOS.".to_string(),
-    ))
 }
 
 impl TrashSink for OsTrash {
@@ -568,32 +562,6 @@ pub struct TrashRestoreResult {
     pub failed: Vec<TrashRestoreFailure>,
 }
 
-struct TrashEntry {
-    path: PathBuf,
-    size: u64,
-}
-
-fn list_trash_entries(trash: &std::path::Path) -> Vec<TrashEntry> {
-    let mut entries = Vec::new();
-    let Ok(dir) = std::fs::read_dir(trash) else {
-        return entries;
-    };
-    for entry in dir.flatten() {
-        let path = entry.path();
-        let Ok(metadata) = entry.metadata() else {
-            continue;
-        };
-        if !metadata.is_file() {
-            continue;
-        }
-        entries.push(TrashEntry {
-            path,
-            size: metadata.len(),
-        });
-    }
-    entries
-}
-
 /// Pick the trash entry that belongs to a restore request: exact name match,
 /// and size match when the caller knows one. A sizeless request with a single
 /// candidate is accepted; several candidates without a size are ambiguous and
@@ -620,52 +588,6 @@ fn select_trash_match<'a>(
     Some(first)
 }
 
-fn move_back(entry: &std::path::Path, target: &std::path::Path) -> Result<(), CommandError> {
-    if std::fs::rename(entry, target).is_ok() {
-        return Ok(());
-    }
-    // Cross-filesystem fallback (e.g. trash on another volume).
-    std::fs::copy(entry, target)
-        .map_err(|e| CommandError::io(format!("Could not restore {}: {}", target.display(), e)))?;
-    std::fs::remove_file(entry)
-        .map_err(|e| CommandError::io(format!("Could not restore {}: {}", target.display(), e)))?;
-    Ok(())
-}
-
-/// The Trash folders a file at `target` may have gone to: the user's
-/// `~/.Trash`, plus the `.Trashes/<uid>` folder of the volume when the file
-/// lives on another drive (macOS keeps trashed files on their own volume).
-fn trash_dirs_for(target: &std::path::Path) -> Vec<PathBuf> {
-    use std::os::unix::fs::MetadataExt;
-    let mut dirs = Vec::new();
-    let home = dirs::home_dir();
-    if let Some(home) = &home {
-        dirs.push(home.join(".Trash"));
-    }
-    let mut parts = target.components();
-    let on_volume = matches!(parts.next(), Some(std::path::Component::RootDir))
-        && parts
-            .next()
-            .map(|c| c.as_os_str() == "Volumes")
-            .unwrap_or(false);
-    if on_volume {
-        if let (Some(volume), Some(uid)) = (
-            parts.next(),
-            home.as_ref()
-                .and_then(|home| std::fs::metadata(home).ok())
-                .map(|metadata| metadata.uid()),
-        ) {
-            dirs.push(
-                PathBuf::from("/Volumes")
-                    .join(volume.as_os_str())
-                    .join(".Trashes")
-                    .join(uid.to_string()),
-            );
-        }
-    }
-    dirs
-}
-
 /// Move items out of the Trash back to the paths they were trashed from, with a
 /// plain filesystem move (no Finder automation), so it works for either trash
 /// sink and is testable. The caller re-imports the restored paths afterwards.
@@ -678,6 +600,7 @@ fn restore_from_trash(
     trashed_mtimes: &HashMap<String, i64>,
 ) -> TrashRestoreResult {
     let mut listed: HashMap<PathBuf, Vec<TrashEntry>> = HashMap::new();
+    let mut recycle_bin = RecycleBin::default();
     let mut restored = Vec::new();
     let mut failed = Vec::new();
     for item in items {
@@ -686,7 +609,7 @@ fn restore_from_trash(
             error,
         };
         let target = PathBuf::from(&item.path);
-        if item.name.is_empty() || item.name.contains(std::path::MAIN_SEPARATOR) {
+        if item.name.is_empty() || item.name.contains(std::path::is_separator) {
             failed.push(fail("Invalid file name.".to_string()));
             continue;
         }
@@ -730,12 +653,14 @@ fn restore_from_trash(
                 break;
             }
         }
-        match found {
-            Some(entry) => match move_back(&entry, &target) {
-                Ok(()) => restored.push(item.path.clone()),
-                Err(error) => failed.push(fail(error.to_string())),
-            },
-            None => failed.push(fail(format!(
+        let put_back = match found {
+            Some(entry) => move_back(&entry, &target).map(|()| true),
+            None => recycle_bin.restore(&target, item.size),
+        };
+        match put_back {
+            Ok(true) => restored.push(item.path.clone()),
+            Err(error) => failed.push(fail(error.to_string())),
+            Ok(false) => failed.push(fail(format!(
                 "Could not find {} in the Trash (it may have been purged).",
                 item.name
             ))),
@@ -755,7 +680,10 @@ pub async fn restore_trashed_items(
         .await?;
     let paths: Vec<String> = items.iter().map(|item| item.path.clone()).collect();
     let mtimes = trash_journal::journaled_mtimes(&db, &paths).await?;
-    let result = restore_from_trash(&trash_dirs_for, &registered, &items, &mtimes);
+    // Listing a full trash is slow: let other requests move off this worker.
+    let result = tokio::task::block_in_place(|| {
+        restore_from_trash(&trash_dirs_for, &registered, &items, &mtimes)
+    });
     // The files are back either way; a catalog failure only costs their
     // albums, tags and edits, and the caller's re-import still catalogs them.
     if let Err(error) = restore_journaled_rows(&db, &result.restored).await {
@@ -1706,6 +1634,8 @@ pub use folder::*;
 
 #[cfg(test)]
 mod tests;
+mod trash_dirs;
+use trash_dirs::{list_trash_entries, TrashEntry};
 mod trash_journal;
 pub(crate) use trash_journal::{remove_trashed_rows, restore_journaled_rows, trash_history};
 #[cfg(test)]

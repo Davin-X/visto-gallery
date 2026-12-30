@@ -4,6 +4,7 @@ use tauri::State;
 
 use crate::errors::CommandError;
 
+#[cfg(unix)]
 const FINDER_TAGS_ATTRIBUTE: &str = "com.apple.metadata:_kMDItemUserTags";
 
 /** Base tag name without Finder's trailing `\0<color-index>` suffix. */
@@ -43,6 +44,7 @@ fn merge_finder_tag_values(existing: &[String], incoming: &[String]) -> Vec<Stri
     merged
 }
 
+#[cfg(unix)]
 fn read_raw_finder_tags(path: &str) -> Result<Vec<String>, CommandError> {
     let value = xattr::get(path, FINDER_TAGS_ATTRIBUTE)?;
     let Some(bytes) = value else {
@@ -60,6 +62,7 @@ fn read_raw_finder_tags(path: &str) -> Result<Vec<String>, CommandError> {
     Ok(tags)
 }
 
+#[cfg(unix)]
 fn write_raw_finder_tags(path: &str, tags: &[String]) -> Result<(), CommandError> {
     let plist_tags: Vec<plist::Value> = tags
         .iter()
@@ -68,6 +71,18 @@ fn write_raw_finder_tags(path: &str, tags: &[String]) -> Result<(), CommandError
     let mut buf = Vec::new();
     plist::to_writer_binary(&mut buf, &plist::Value::Array(plist_tags))?;
     xattr::set(path, FINDER_TAGS_ATTRIBUTE, &buf).map_err(CommandError::from)
+}
+
+#[cfg(not(unix))]
+fn read_raw_finder_tags(_path: &str) -> Result<Vec<String>, CommandError> {
+    Ok(vec![])
+}
+
+#[cfg(not(unix))]
+fn write_raw_finder_tags(_path: &str, _tags: &[String]) -> Result<(), CommandError> {
+    Err(CommandError::internal(
+        "Finder tags are only available on macOS.",
+    ))
 }
 
 /// The webview is untrusted: only write tags to files the catalog already holds.

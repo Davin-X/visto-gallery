@@ -1,6 +1,8 @@
 import { cachedItem, scopedPages } from "../screens/timeline/monthCache";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { isWindowsPlatform } from "../engine/utils/shortcut";
 import { isHiddenLocked, useHiddenLockStore } from "../engine/stores/useHiddenLockStore";
 import { tauri } from "../engine/commands/tauri";
 import {
@@ -129,6 +131,15 @@ function App() {
   const showErrorNotice = useCallback((error: unknown, prefix?: string) => {
     useLibraryStore.getState().showErrorNotice(error, prefix);
   }, []);
+  const toggleMaximize = useCallback(async () => {
+    try {
+      const currentWindow = getCurrentWindow();
+      if (await currentWindow.isMaximized()) await currentWindow.unmaximize();
+      else await currentWindow.maximize();
+    } catch (error) {
+      showErrorNotice(error, "Could not toggle window size");
+    }
+  }, [showErrorNotice]);
 
   // ── Startup ───────────────────────────────────────────────────────────────
   const settingsHydrated = useSettingsStore((s) => s._hydrated);
@@ -685,6 +696,8 @@ function App() {
           onNowPlayingStop={video.stopVideoSession}
           onToggleSidebar={() => library.toggleSidebar()}
           onToggleInspector={() => library.toggleInspector()}
+          // macOS has its own green button, so only Windows gets one here.
+          onToggleMaximize={isWindowsPlatform() ? () => void toggleMaximize() : undefined}
           onToggleAppearance={() => settings.update("appearance", cycleAppearance(appearance))}
           onCycleAccent={() => {
             const index = ACCENT_PALETTE.findIndex((c) => c.id === accentColor);

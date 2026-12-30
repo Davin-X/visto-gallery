@@ -25,6 +25,12 @@
   padding-left: 90px;
 }
 
+/* Windows draws a native title bar above the app, so the traffic-light
+   gutter would just be dead space. macOS keeps the 90px above. */
+.app-frame.platform-windows .topbar {
+  padding-left: 14px;
+}
+
 /* Balanced 1fr / auto / 1fr keeps the center title truly centered even when
    the Now Playing chip appears or changes width. */
 .topbar-brand {

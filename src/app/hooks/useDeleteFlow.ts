@@ -6,6 +6,7 @@ import { errorCode } from "../../engine/types/errors";
 import type { MediaItem } from "../../engine/types/media";
 import { formatBytesSimple } from "../../engine/utils/mediaTypes";
 import type { ShowErrorNotice, ShowNotice } from "../types";
+import { trashName } from "../../engine/utils/shortcut";
 
 interface UseDeleteFlowOptions {
   showNotice: ShowNotice;
@@ -43,7 +44,7 @@ export function useDeleteFlow({
         const restored = result?.restored ?? [];
         if (restored.length === 0) {
           showNotice(
-            "Could not find those items in the Trash (they may have been purged).",
+            `Could not find those items in the ${trashName()} (they may have been purged).`,
             "internal",
           );
           return;
@@ -53,10 +54,10 @@ export function useDeleteFlow({
         refreshLibraryStats();
         const failures = result?.failed?.length ?? 0;
         showNotice(
-          `Restored ${importResult.items.length.toLocaleString()} file(s) from the Trash${failures ? ` — ${failures} could not be found` : ""}.`,
+          `Restored ${importResult.items.length.toLocaleString()} file(s) from the ${trashName()}${failures ? ` — ${failures} could not be found` : ""}.`,
         );
       } catch (error) {
-        showErrorNotice(error, "Could not restore from the Trash");
+        showErrorNotice(error, `Could not restore from the ${trashName()}`);
       }
     },
     [refreshLibraryStats, showErrorNotice, showNotice],
@@ -84,9 +85,9 @@ export function useDeleteFlow({
         try {
           await tauri.items.trashOpenedFile(loose.path);
           onItemsTrashed(ids);
-          showNotice(`Moved “${loose.name}” to Trash.`);
+          showNotice(`Moved “${loose.name}” to ${trashName()}.`);
         } catch (error) {
-          showErrorNotice(error, "Could not move to Trash");
+          showErrorNotice(error, `Could not move to ${trashName()}`);
         }
         return;
       }
@@ -102,7 +103,7 @@ export function useDeleteFlow({
           showNotice("Deletion cancelled.");
         } else if (result.status === "failed") {
           showNotice(
-            `Could not move items to Trash: ${result.failures[0]?.error ?? "unknown error"}`,
+            `Could not move items to ${trashName()}: ${result.failures[0]?.error ?? "unknown error"}`,
             result.failures[0]?.code ?? "internal",
           );
           if (result.failures.length > 1) {
@@ -118,7 +119,7 @@ export function useDeleteFlow({
           const size = result.bytes > 0 ? ` (${formatBytesSimple(result.bytes)})` : "";
           const message = `Moved ${moved.toLocaleString()} item${
             moved === 1 ? "" : "s"
-          }${size} to Trash.${suffix}${warning}`;
+          }${size} to ${trashName()}.${suffix}${warning}`;
           // Duplicate cleanup passes the full items so the notice can offer an
           // undo; everything else keeps the plain confirmation.
           if (request.undoItems?.length) {

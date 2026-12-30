@@ -112,7 +112,11 @@ pub(crate) async fn require_hidden_access(
     } else {
         Err(CommandError::new(
             ErrorCode::Locked,
-            "Hidden is locked. Unlock it with Touch ID or your Mac password.",
+            if cfg!(windows) {
+                "Hidden is locked. Unlock it with Windows Hello."
+            } else {
+                "Hidden is locked. Unlock it with Touch ID or your Mac password."
+            },
         ))
     }
 }
@@ -151,6 +155,7 @@ pub async fn hidden_lock_status(
 /// unlocked afterwards; cancelling is `Ok(false)`, not an error.
 #[tauri::command]
 pub async fn unlock_hidden(
+    window: tauri::WebviewWindow,
     catalog: State<'_, crate::Catalog>,
     lock: State<'_, HiddenLock>,
 ) -> Result<bool, CommandError> {
@@ -159,7 +164,7 @@ pub async fn unlock_hidden(
     if !required || lock.is_unlocked() {
         return Ok(true);
     }
-    let passed = native::authenticate("show your hidden photos and videos").await?;
+    let passed = native::authenticate(&window, "show your hidden photos and videos").await?;
     if passed {
         lock.grant_at(SystemTime::now(), grace);
     }
@@ -213,7 +218,10 @@ mod native {
 
     /// Run the system prompt on its own thread: `LAContext` is not `Send`,
     /// and it must stay alive until the reply arrives.
-    pub(super) async fn authenticate(reason: &str) -> Result<bool, CommandError> {
+    pub(super) async fn authenticate(
+        _window: &tauri::WebviewWindow,
+        reason: &str,
+    ) -> Result<bool, CommandError> {
         let reason = reason.to_string();
         let (done, result) = tokio::sync::oneshot::channel::<Result<bool, CommandError>>();
         std::thread::spawn(move || {
@@ -271,7 +279,61 @@ mod native {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Windows Hello: face, fingerprint or PIN.
+#[cfg(windows)]
+mod native {
+    use crate::errors::CommandError;
+    use tauri::AppHandle;
+    use windows::core::{factory, HSTRING};
+    use windows::Security::Credentials::UI::{
+        UserConsentVerificationResult, UserConsentVerifier, UserConsentVerifierAvailability,
+    };
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::WinRT::IUserConsentVerifierInterop;
+    use windows_future::IAsyncOperation;
+
+    pub(super) fn capabilities() -> (bool, bool) {
+        let available = UserConsentVerifier::CheckAvailabilityAsync()
+            .and_then(|check| check.join())
+            .is_ok_and(|status| status == UserConsentVerifierAvailability::Available);
+        (available, false)
+    }
+
+    pub(super) async fn authenticate(
+        window: &tauri::WebviewWindow,
+        reason: &str,
+    ) -> Result<bool, CommandError> {
+        // A window handle is not `Send`; carry it to the worker as a number.
+        let handle = window
+            .hwnd()
+            .map_err(|error| CommandError::internal(format!("No window: {error}")))?
+            .0 as isize;
+        let message = HSTRING::from(format!("VistoGallery wants to {reason}."));
+        let (done, result) = tokio::sync::oneshot::channel();
+        // A new thread, so the wait never runs on a worker another task set up for COM.
+        std::thread::spawn(move || {
+            let outcome = (|| {
+                let request: IAsyncOperation<UserConsentVerificationResult> = unsafe {
+                    factory::<UserConsentVerifier, IUserConsentVerifierInterop>()?
+                        .RequestVerificationForWindowAsync(HWND(handle as *mut _), &message)?
+                };
+                request.join()
+            })();
+            let _ = done.send(outcome);
+        });
+        result
+            .await
+            .map_err(|_| CommandError::internal("Windows Hello did not reply."))?
+            .map(|result| result == UserConsentVerificationResult::Verified)
+            .map_err(|error| CommandError::internal(format!("Windows Hello failed: {error}")))
+    }
+
+    // shortcut: Hidden stays unlocked for its grace period when Windows locks,
+    // listen for WTS_SESSION_LOCK if that is not enough.
+    pub(super) fn observe_screen_lock(_app: AppHandle) {}
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
 mod native {
     use crate::errors::CommandError;
     use tauri::AppHandle;
@@ -280,7 +342,10 @@ mod native {
         (false, false)
     }
 
-    pub(super) async fn authenticate(_reason: &str) -> Result<bool, CommandError> {
+    pub(super) async fn authenticate(
+        _window: &tauri::WebviewWindow,
+        _reason: &str,
+    ) -> Result<bool, CommandError> {
         Err(CommandError::internal(
             "Unlocking Hidden needs macOS authentication.",
         ))

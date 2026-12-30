@@ -29,7 +29,6 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ts-rs = { version = "12", features = ["serde-json-impl"] }
 base64 = "0.23"
-xattr = "1.6"
 plist = "1.10"
 kamadak-exif = "0.6"
 notify = "9"
@@ -61,12 +60,18 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Utilities
 walkdir = "3"
+# Canonical paths without the Windows `\\?\` prefix
+dunce = "1"
 libc = "0.2"
 dirs = "7"
 
 # Update checks
 reqwest = { version = "0.13", default-features = false, features = ["json", "native-tls"] }
 semver = "1"
+
+# Finder tags and other extended attributes; the crate does not build on Windows
+[target.'cfg(unix)'.dependencies]
+xattr = "1.6"
 
 # Touch ID / Mac password for the Hidden lock
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -75,6 +80,17 @@ block2 = "0.6"
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSError", "NSDistributedNotificationCenter", "NSNotification", "NSOperation", "NSURL", "NSArray", "NSDictionary", "NSValue"] }
 objc2-local-authentication = { version = "0.3", default-features = false, features = ["std", "block2", "LAContext", "LAError", "LABiometryType"] }
 objc2-vision = { version = "0.3", default-features = false, features = ["std", "objc2-core-foundation", "VNRequest", "VNRequestHandler", "VNObservation", "VNRecognizeTextRequest", "VNClassifyImageRequest", "VNTypes"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Security_Credentials_UI",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-future = "0.3"
 
 [patch.crates-io]
 wry = { path = "vendor/wry" }

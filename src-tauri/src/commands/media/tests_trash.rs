@@ -69,13 +69,13 @@ mod trash_validation_tests {
         assert_eq!(error.code, ErrorCode::NotFound);
     }
 
+    #[cfg(unix)]
     #[test]
     fn symlink_is_reported_as_invalid_input() {
         let dir = temp_dir("symlink");
         let file = dir.join("a.jpg");
         write_file(&file);
         let link = dir.join("link.jpg");
-        #[cfg(unix)]
         std::os::unix::fs::symlink(&file, &link).unwrap();
         let error = validate_trash_path(link.to_str().unwrap(), &HashSet::new(), &[])
             .expect_err("symlink should be rejected");
@@ -109,6 +109,7 @@ mod trash_validation_tests {
         assert!(error.message.contains("no longer exists"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn symlinks_are_rejected() {
         let dir = temp_dir("symlink");
@@ -397,6 +398,26 @@ mod trash_restore_tests {
         assert!(!target.exists());
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn restore_from_trash_puts_a_recycled_file_back() {
+        let home = temp_dir("recycle");
+        let target = home.join("photo.jpg");
+        std::fs::write(&target, b"image bytes").unwrap();
+        trash::delete(&target).unwrap();
+        assert!(!target.exists());
+
+        let result = restore_from_trash(
+            &trash_dirs_for,
+            &roots(&home),
+            &[request(&target, Some(11))],
+            &HashMap::new(),
+        );
+        assert_eq!(result.restored, vec![target.to_string_lossy().into_owned()]);
+        assert_eq!(std::fs::read(&target).unwrap(), b"image bytes");
+    }
+
+    #[cfg(unix)]
     #[test]
     fn trash_dirs_include_the_volume_trash_for_external_drives() {
         let external = trash_dirs_for(Path::new("/Volumes/USB Drive/Photos/a.jpg"));
@@ -563,6 +584,7 @@ mod trash_flow_tests {
         assert!(failed[1].error.contains("no longer exists"));
     }
 
+    #[cfg(unix)]
     #[tokio::test]
     async fn symlinked_catalog_rows_are_rejected() {
         let db = test_db().await;

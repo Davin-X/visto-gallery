@@ -4,6 +4,8 @@ import { useLibraryStore } from "../../engine/stores";
 import type { LibraryFolder } from "../../engine/types/commands";
 import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { ChevronDownIcon, ChevronUpIcon, FolderIcon, InfoIcon, MoreIcon, PlusIcon } from "./icons";
+import { isInsideFolder } from "../../engine/utils/fileName";
+import { fileManagerName } from "../../engine/utils/shortcut";
 
 type SourceSortColumn = "name" | "itemCount" | "totalSize";
 type SortDirection = "ascending" | "descending";
@@ -62,7 +64,8 @@ export function SourcesManager(props: {
   const totalSize = folders.reduce((sum, folder) => sum + folder.totalSize, 0);
 
   const isViewing = (folder: LibraryFolder) =>
-    activeSource === folder.path || Boolean(activeSource?.startsWith(`${folder.path}/`));
+    activeSource === folder.path ||
+    Boolean(activeSource && isInsideFolder(activeSource, folder.path));
 
   const openMenu = (folder: LibraryFolder, event: React.MouseEvent<HTMLButtonElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -73,7 +76,7 @@ export function SourcesManager(props: {
     void tauri.items.revealInFinder(folder.path).catch((error: unknown) => {
       useLibraryStore
         .getState()
-        .showErrorNotice(error, `Could not reveal “${folder.name}” in Finder`);
+        .showErrorNotice(error, `Could not reveal “${folder.name}” in ${fileManagerName()}`);
     });
   };
 
@@ -129,7 +132,7 @@ export function SourcesManager(props: {
         disabled: viewing || missing,
         onClick: () => filterTo(folder),
       },
-      { label: "Show in Finder", disabled: missing, onClick: () => reveal(folder) },
+      { label: `Show in ${fileManagerName()}`, disabled: missing, onClick: () => reveal(folder) },
       {
         label: "Rescan this source",
         disabled: !onRescanFolder || missing,
@@ -410,7 +413,7 @@ export function SourcesManager(props: {
                             aria-label={
                               missing
                                 ? `${folder.accessDenied ? "No access to" : "Missing"} folder: ${folder.path}`
-                                : `Show ${folder.path} in Finder`
+                                : `Show ${folder.path} in ${fileManagerName()}`
                             }
                             onClick={() => {
                               if (!missing) reveal(folder);
@@ -525,7 +528,8 @@ export function SourcesRemovalNote() {
   );
 }
 
-/** `/Users/dev/Pictures/Trips/2024` → `~/Pictures/…/2024` — keeps the tail. */
+/** `/Users/dev/Pictures/Trips/2024` → `~/Pictures/…/2024` — keeps the tail.
+ *  Windows paths are shown whole; the row already truncates them. */
 function compactPath(path: string): string {
   const home = path.match(/^\/Users\/[^/]+/);
   let compact = home ? `~${path.slice(home[0].length)}` : path;

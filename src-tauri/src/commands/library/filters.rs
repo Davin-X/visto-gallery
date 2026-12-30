@@ -90,20 +90,25 @@ pub(super) fn push_library_filters(qb: &mut QueryBuilder<Sqlite>, f: &super::Lib
         let like = format!("%{}%", escape_like(query));
         // A file picked on its own has no registered root, so only the name of
         // the folder it sits in is searchable: never the home-directory prefix.
-        let dir = "rtrim(rtrim(media_items.path, replace(media_items.path, '/', '')), '/')";
+        let sep = std::path::MAIN_SEPARATOR;
+        let root = format!("rtrim(lf.path, '{sep}')");
+        let under_root = format!("substr(media_items.path, 1, length({root})) = {root}");
+        let dir = format!(
+            "rtrim(rtrim(media_items.path, replace(media_items.path, '{sep}', '')), '{sep}')"
+        );
         let loose_parent =
-            format!("substr({dir}, length(rtrim({dir}, replace({dir}, '/', ''))) + 1)");
+            format!("substr({dir}, length(rtrim({dir}, replace({dir}, '{sep}', ''))) + 1)");
         qb.push(" AND (name LIKE ")
             .push_bind(like.clone())
             .push(" ESCAPE '\\'")
             // Only the part of the path inside a registered library folder is
             // searchable. Matching the raw absolute path let a query like
             // `dev` hit the home-directory prefix and return the library.
-            .push(" OR EXISTS (SELECT 1 FROM library_folders lf WHERE substr(media_items.path, 1, length(rtrim(lf.path, '/')))")
-            .push(" = rtrim(lf.path, '/') AND substr(media_items.path, length(rtrim(lf.path, '/')) + 2) LIKE ")
+            .push(format!(" OR EXISTS (SELECT 1 FROM library_folders lf WHERE {under_root}"))
+            .push(format!(" AND substr(media_items.path, length({root}) + 2) LIKE "))
             .push_bind(like.clone())
             .push(" ESCAPE '\\')")
-            .push(" OR (NOT EXISTS (SELECT 1 FROM library_folders lf WHERE substr(media_items.path, 1, length(rtrim(lf.path, '/'))) = rtrim(lf.path, '/'))")
+            .push(format!(" OR (NOT EXISTS (SELECT 1 FROM library_folders lf WHERE {under_root})"))
             .push(format!(" AND {loose_parent} LIKE "))
             .push_bind(like.clone())
             .push(" ESCAPE '\\')")
@@ -139,7 +144,7 @@ pub(super) fn push_library_filters(qb: &mut QueryBuilder<Sqlite>, f: &super::Lib
             .push_bind(month.clone());
     }
     if let Some(source_path) = &f.source_path {
-        let prefix = format!("{}/", source_path.trim_end_matches('/'));
+        let prefix = crate::commands::folder_prefix(source_path);
         qb.push(" AND (path = ")
             .push_bind(source_path.clone())
             .push(" OR substr(path, 1, length(")

@@ -44,10 +44,31 @@ pub(crate) fn temp_sibling(target: &Path) -> PathBuf {
     target.with_extension(format!("tmp-{}", uuid::Uuid::new_v4()))
 }
 
+#[cfg(not(windows))]
+fn flush(path: &Path) -> std::io::Result<()> {
+    std::fs::File::open(path)?.sync_all()
+}
+
+/// Windows only flushes a handle opened for writing, which a copy of a
+/// read-only file refuses until that attribute is lifted.
+#[cfg(windows)]
+fn flush(path: &Path) -> std::io::Result<()> {
+    let original = std::fs::metadata(path)?.permissions();
+    if original.readonly() {
+        let mut writable = original.clone();
+        #[allow(clippy::permissions_set_readonly_false)] // Windows has only this one flag
+        writable.set_readonly(false);
+        std::fs::set_permissions(path, writable)?;
+    }
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)?
+        .sync_all()?;
+    std::fs::set_permissions(path, original)
+}
+
 fn sync_file(path: &Path) -> Result<(), CommandError> {
-    std::fs::File::open(path)
-        .and_then(|file| file.sync_all())
-        .map_err(|e| CommandError::io(format!("Could not flush the file to disk: {e}")))
+    flush(path).map_err(|e| CommandError::io(format!("Could not flush the file to disk: {e}")))
 }
 
 /// Write `target` by way of a temp file in the same folder, then rename.
@@ -93,15 +114,15 @@ pub(crate) fn preserve_metadata(from: &Path, to: &Path) {
         }
     }
 
-    let Ok(names) = xattr::list(from) else {
-        return;
-    };
-    for name in names {
-        let Ok(Some(value)) = xattr::get(from, &name) else {
-            continue;
-        };
-        if let Err(error) = xattr::set(to, &name, &value) {
-            tracing::warn!(%error, "could not preserve extended attribute");
+    #[cfg(unix)]
+    if let Ok(names) = xattr::list(from) {
+        for name in names {
+            let Ok(Some(value)) = xattr::get(from, &name) else {
+                continue;
+            };
+            if let Err(error) = xattr::set(to, &name, &value) {
+                tracing::warn!(%error, "could not preserve extended attribute");
+            }
         }
     }
 }
@@ -367,6 +388,23 @@ mod tests {
     }
 
     #[test]
+    fn copy_atomically_keeps_a_read_only_source_read_only() {
+        let dir = tmpdir("copy-read-only");
+        let source = dir.join("source.jpg");
+        let target = dir.join("target.jpg");
+        std::fs::write(&source, b"photo").unwrap();
+        let mut permissions = std::fs::metadata(&source).unwrap().permissions();
+        permissions.set_readonly(true);
+        std::fs::set_permissions(&source, permissions).unwrap();
+
+        copy_atomically(&source, &target).unwrap();
+
+        assert_eq!(std::fs::read(&target).unwrap(), b"photo");
+        assert!(std::fs::metadata(&target).unwrap().permissions().readonly());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn copy_atomically_replaces_target() {
         let dir = tmpdir("atomic-copy");
         let source = dir.join("source.jpg");
@@ -384,6 +422,7 @@ mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
+    #[cfg(unix)]
     #[test]
     fn preserve_metadata_carries_mode_and_xattrs() {
         let dir = tmpdir("metadata");

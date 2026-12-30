@@ -16,7 +16,7 @@ import type { LibraryFolder, UpdateCheckResult } from "../engine/types/commands"
 import type { DeleteRequest } from "../engine/types/deleteRequest";
 import type { LibraryState } from "../engine/stores/useLibraryStore";
 import type { Screen } from "./screen";
-import { ReviewList, describeTrashTargets } from "./trashReview";
+import { ReviewList, describeTrashTargets, trashName } from "./trashReview";
 
 type AlbumDialogMode = "create" | "rename";
 
@@ -284,7 +284,7 @@ function AboutDialog({
           titleId="about-dialog-title"
           onClose={onClose}
         />
-        <p className="dialog-hint">Native macOS photo gallery.</p>
+        <p className="dialog-hint">Native photo gallery.</p>
         <p className="dialog-hint">Version {version || "dev"}</p>
         {updateAvailable && <p className="dialog-hint">A new version is available to download.</p>}
         <div className="dialog-actions">
@@ -664,14 +664,14 @@ function DeleteItemDialog({
       >
         <DialogHeader
           eyebrow="LIBRARY"
-          title="Move to Trash?"
+          title={`Move to ${trashName()}?`}
           titleId="delete-item-title"
           onClose={onClose}
         />
         <p className="delete-album-copy">
-          Move <b>{describeTrashTargets(count, names)}</b> to the Trash?{" "}
+          Move <b>{describeTrashTargets(count, names)}</b> to the {trashName()}?{" "}
           {count === 1 ? "It stays" : "They stay"} there until you empty it, so you can put{" "}
-          {count === 1 ? "it" : "them"} back from Finder.
+          {count === 1 ? "it" : "them"} back.
         </p>
         {summary ? <p className="delete-album-summary">{summary}</p> : null}
         {review && <ReviewList paths={review} />}
@@ -680,7 +680,7 @@ function DeleteItemDialog({
             Cancel
           </button>
           <button type="button" className="danger-button" onClick={onConfirm}>
-            Move to Trash
+            Move to {trashName()}
           </button>
         </div>
       </div>

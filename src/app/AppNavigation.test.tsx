@@ -58,6 +58,21 @@ describe("AppTopBar history controls", () => {
     expect(onCycleAccent).toHaveBeenCalledOnce();
   });
 
+  test("has no window button without a handler, as on macOS", () => {
+    renderTopBar({});
+
+    expect(screen.queryByRole("button", { name: "Maximize/restore window" })).toBeNull();
+  });
+
+  test("toggles maximize from the top bar", () => {
+    const onToggleMaximize = vi.fn();
+    renderTopBar({ onToggleMaximize });
+
+    fireEvent.click(screen.getByRole("button", { name: "Maximize/restore window" }));
+
+    expect(onToggleMaximize).toHaveBeenCalledOnce();
+  });
+
   test("enabled controls walk the navigation history", () => {
     const { onGoBack, onGoForward } = renderTopBar({
       canGoBack: true,

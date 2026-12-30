@@ -30,6 +30,7 @@ import { formatBytesSimple } from "../engine/utils/mediaTypes";
 import type { Screen } from "./screen";
 import { useItemsByIds } from "../screens/useItemsByIds";
 import { buildItemContextMenu, type ItemMenuActions } from "../engine/utils/itemContextMenu";
+import { trashName } from "../engine/utils/shortcut";
 
 const MapScreen = lazy(() => import("../screens/MapScreen"));
 
@@ -665,7 +666,7 @@ export function AppScreenRouter({
               affectedGroups === 1 ? "" : "s"
             } · ${ids.length} file${ids.length === 1 ? "" : "s"} · ${formatBytesSimple(
               movedBytes,
-            )} to Trash`;
+            )} to ${trashName()}`;
             itemPendingDeleteRef.current = { ids, undoItems, summary };
             setItemPendingDeleteCount(ids.length);
             setItemPendingDeleteSummary(summary);

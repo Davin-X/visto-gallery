@@ -21,6 +21,7 @@ import { PrivacyPanel } from "./settings/PrivacyPanel";
 import { AdvancedPanel } from "./settings/AdvancedPanel";
 import { DefaultAppsSection } from "./settings/DefaultAppsSection";
 import { GearIcon, EyeIcon, FolderIcon, ShieldIcon, CpuIcon } from "./icons";
+import { isWindowsPlatform } from "../../engine/utils/shortcut";
 
 export type SettingsTab = "general" | "viewing" | "library" | "privacy" | "advanced";
 
@@ -337,7 +338,9 @@ export function SettingsScreen(props: {
             renderAccentPicker={renderAccentPicker}
           />
         )}
-        {activeTab === "general" && <DefaultAppsSection showNotice={showNotice} />}
+        {activeTab === "general" && !isWindowsPlatform() && (
+          <DefaultAppsSection showNotice={showNotice} />
+        )}
         {activeTab === "viewing" && (
           <ViewingPanel
             defaultLayout={defaultLayout}
